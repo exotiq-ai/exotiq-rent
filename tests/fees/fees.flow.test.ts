@@ -192,7 +192,7 @@ describe('MP-26 flow: three steps (AC7, AC8, AC10, AC12)', () => {
     expect(problems).toEqual([]);
   });
 
-  it('the quote gates the request exactly as before', async () => {
+  it('the quote gates the request, and is fetched once per completed date range', async () => {
     const problems: string[] = [];
     const s = await steps();
     const key = 'team|car|2026-11-10|2026-11-13|premium';
@@ -205,6 +205,13 @@ describe('MP-26 flow: three steps (AC7, AC8, AC10, AC12)', () => {
         ['step 2', { step: 2, enabled: true, state: { status: 'idle' }, currentKey: key }, false],
         ['quoting disabled', { step: 3, enabled: false, state: { status: 'idle' }, currentKey: key }, false],
         ['step 3 idle', { step: 3, enabled: true, state: { status: 'idle' }, currentKey: key }, true],
+        // Owner decision 2026-12-01: the real total shows from the Dates step, so a completed range quotes early.
+        ['step 1, range complete, idle', { step: 1, enabled: true, state: { status: 'idle' }, currentKey: key, datesReady: true }, true],
+        ['step 1, only a pickup day', { step: 1, enabled: true, state: { status: 'idle' }, currentKey: key, datesReady: false }, false],
+        ['step 1, range complete, same key loading', { step: 1, enabled: true, state: { status: 'loading', key }, currentKey: key, datesReady: true }, false],
+        ['step 1, range complete, same key ready', { step: 1, enabled: true, state: { status: 'ready', key, quote: q }, currentKey: key, datesReady: true }, false],
+        ['step 1, range complete, quoting disabled', { step: 1, enabled: false, state: { status: 'idle' }, currentKey: key, datesReady: true }, false],
+        ['step 2, range complete, new range', { step: 2, enabled: true, state: { status: 'ready', key: other, quote: q }, currentKey: key, datesReady: true }, true],
         ['loading, same key', { step: 3, enabled: true, state: { status: 'loading', key }, currentKey: key }, false],
         ['ready, same key', { step: 3, enabled: true, state: { status: 'ready', key, quote: q }, currentKey: key }, false],
         ['ready, key changed (T-12 toggle)', { step: 3, enabled: true, state: { status: 'ready', key: other, quote: q }, currentKey: key }, true],
@@ -256,9 +263,9 @@ describe('MP-26 flow: three steps (AC7, AC8, AC10, AC12)', () => {
       'const quoteBlocking = quotingEnabled() && !quote;',
       'onProtectionChange={(tier) => setCart(recomputeBookingCart({ ...cart, protection: tier }))}',
       'if (reserving) return;',
-      'if (!shouldRequestQuote({ step, enabled: quotingEnabled(), state: quoteState, currentKey })) return;',
+      'if (!shouldRequestQuote({ step, enabled: quotingEnabled(), state: quoteState, currentKey, datesReady })) return;',
       'void refreshQuote();',
-      '}, [step, currentKey, quoteState, refreshQuote]);',
+      '}, [step, currentKey, quoteState, refreshQuote, datesReady]);',
     ]) if (!flow.includes(pin)) problems.push(`BookingFlow: missing ${pin}`);
     if (/step\s*<\s*[34]\b/.test(flow)) problems.push('BookingFlow: a literal quote threshold remains (use shouldRequestQuote)');
 

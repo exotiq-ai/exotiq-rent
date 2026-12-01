@@ -7,7 +7,8 @@ import { caretAfterDigits, digitsBefore, displayFromIso, maskDob } from '@/domai
 import { attemptContinue, driverMissing, fieldMessages, missingSummary, withAgeBlock } from '@/domain/booking/driverValidation';
 import { PrimaryButton } from '../BookingChrome';
 import type { BookingCart, Driver } from '@/domain/booking/types';
-import { ScreenShell, StepHeader, Sticky } from './shared';
+import { BarSummary, PinnedRow, ScreenShell, StepHeader, Sticky } from './shared';
+import { formatRangeLabel } from '@/domain/booking/dates';
 import { stepEyebrow } from './steps';
 
 function ageOn(dobIso: string, onIso: string): number {
@@ -24,14 +25,19 @@ export function DriverStep({
   setCart,
   next,
   announce,
+  total,
 }: {
   cart: BookingCart;
   setCart: (cart: BookingCart) => void;
   next: () => void;
   /** MP-18: writes one sentence into BookingFlow's always-mounted polite region (driver errata #2: the region lives outside this step). */
   announce?: (message: string) => void;
+  /** The trip total the Dates step showed, kept in view in the pinned bar. */
+  total?: { amountCents?: number; pending: boolean };
 }) {
   const setDriver = (patch: Partial<Driver>) => setCart({ ...cart, driver: { ...cart.driver, ...patch } });
+  const days = cart.totals.days;
+  const rangeLine = `${formatRangeLabel(cart.dates.start, cart.dates.end)} · ${days} ${days === 1 ? 'day' : 'days'}`;
   // Date of birth as a masked field (MP-12): a native picker opens on the
   // current month and needs thirty years of back-navigation. The mask keeps
   // the caret beside the digit that was edited, and an impossible or future
@@ -160,7 +166,11 @@ export function DriverStep({
           </div>
         </div>
       </ScreenShell>
-      <Sticky><PrimaryButton onClick={onContinue} softDisabled={blockers.length > 0}>Continue</PrimaryButton></Sticky>
+      <Sticky>
+        <PinnedRow summary={<BarSummary amountCents={total?.amountCents} pending={total?.pending} title={rangeLine} caption={total?.amountCents != null || total?.pending ? rangeLine : undefined} />}>
+          <PrimaryButton onClick={onContinue} softDisabled={blockers.length > 0}>Continue</PrimaryButton>
+        </PinnedRow>
+      </Sticky>
     </>
   );
 }

@@ -226,9 +226,9 @@ describe('MP-30 the wire', () => {
       'const quoteBlocking = quotingEnabled() && !quote;',
       'onProtectionChange={(tier) => setCart(recomputeBookingCart({ ...cart, protection: tier }))}',
       'if (reserving) return;',
-      'if (!shouldRequestQuote({ step, enabled: quotingEnabled(), state: quoteState, currentKey })) return;',
+      'if (!shouldRequestQuote({ step, enabled: quotingEnabled(), state: quoteState, currentKey, datesReady })) return;',
       'void refreshQuote();',
-      '}, [step, currentKey, quoteState, refreshQuote]);',
+      '}, [step, currentKey, quoteState, refreshQuote, datesReady]);',
       'const back = step > 1 && !reserving ? () => setStep((value) => value - 1) : undefined;',
       'protection: defaultProtection(), extras: [] });',
     ]) if (!flow.includes(pin)) problems.push(`BookingFlow: missing ${pin}`);
