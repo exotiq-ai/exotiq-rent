@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation';
 import { CalendarDays, SlidersHorizontal } from 'lucide-react';
 import type { MarketplaceFacets, MarketplaceQuery } from '@/domain/booking/publicContracts';
 import { MARKETPLACE_SORTS, PRICE_BANDS, daysBetween } from '@/domain/booking/marketplaceQuery';
-import { addDays } from '@/domain/booking/dates';
+import { addDays, formatRangeLabel } from '@/domain/booking/dates';
 import { localTodayIso } from '@/domain/booking/availability';
 import { ctaOutlineClassName, datePillClassName, microLabelClassName } from './tokens';
+import { RangeCalendar, type DateRange } from './RangeCalendar';
 
 /** The control that navigated, so its successor can take focus after the keyed remount (same document, no storage). */
 let pendingFocusId: string | null = null;
@@ -126,6 +127,29 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
     navigate();
   };
 
+  // The gold calendar (owner decision, 2026-12-01; was ticket MP-13) writes the two hidden
+  // `start`/`end` inputs and navigates, so the URL stays the only state and the names stay
+  // the ones vehicle links, the booking flow and analytics already read. The hidden inputs
+  // carry their names only once the page is interactive: without JavaScript the <noscript>
+  // date boxes are the form's only `start` and `end`.
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => setInteractive(true), []);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const datesButton = useRef<HTMLButtonElement>(null);
+  const startInput = useRef<HTMLInputElement>(null);
+  const endInput = useRef<HTMLInputElement>(null);
+  const applyDates = (range: DateRange | null) => {
+    setCalendarOpen(false);
+    if (startInput.current) startInput.current.value = range?.start ?? '';
+    if (endInput.current) endInput.current.value = range?.end ?? '';
+    pendingFocusId = `${idPrefix}-dates-button`;
+    navigate();
+  };
+  const closeCalendar = () => {
+    setCalendarOpen(false);
+    datesButton.current?.focus();
+  };
+
   const row = 'flex flex-wrap items-center gap-2';
   const label = `mr-1 ${microLabelClassName} text-faint`;
   const chip = 'relative cursor-pointer group-data-[pending]:opacity-75 group-data-[pending]:cursor-progress transition-opacity';
@@ -141,20 +165,34 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
       <p role="status" className="sr-only">{isPending ? 'Updating results…' : ''}</p>
       <div className={row} role="group" aria-labelledby={`${idPrefix}-dates-label`}>
         <span id={`${idPrefix}-dates-label`} className={`${label} basis-full sm:basis-auto`}>Dates</span>
-        {/* The trio wraps as one unit, so a phone never shows a dangling "to". */}
-        <span className="flex flex-nowrap items-center gap-2">
-          <label className="sr-only" htmlFor={`${idPrefix}-start`}>Pickup date</label>
-          <span className="relative inline-flex items-center">
-            <CalendarDays size={14} className="pointer-events-none absolute left-2.5 text-muted" aria-hidden />
-            <input id={`${idPrefix}-start`} type="date" name="start" min={today} max={addDays(today, 180)} defaultValue={query.start ?? ''} aria-describedby={`${idPrefix}-dates-hint`} className={`${datePillClassName} min-w-[8.5rem]`} />
-          </span>
-          <span className="text-label text-faint">to</span>
-          <label className="sr-only" htmlFor={`${idPrefix}-end`}>Drop-off date</label>
-          <span className="relative inline-flex items-center">
-            <CalendarDays size={14} className="pointer-events-none absolute left-2.5 text-muted" aria-hidden />
-            <input id={`${idPrefix}-end`} type="date" name="end" min={query.start ? addDays(query.start, 1) : addDays(today, 1)} max={addDays(today, 181)} defaultValue={query.end ?? ''} aria-describedby={`${idPrefix}-dates-hint`} className={`${datePillClassName} min-w-[8.5rem]`} />
-          </span>
+        <span className="relative">
+          <button
+            ref={datesButton}
+            id={`${idPrefix}-dates-button`}
+            type="button"
+            onClick={() => setCalendarOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={calendarOpen}
+            aria-describedby={`${idPrefix}-dates-hint`}
+            className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-body font-medium transition hover:border-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 active:scale-[0.97] motion-reduce:active:scale-100 ${hasWindow ? 'border-gold/70 bg-surface2 text-ink' : 'border-line2 bg-field text-muted'}`}
+          >
+            <CalendarDays size={16} className={hasWindow ? 'text-gold' : 'text-muted'} aria-hidden />
+            {hasWindow ? formatRangeLabel(query.start!, query.end!) : 'Add dates'}
+          </button>
+          <RangeCalendar open={calendarOpen} initial={hasWindow ? { start: query.start!, end: query.end! } : null} today={today} onApply={applyDates} onClose={closeCalendar} />
         </span>
+        <input ref={startInput} type="hidden" name={interactive ? 'start' : undefined} defaultValue={query.start ?? ''} />
+        <input ref={endInput} type="hidden" name={interactive ? 'end' : undefined} defaultValue={query.end ?? ''} />
+        <noscript>
+          {/* Without JavaScript the calendar cannot open: the browser's own date boxes still filter. */}
+          <span className="flex flex-nowrap items-center gap-2">
+            <label className="sr-only" htmlFor={`${idPrefix}-start`}>Pickup date</label>
+            <input id={`${idPrefix}-start`} type="date" name="start" min={today} max={addDays(today, 180)} defaultValue={query.start ?? ''} className={`${datePillClassName} min-w-[8.5rem]`} />
+            <span className="text-label text-faint">to</span>
+            <label className="sr-only" htmlFor={`${idPrefix}-end`}>Drop-off date</label>
+            <input id={`${idPrefix}-end`} type="date" name="end" min={addDays(today, 1)} max={addDays(today, 181)} defaultValue={query.end ?? ''} className={`${datePillClassName} min-w-[8.5rem]`} />
+          </span>
+        </noscript>
         <p id={`${idPrefix}-dates-hint`} className="basis-full text-label text-faint" aria-live="polite">{hint}</p>
       </div>
       {/* On a phone, everything but the dates lives behind one pill — the chip
