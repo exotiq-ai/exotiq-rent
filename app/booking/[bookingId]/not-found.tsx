@@ -4,6 +4,7 @@ import { LockKeyhole } from 'lucide-react';
 import { HTitle } from '@/components/drive-exotiq/BookingChrome';
 import { PageFrame } from '@/components/browse/PageFrame';
 import { ctaClassName } from '@/components/browse/tokens';
+import { SUPPORT_EMAIL } from '@/domain/booking/eligibility';
 
 export const metadata: Metadata = {
   title: 'Booking link required | Drive Exotiq',
@@ -34,8 +35,9 @@ export default function BookingNotFound() {
           tap the button there.
         </p>
         <p className="mt-4 text-body-sm leading-5 text-faint">
-          Can&apos;t find the email? Reply to your booking confirmation or call your operator and
-          they&apos;ll resend it.
+          Can&apos;t find the email? Write to Drive Exotiq at{' '}
+          <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Resend my booking link')}`} className="text-muted underline decoration-faint underline-offset-2">{SUPPORT_EMAIL}</a>{' '}
+          with the booking reference and we&apos;ll resend it.
         </p>
         <Link href={`/${process.env.NEXT_PUBLIC_DEFAULT_TEAM_SLUG ?? 'exotiq'}`} className={`mt-6 rounded-xl px-6 py-3.5 text-body font-semibold ${ctaClassName}`}>
           Continue browsing

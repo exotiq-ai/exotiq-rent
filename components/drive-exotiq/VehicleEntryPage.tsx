@@ -4,6 +4,7 @@ import { CalendarDays, CircleDot, Gauge, MapPin, Settings2, ShieldCheck, Zap } f
 import { browseEnabled } from '@/domain/booking/config';
 import { formatRangeLabel } from '@/domain/booking/dates';
 import { getPublicVehicleContext } from '@/domain/booking/service';
+import { minimumDriverAge } from '@/domain/booking/eligibility';
 import { Money, PhoneViewport } from './BookingChrome';
 import { VehicleGallery } from './VehicleGallery';
 import { SaveButton } from '@/components/renters/SaveButton';
@@ -15,6 +16,8 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   const result = await getPublicVehicleContext(teamSlug, vehicleSlug);
   if (!result) notFound();
   const { team: operator, vehicle } = result;
+  // Stated before the renter invests in the form: the age the Driver step will hold them to.
+  const driverAge = minimumDriverAge(operator.policies?.minimumDriverAge);
   // Performance specs only, and only when we actually have them (curated data).
   // The old fallback tiles were Year / Make / Model / Daily rate — every one of
   // which the hero already states: the H1 is "2024 Bugatti Chiron Sport" and the
@@ -92,7 +95,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
                 {vehicle.minRentalDays > 1 && (
                   <div className="px-1"><div className="text-body font-medium leading-none tabular-nums text-ink min-[360px]:text-title-sm min-[360px]:leading-none">{vehicle.minRentalDays}<span className="text-label font-normal text-faint"> {vehicle.minRentalDays === 1 ? 'day' : 'days'}</span></div><div className="mt-1.5 text-faint">Minimum</div></div>
                 )}
-                <div className="px-1"><div className="text-body font-medium leading-none text-ink min-[360px]:text-title-sm min-[360px]:leading-none">Verified</div><div className="mt-1.5 text-faint">Drivers</div></div>
+                <div className="px-1"><div className="text-body font-medium leading-none tabular-nums text-ink min-[360px]:text-title-sm min-[360px]:leading-none">{driverAge}+</div><div className="mt-1.5 text-faint">Driver age</div></div>
               </div>
               <p className="mt-3 text-body-sm leading-5 text-muted">{vehicle.footnote}. Final availability is confirmed at the booking step.</p>
             </div>
@@ -126,7 +129,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
               </div>
               <dl className="mt-5 space-y-3 border-t border-line pt-5 text-body-sm">
                 {vehicle.minRentalDays > 1 && <div className="flex justify-between gap-4"><dt className="text-muted">Minimum rental</dt><dd className="text-ink">{vehicle.minRentalDays} days</dd></div>}
-                <div className="flex justify-between gap-4"><dt className="text-muted">Drivers</dt><dd className="text-ink">Verified before pickup</dd></div>
+                <div className="flex justify-between gap-4"><dt className="text-muted">Drivers</dt><dd className="text-ink">{driverAge}+, ID verified before pickup</dd></div>
                 {pickupParts.length > 0 && <div className="flex justify-between gap-4"><dt className="text-muted">Pickup</dt><dd className="text-right text-ink">{pickupParts.join(', ')}</dd></div>}
               </dl>
               <div className="mt-6">{yourDates}</div>
@@ -143,9 +146,14 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
       <div data-chrome="pinned-bar" className={`${stickyBarClassName} lg:hidden`}>
         {yourDates}
         <CookieControls viewport="mobile" />
-        <div className="flex items-stretch gap-2">
+        {/* The booking flow's bar: what it costs on the left, the one action on the right. */}
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-baseline gap-1"><span className="text-title font-medium tabular-nums text-ink"><Money cents={vehicle.dailyRateCents} /></span><span className="text-label text-muted">/day</span></div>
+            <div className="mt-0.5 truncate text-label text-muted">{vehicle.minRentalDays > 1 ? `${vehicle.minRentalDays}-day minimum` : 'Total shown once you pick dates'}</div>
+          </div>
           <SaveButton car={saveCar} variant="pill" className="shrink-0" />
-          <Link href={bookHref} className={`block min-w-0 flex-1 rounded-xl px-5 py-4 text-center text-body font-medium ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
+          <Link href={bookHref} className={`block w-[48%] shrink-0 rounded-xl px-4 py-4 text-center text-body font-semibold ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
         </div>
       </div>
     </PhoneViewport>
