@@ -2,8 +2,8 @@
 
 import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { PrimaryButton } from '../BookingChrome';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { GoldPill, GoldTitle, goldCard } from './gold';
 import { countRentalDays, formatMoney } from '@/domain/booking/totals';
 import type { BookingCart } from '@/domain/booking/types';
 import {
@@ -19,14 +19,14 @@ import {
   monthLabel,
   type MonthKey,
 } from '@/domain/booking/dates';
-import { BarSummary, PinnedRow, ScreenShell, StepHeader, Sticky } from './shared';
+import { BarSummary, PinnedRow, ScreenShell, Sticky } from './shared';
 import { EmailCaptureForm } from '@/components/renters/EmailCaptureForm';
 import { renterCaptureUiEnabled } from '@/domain/renters/flags';
 import { MAX_WINDOW_DAYS, daysBetween } from '@/domain/booking/marketplaceQuery';
 import { recomputeBookingCart } from './state';
 import { stepEyebrow } from './steps';
 import { SETTLE_MS, SWALLOW_MS, type PageDir, type Sample, dragOffset, lockAxis, markInert, pageDecision, prefersReducedMotion, releaseVelocity, settleTransition, swallowsClick } from './monthPager';
-import { eyebrowClassName, microLabelClassName } from '@/components/browse/tokens';
+import { microLabelClassName } from '@/components/browse/tokens';
 
 // value is what the booking stores and what the backend casts into a
 // timestamp (`<date> <value>`), so every value MUST be a parseable time.
@@ -53,6 +53,11 @@ const PICKUP_TIMES: Array<{ value: string; label: string }> = [
 /** Full date for a day cell's accessible name — the bare digit told a screen reader nothing. */
 function longDate(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+}
+
+/** "Thu, Dec 10": the Figma pills' date, weekday first. */
+function pillDate(iso: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
 function todayIsoDate(): string {
@@ -354,10 +359,10 @@ export function DatesStep({
               aria-current={iso === todayIso ? 'date' : undefined}
             >
               {iso === todayIso && !inRange && !blocked && <span className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-line2" aria-hidden />}
-              {inRange && !isStart && !isEnd && <span className={`absolute inset-y-[5px] left-0 right-0 bg-gold/10${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
-              {isStart && !isEnd && endIso !== '' && <span className={`absolute inset-y-[5px] left-1/2 right-0 bg-gold/10${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
-              {isEnd && !isStart && <span className={`absolute inset-y-[5px] left-0 right-1/2 bg-gold/10${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
-              {(isStart || isEnd) && <span className={`absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold${iso === springIso ? ' animate-day-spring' : ''}`} onAnimationEnd={() => setSpringIso(null)} />}
+              {inRange && !isStart && !isEnd && <span className={`absolute inset-y-[5px] left-0 right-0 bg-[#B48F4A]/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
+              {isStart && !isEnd && endIso !== '' && <span className={`absolute inset-y-[5px] left-1/2 right-0 bg-[#B48F4A]/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
+              {isEnd && !isStart && <span className={`absolute inset-y-[5px] left-0 right-1/2 bg-[#B48F4A]/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
+              {(isStart || isEnd) && <span className={`absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#B48F4A]${iso === springIso ? ' animate-day-spring' : ''}`} onAnimationEnd={() => setSpringIso(null)} />}
               {!inRange && !blocked && isMinHint && <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 translate-y-[15px] rounded-full bg-faint" />}
               <span className={`absolute inset-0 grid place-items-center tabular-nums${isStart || isEnd ? ' font-semibold text-goldInk' : inRange ? ' text-ink' : ''}${blocked ? ' line-through decoration-dim2' : ''}`}>{day}</span>
             </button>
@@ -371,23 +376,38 @@ export function DatesStep({
   return (
     <>
       <ScreenShell>
-        <StepHeader eyebrow={stepEyebrow(1)} title="When are you driving?" sub={cart.vehicle.minRentalDays > 1 ? `${cart.vehicle.minRentalDays}-day minimum · from ${formatMoney(cart.vehicle.dailyRateCents)}/day` : `From ${formatMoney(cart.vehicle.dailyRateCents)}/day`} />
-        <div className="mt-4 flex items-center justify-between px-1">
-          <button type="button" onClick={() => page(-1)} disabled={!canGoPrev} className="relative grid h-8 w-8 place-items-center rounded-lg text-muted transition before:absolute before:-inset-1.5 hover:bg-surface hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Previous month"><ChevronLeft size={16} /></button>
-          <span className="text-body font-medium tracking-[-0.005em]">{monthLabel(visibleMonth)}</span>
-          <button type="button" onClick={() => page(1)} disabled={!canGoNext} className="relative grid h-8 w-8 place-items-center rounded-lg text-muted transition before:absolute before:-inset-1.5 hover:bg-surface hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Next month"><ChevronRight size={16} /></button>
+        <GoldTitle eyebrow={stepEyebrow(1)} title="When are you driving?" sub={cart.vehicle.minRentalDays > 1 ? `${cart.vehicle.minRentalDays}-day minimum · from ${formatMoney(cart.vehicle.dailyRateCents)}/day` : `From ${formatMoney(cart.vehicle.dailyRateCents)}/day`} />
+        {/* GOLD MOCK: the Figma "Select dates" frame's two pills. They show what is chosen so far, and
+            the gold edge moves to the one the next tap fills. Text only: the calendar is the control. */}
+        <div className="grid grid-cols-2 gap-2.5">
+          {[
+            { key: 'pickup', label: 'Pickup', value: phase === 'empty' ? null : pillDate(cart.dates.start), next: phase === 'empty' },
+            { key: 'return', label: 'Return', value: phase === 'range' ? pillDate(cart.dates.end) : null, next: phase === 'start' },
+          ].map((p) => (
+            <div key={p.key} data-dates-pill={p.key} className={`rounded-full border bg-[#141414] px-4 py-2 text-center transition-colors ${p.next ? 'border-[#B48F4A]' : 'border-white/[.08]'}`}>
+              <div className="text-label text-faint">{p.label}</div>
+              <div className={`text-body font-medium ${p.value ? 'text-ink' : 'text-faint'}`}>{p.value ?? (p.next ? 'Tap a day' : '—')}</div>
+            </div>
+          ))}
         </div>
-        <div className={`mt-3 grid grid-cols-7 px-0.5 text-center ${microLabelClassName} text-faint`}>
-          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, index) => <span key={`${d}-${index}`} className="py-1.5">{d}</span>)}
-        </div>
-        <div ref={viewportRef} data-calendar="viewport" className="relative overflow-hidden touch-pan-y" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onClickCapture={onClickCapture}>
-          <div ref={trackRef} className="relative">
-            {renderMonth(visibleMonth)}
-            {neighbor && (
-              <div ref={markInert} aria-hidden="true" className={`absolute inset-y-0 w-full ${neighbor.dir === 1 ? 'left-full' : 'right-full'}`}>
-                {renderMonth(neighbor.month)}
-              </div>
-            )}
+        <div className={`mt-4 px-2 pb-2 pt-1 ${goldCard}`}>
+          <div className="flex items-center justify-between">
+            <button type="button" onClick={() => page(-1)} disabled={!canGoPrev} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-[#1F1F1F] hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Previous month"><ChevronLeft size={18} /></button>
+            <span className={`${microLabelClassName} text-muted`}>{monthLabel(visibleMonth)}</span>
+            <button type="button" onClick={() => page(1)} disabled={!canGoNext} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-[#1F1F1F] hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Next month"><ChevronRight size={18} /></button>
+          </div>
+          <div className={`grid grid-cols-7 px-0.5 text-center ${microLabelClassName} text-faint`}>
+            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, index) => <span key={`${d}-${index}`} className="py-1.5">{d}</span>)}
+          </div>
+          <div ref={viewportRef} data-calendar="viewport" className="relative overflow-hidden touch-pan-y" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onClickCapture={onClickCapture}>
+            <div ref={trackRef} className="relative">
+              {renderMonth(visibleMonth)}
+              {neighbor && (
+                <div ref={markInert} aria-hidden="true" className={`absolute inset-y-0 w-full ${neighbor.dir === 1 ? 'left-full' : 'right-full'}`}>
+                  {renderMonth(neighbor.month)}
+                </div>
+              )}
+            </div>
           </div>
         </div>
         {/* One line, in sentence case: the minimum stays in the subtitle above, where it already is. */}
@@ -403,20 +423,38 @@ export function DatesStep({
             </div>
           )}
         </div>
-        {/* Still a native select (iOS wheel, screen-reader semantics), wearing
-            the Driver step's field recipe with a muted chevron (MP-11; muted since MP-16). Its label sits inside
-            the field on the left, so the field is one row instead of a label above a box. */}
-        <span className="relative mt-4 block">
-          <label htmlFor="pickup-time" className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 ${eyebrowClassName} text-faint`}>Pickup time</label>
-          <select id="pickup-time" value={cart.pickupTime} onChange={(event) => setCart(recomputeBookingCart({ ...cart, pickupTime: event.target.value }))} className="w-full appearance-none rounded-lg border border-line bg-field py-3 pl-[7.25rem] pr-10 text-body-lg text-ink outline-none transition hover:border-line2 focus:border-gold/70 focus-visible:ring-2 focus-visible:ring-gold/60 [color-scheme:dark]" aria-label="Pickup time">
-            {PICKUP_TIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
-          <ChevronDown size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
-        </span>
+        {/* GOLD MOCK: the Figma frame's row of time chips in place of the native select. The values
+            are the same list the select offered (each one a parseable time the backend casts); only
+            the after-hours chip is shortened, with its full wording shown under the row once chosen. */}
+        <div className="mt-5">
+          <div id="pickup-time-label" className="text-body-sm text-faint">Pickup time</div>
+          <div role="radiogroup" aria-labelledby="pickup-time-label" className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+            {PICKUP_TIMES.map((t) => {
+              const on = cart.pickupTime === t.value;
+              const afterHours = t.label !== t.value;
+              return (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={t.label}
+                  onClick={() => setCart(recomputeBookingCart({ ...cart, pickupTime: t.value }))}
+                  className={`shrink-0 rounded-xl border px-3.5 py-2.5 text-body tabular-nums outline-none transition focus-visible:ring-2 focus-visible:ring-[#B48F4A]/50 ${on ? 'border-white/30 bg-[#2A2A2A] font-medium text-ink' : 'border-white/[.08] bg-[#141414] text-faint hover:text-ink'}`}
+                >
+                  {afterHours ? `${t.value}+` : t.label}
+                </button>
+              );
+            })}
+          </div>
+          {PICKUP_TIMES.some((t) => t.value === cart.pickupTime && t.label !== t.value) && (
+            <p className="mt-2 text-body-sm text-faint">{PICKUP_TIMES.find((t) => t.value === cart.pickupTime)?.label}</p>
+          )}
+        </div>
       </ScreenShell>
       <Sticky>
         <PinnedRow summary={barSummary}>
-          <PrimaryButton onClick={next} disabled={!canContinue}>Continue</PrimaryButton>
+          <GoldPill onClick={next} disabled={!canContinue}>Continue</GoldPill>
         </PinnedRow>
       </Sticky>
     </>

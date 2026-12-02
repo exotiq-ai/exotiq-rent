@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
-import { CalendarCheck2, CalendarDays, ChevronDown, ChevronRight, Info, LockKeyhole, Mail, MapPin, Wallet, type LucideIcon } from 'lucide-react';
+import { CalendarCheck2, CalendarDays, ChevronDown, ChevronRight, Info, LockKeyhole, Mail, MapPin, Wallet } from 'lucide-react';
 import { Money, PrimaryButton } from '../BookingChrome';
 import { foldFees, type FeeGroups, type FeeLine } from '../feeGroups';
 import { formatRangeLabel } from '@/domain/booking/dates';
@@ -11,6 +11,7 @@ import type { BookingCart, BookingTotals, ProtectionTier } from '@/domain/bookin
 import type { PublicQuote } from '@/domain/booking/publicContracts';
 import { QuoteNotice, ScreenShell, StepHeader, Sticky } from './shared';
 import { microLabelClassName } from '@/components/browse/tokens';
+import { DetailRow, GoldPill, goldCard as card, goldDisplay as display, goldText } from './gold';
 import { requestButtonState, stepEyebrow, whileIdle } from './steps';
 import { renterCaptureUiEnabled } from '@/domain/renters/flags';
 import { CONSENT_TEXT } from '@/domain/renters/consentText';
@@ -280,28 +281,6 @@ export function ReviewStep({
   );
 }
 
-/* GOLD MOCK tokens, from the Figma file's variables: metallic gold #B48F4A, card grey #141414 on a
-   hairline, footer strip grey/800 #1F1F1F, 24px card radius, Dfaalt SemiBold for display type. */
-const goldText = 'text-[#B48F4A]';
-const card = 'rounded-3xl border border-white/[.08] bg-[#141414]';
-const display = { fontFamily: "'Dfaalt', var(--font-drive-inter), system-ui, sans-serif", fontWeight: 600, letterSpacing: '0.01em' } as const;
-
-/** The Figma frame's detail row: a round icon well, a small label, the value under it. */
-function DetailRow({ icon: Icon, label, value, action, top = false }: { icon: LucideIcon; label: ReactNode; value: ReactNode; action?: ReactNode; top?: boolean }) {
-  return (
-    <div className={`flex gap-3 ${top ? 'items-start' : 'items-center'}`}>
-      <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 bg-[#1F1F1F] text-ink">
-        <Icon size={20} strokeWidth={1.6} />
-      </span>
-      <div className={`min-w-0 flex-1 ${top ? 'pt-0.5' : ''}`}>
-        {typeof label === 'string' ? <div className="text-body-sm text-faint">{label}</div> : label}
-        {typeof value === 'string' ? <div className="mt-0.5 text-body text-ink">{value}</div> : value}
-      </div>
-      {action}
-    </div>
-  );
-}
-
 /**
  * The same two charges, lines and labels as TwoPartyBreakdown, laid out as the Figma price card:
  * label left, amount right in gold. Each charge keeps its heading; a charge with more than one
@@ -390,24 +369,6 @@ function GoldBreakdown({ groups, onRentalClick, between }: { groups: FeeGroups; 
         {groups.exotiq.lines.length > 1 && subtotal(groups.exotiq.subtotalCents)}
       </div>
     </div>
-  );
-}
-
-/** PrimaryButton's behaviour (inert vs soft-disabled) in the Figma frame's pill shape. Dark text on
- *  the gold, not the frame's white: white on this gold is about 3:1, dark is about 6:1. */
-function GoldPill({ children, onClick, disabled = false, softDisabled = false }: { children: ReactNode; onClick?: () => void; disabled?: boolean; softDisabled?: boolean }) {
-  const soft = softDisabled && !disabled;
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-disabled={soft ? true : undefined}
-      className={`w-full rounded-full bg-[#B48F4A] px-5 py-4 text-body-lg font-semibold text-goldInk transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${soft ? 'cursor-not-allowed opacity-45' : ''}`}
-      style={display}
-    >
-      {children}
-    </button>
   );
 }
 
