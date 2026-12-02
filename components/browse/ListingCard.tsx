@@ -1,5 +1,4 @@
 import Image from 'next/image';
-import Link from 'next/link';
 import { BadgeCheck, CarFront, Images } from 'lucide-react';
 import { Money } from '@/components/drive-exotiq/BookingChrome';
 import type { MarketplaceListing } from '@/domain/booking/publicContracts';
@@ -8,6 +7,7 @@ import { displayDailyRateCents, feesIncludedInDailyRate } from '@/domain/booking
 import { SaveButton } from '@/components/renters/SaveButton';
 import { PhotoShimmer } from './photoPlaceholder';
 import { FadeImage } from './FadeImage';
+import { CardLink } from './CardLink';
 import { cardShellClassName, microLabelClassName, photoClassName, photoFrameClassName, priceClassName, priceUnitClassName, serifStyle } from './tokens';
 
 export type ListingCardContext = 'marketplace' | 'storefront';
@@ -58,7 +58,7 @@ export function ListingCard({
       className={`group h-full ${cardShellClassName}${index !== undefined ? ' animate-rise-in' : ''}`}
       style={index !== undefined ? { animationDelay: `${Math.min(index, 7) * 70}ms` } : undefined}
     >
-      <Link href={href} className="flex h-full flex-col focus-visible:outline-none">
+      <CardLink href={href} className="flex h-full flex-col focus-visible:outline-none data-[pending]:opacity-80">
         <div className={`${photoFrameClassName}${aspect}`}>
           {vehicle.heroImage ? (
             <>
@@ -83,7 +83,7 @@ export function ListingCard({
             {vehicle.name}
           </h3>
           <div className="mt-auto flex items-baseline justify-between gap-4 pt-2">
-            <div className="flex min-w-0 items-center gap-1.5 truncate text-label text-muted">
+            <div className="flex min-w-0 items-center gap-1.5 truncate text-body-sm text-muted">
               {provenance !== null ? (
                 provenance !== '' ? <span className="truncate">{provenance}</span> : feesIncludedInDailyRate() && <span className="truncate text-faint">Fees included</span>
               ) : (
@@ -103,7 +103,7 @@ export function ListingCard({
             </div>
           </div>
         </div>
-      </Link>
+      </CardLink>
       {/* The heart sits over the photo's corner but outside the link: an
           overlay the exact height of the 4:3 frame, clicks pass through
           everywhere except the button (MP-14). Hidden when capture is off. */}

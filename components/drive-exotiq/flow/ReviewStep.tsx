@@ -9,7 +9,6 @@ import { formatMoney } from '@/domain/booking/totals';
 import type { BookingCart, BookingTotals, ProtectionTier } from '@/domain/booking/types';
 import type { PublicQuote } from '@/domain/booking/publicContracts';
 import { QuoteNotice, ScreenShell, StepHeader, Sticky } from './shared';
-import { microLabelClassName } from '@/components/browse/tokens';
 import { FadeImage } from '@/components/browse/FadeImage';
 import { DetailRow, GoldPill, goldCard as card, goldDisplay as display, goldText } from './gold';
 import { requestButtonState, stepEyebrow, whileIdle } from './steps';
@@ -126,8 +125,8 @@ export function ReviewStep({
         {/* Demo 2026-12-02: the Figma checkout look without the photo behind the title; the car card
             just below already shows the car, so the photo was shown twice. */}
         <div className="pb-4 pt-1">
-          <div className={`${microLabelClassName} text-faint`}>{stepEyebrow(3)}</div>
-          <h1 className="mt-2 text-heading text-ink" style={display}>Review your request</h1>
+          <div className="sr-only">{stepEyebrow(3)}</div>
+          <h1 className="text-heading text-ink" style={display}>Review your request</h1>
         </div>
         {/* What is being requested: the car (the phone has no summary rail), the trip, and where
             the confirmation goes. A mistyped address means the renter never hears back, so the

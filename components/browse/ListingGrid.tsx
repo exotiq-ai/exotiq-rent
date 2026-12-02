@@ -21,7 +21,10 @@ export function ListingGrid({ listings, dates, variant = 'marketplace', wide = f
           priority={storefront ? index < 2 : index < 3}
           dates={dates}
           context={variant}
-          sizes={storefront ? '(min-width: 1280px) 560px, (min-width: 640px) 50vw, 100vw' : undefined}
+          // What the card really measures: three columns of about 360px from 1280px on a fleet of
+          // six or more (two of about 550px otherwise), two across the page at 1024px, two in the
+          // 720px column from 640px, one per row below. An overstated size downloads a larger photo.
+          sizes={storefront ? (wide ? '(min-width: 1280px) 360px, (min-width: 1024px) 50vw, (min-width: 640px) 340px, 100vw' : '(min-width: 1280px) 560px, (min-width: 1024px) 50vw, (min-width: 640px) 340px, 100vw') : undefined}
           index={storefront ? index : undefined}
         />
       ))}

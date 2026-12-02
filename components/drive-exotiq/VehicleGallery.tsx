@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, Expand, MapPin, X } from 'lucide-react';
+import { CarFront, ChevronLeft, ChevronRight, Expand, MapPin, X } from 'lucide-react';
 import { HTitle, Money } from './BookingChrome';
 import { eyebrowClassName } from '@/components/browse/tokens';
 import { PhotoShimmer } from '@/components/browse/photoPlaceholder';
 import { FadeImage } from '@/components/browse/FadeImage';
+import { useFocusTrap } from '@/components/browse/focusTrap';
 
 /**
  * The car's photos (demo 2026-12-02, owner: a gallery that swipes, opens full screen and zooms;
@@ -31,6 +32,7 @@ export function VehicleGallery({
   feesIncluded = false,
   city,
   state,
+  provenance,
 }: {
   vehicleName: string;
   shortName: string;
@@ -42,6 +44,8 @@ export function VehicleGallery({
   feesIncluded?: boolean;
   city: string;
   state: string;
+  /** What the name does not already say about the car (its year, say), as on the storefront card. */
+  provenance?: string;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
   const markFailed = (url: string) => setFailed((prev) => (prev.includes(url) ? prev : [...prev, url]));
@@ -70,7 +74,12 @@ export function VehicleGallery({
     <>
       <div className="group/gallery relative -mx-4 mt-[-4px] aspect-[3/2] overflow-hidden bg-surface lg:mx-0 lg:mt-0 lg:aspect-[16/10] lg:rounded-3xl">
         {count === 0 ? (
-          <div className="absolute inset-0 bg-gradient-to-br from-surface2 to-panel" />
+          // The card's own "no photos" tile (ListingPhotoPlaceholder), so a car without a photo looks
+          // the same on the list and on its page. Written out here: the card's module is server-only.
+          <div className="absolute inset-0 grid place-items-center bg-gradient-to-br from-surface2 to-panel">
+            <CarFront size={28} strokeWidth={1.5} className="text-line" aria-hidden />
+            <span className="absolute bottom-3 text-body-sm text-faint">No photos yet</span>
+          </div>
         ) : (
           <div
             ref={strip}
@@ -87,8 +96,9 @@ export function VehicleGallery({
                   setIndex(i);
                   setViewerOpen(true);
                 }}
+                tabIndex={i === current ? 0 : -1}
                 className="relative h-full w-full shrink-0 snap-center cursor-zoom-in"
-                aria-label={`Open ${shortName} photo ${i + 1} of ${count} full screen`}
+                aria-label={count > 1 ? `Open ${shortName} photo ${i + 1} of ${count} full screen` : `Open ${shortName} photo full screen`}
               >
                 <PhotoShimmer />
                 <FadeImage src={photo} alt={i === 0 ? vehicleName : `${shortName} photo ${i + 1}`} fill sizes="(min-width: 1024px) 800px, 100vw" priority={i === 0} className="object-cover object-[50%_52%]" onError={() => markFailed(photo)} />
@@ -101,15 +111,15 @@ export function VehicleGallery({
             <span className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-white/15 bg-black/55 px-3 py-1 text-body-sm tabular-nums text-ink backdrop-blur" aria-live="polite">
               {current + 1} / {count}
             </span>
-            <button type="button" onClick={() => goTo(current - 1)} aria-label="Previous photo" className="absolute left-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/55 text-ink opacity-0 backdrop-blur transition group-hover/gallery:opacity-100 focus-visible:opacity-100 lg:grid">
+            <button type="button" onClick={() => goTo(current - 1)} aria-label="Previous photo" className="absolute left-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/55 text-ink opacity-0 backdrop-blur transition group-hover/gallery:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 lg:grid">
               <ChevronLeft size={20} />
             </button>
-            <button type="button" onClick={() => goTo(current + 1)} aria-label="Next photo" className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/55 text-ink opacity-0 backdrop-blur transition group-hover/gallery:opacity-100 focus-visible:opacity-100 lg:grid">
+            <button type="button" onClick={() => goTo(current + 1)} aria-label="Next photo" className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/55 text-ink opacity-0 backdrop-blur transition group-hover/gallery:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 lg:grid">
               <ChevronRight size={20} />
             </button>
           </>
         )}
-        {count > 0 && (
+        {count > 1 && (
           <span aria-hidden className="pointer-events-none absolute bottom-3 left-3 hidden items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-3 py-1 text-body-sm text-ink backdrop-blur lg:flex">
             <Expand size={14} /> View photos
           </span>
@@ -117,7 +127,7 @@ export function VehicleGallery({
       </div>
 
       {count > 1 && (
-        <div className="mt-3 hidden gap-2 overflow-x-auto [scrollbar-width:none] lg:flex" aria-label="Choose a photo">
+        <div className="mt-3 hidden flex-wrap gap-2 lg:flex" role="group" aria-label="Choose a photo">
           {all.map((photo, i) => (
             <button
               key={photo}
@@ -145,7 +155,7 @@ export function VehicleGallery({
       <div className="mt-4 animate-rise-in [animation-delay:120ms]">
         <div className={`${eyebrowClassName} text-faint`}>{operatorName} · <span className="text-gold">from <Money cents={dailyRateCents} />/day</span>{feesIncluded && ', fees included'}</div>
         <HTitle className="mt-2 max-lg:text-heading max-lg:leading-[1.12] lg:text-display lg:leading-[1.12]">{vehicleName}</HTitle>
-        <p className="mt-2 flex items-center gap-2 text-body text-muted"><MapPin size={16} className="text-muted" />Pickup in {city}, {state}</p>
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 text-body text-muted">{provenance && <><span>{provenance}</span><span aria-hidden>·</span></>}<span className="flex items-center gap-2"><MapPin size={16} className="text-muted" />Pickup in {city}, {state}</span></p>
       </div>
     </>
   );
@@ -157,7 +167,19 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
   const [zoomed, setZoomed] = useState(false);
   const track = useRef<HTMLDivElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const count = photos.length;
+  // The viewer covers the page, so Tab stays inside it.
+  useFocusTrap(dialog, true);
+  // Where the renter tapped, as a share of the photo's box: the zoom opens on that spot.
+  const zoomAt = useRef({ x: 0.5, y: 0.5 });
+  useEffect(() => {
+    if (!zoomed) return;
+    const slide = track.current?.children[at] as HTMLElement | undefined;
+    if (!slide) return;
+    slide.scrollLeft = zoomAt.current.x * slide.scrollWidth - slide.clientWidth / 2;
+    slide.scrollTop = zoomAt.current.y * slide.scrollHeight - slide.clientHeight / 2;
+  }, [zoomed, at]);
 
   const show = useCallback((next: number, smooth = true) => {
     const wrapped = (next + count) % count;
@@ -197,9 +219,9 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${name} photos`} className="fixed inset-0 z-[80] flex animate-[stepIn_240ms_ease-out] flex-col bg-black motion-reduce:animate-none">
+    <div ref={dialog} role="dialog" aria-modal="true" aria-label={`${name} photos`} className="fixed inset-0 z-[80] flex animate-[stepIn_240ms_ease-out] flex-col bg-black pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] motion-reduce:animate-none">
       <div className="flex items-center justify-between px-4 pb-2 pt-[calc(env(safe-area-inset-top)+12px)]">
-        <span className="text-body tabular-nums text-muted" aria-live="polite">{at + 1} / {count}</span>
+        <span className="text-body tabular-nums text-muted" aria-live="polite">{count > 1 ? `${at + 1} / ${count}` : ''}</span>
         <button ref={closeButton} type="button" onClick={() => onClose(at)} aria-label="Close photos" className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-ink transition hover:bg-white/10">
           <X size={20} />
         </button>
@@ -209,8 +231,16 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
           <div key={photo} className={`relative h-full w-full shrink-0 snap-center ${zoomed && i === at ? 'overflow-auto' : 'overflow-hidden'}`}>
             <button
               type="button"
-              onClick={() => i === at && setZoomed((value) => !value)}
-              aria-label={zoomed && i === at ? 'Zoom out' : 'Zoom in'}
+              // Only the photo on screen is a Tab stop; the others wait off to the side.
+              tabIndex={i === at ? 0 : -1}
+              onClick={(event) => {
+                if (i !== at) return;
+                const box = event.currentTarget.getBoundingClientRect();
+                // A keyboard press has no position: open on the middle.
+                zoomAt.current = event.detail === 0 || box.width === 0 ? { x: 0.5, y: 0.5 } : { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height };
+                setZoomed((value) => !value);
+              }}
+              aria-label={zoomed && i === at ? 'Zoom out' : count > 1 ? `Zoom in on photo ${i + 1} of ${count}` : 'Zoom in'}
               className={`relative block ${zoomed && i === at ? 'h-[200%] w-[200%] cursor-zoom-out' : 'h-full w-full cursor-zoom-in'}`}
             >
               <Image src={photo} alt={`${name} photo ${i + 1}`} fill sizes={zoomed && i === at ? '200vw' : '100vw'} className="object-contain" />
@@ -218,17 +248,19 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
           </div>
         ))}
       </div>
-      {count > 1 && (
-        <div className="flex items-center justify-center gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-3">
+      <div className="flex items-center justify-center gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-3">
+        {count > 1 && (
           <button type="button" onClick={() => show(at - 1)} aria-label="Previous photo" className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-ink transition hover:bg-white/10">
             <ChevronLeft size={20} />
           </button>
-          <span className="text-body-sm text-faint">Tap a photo to zoom</span>
+        )}
+        <span className="text-body-sm text-faint" aria-live="polite">{zoomed ? 'Tap the photo to zoom out' : 'Tap the photo to zoom'}</span>
+        {count > 1 && (
           <button type="button" onClick={() => show(at + 1)} aria-label="Next photo" className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-ink transition hover:bg-white/10">
             <ChevronRight size={20} />
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

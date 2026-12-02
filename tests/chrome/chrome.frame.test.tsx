@@ -116,7 +116,8 @@ const child = <p data-probe>child</p>;
  */
 export function splitProgress(html: string): { without: string; cut: string } {
   const root = parseHtml(html);
-  const row = elements(root).find((e) => e.tag === 'div' && hasClass(e, 'grid', 'flex-shrink-0', 'grid-cols-[40px_1fr_40px]'));
+  // 40px columns at the base and in the golden; 44px in a render since the tap-target edits below.
+  const row = elements(root).find((e) => e.tag === 'div' && hasClass(e, 'grid', 'flex-shrink-0') && (hasClass(e, 'grid-cols-[40px_1fr_40px]') || hasClass(e, 'grid-cols-[44px_1fr_44px]')));
   const wrap = elements(root).find((e) => e.tag === 'div' && classes(e).join(' ') === 'flex min-h-0 flex-1 flex-col');
   if (!row || !wrap) throw new Error('panel header row or children wrapper not found');
   if (wrap.start < row.end) throw new Error('children wrapper precedes the header row');
@@ -151,6 +152,19 @@ export function withLaptopEdits(baseWithout: string, closeHref?: string): string
     out = out.replace(from, to);
   }
   return out;
+}
+
+/**
+ * The header row's full-size tap targets (2026-12-02, design review): Back and Close measured 40px
+ * and are 44px now, in 44px columns, with the row's side padding taken in by the same 4px so the
+ * icons sit where they sat. Exact substitutions again: every other byte of the row is still compared.
+ */
+export function withTapTargetEdits(without: string): string {
+  const row = 'grid-cols-[40px_1fr_40px] items-center px-4';
+  const control = 'class="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink';
+  if (without.split(row).length !== 2) throw new Error('tap-target edit: the header row is not there exactly once');
+  if (without.split(control).length !== 3) throw new Error('tap-target edit: Back and Close are not there exactly once each');
+  return without.replace(row, 'grid-cols-[44px_1fr_44px] items-center px-3').split(control).join('class="grid h-11 w-11 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink');
 }
 
 describe('MP-17 AC14 golden (recorded from the base)', () => {
@@ -190,7 +204,7 @@ describe('MP-17 frame', () => {
     // laptop layout's named edits (withLaptopEdits).
     for (const [name, c] of Object.entries(CASES)) {
       const base = golden.cases[name]?.without;
-      const want = base === undefined ? undefined : withLaptopEdits(base, c.now.closeHref as string | undefined);
+      const want = base === undefined ? undefined : withTapTargetEdits(withLaptopEdits(base, c.now.closeHref as string | undefined));
       if (want === undefined) { problems.push(`${name}: no golden`); continue; }
       const { without, cut } = splitProgress(renderFrame(c.now, child));
       if (without !== want) {

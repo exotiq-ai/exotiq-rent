@@ -43,7 +43,7 @@ export async function ConfirmationScreen({
   // D4: a booking ref without its access token shows existence + status only.
   if ('restricted' in lookup) {
     return (
-      <PhoneViewport className="font-[var(--font-drive-inter)]" layout="panel">
+      <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" layout="panel">
         <section className="flex flex-1 flex-col items-center justify-center px-6 text-center">
           <div className="grid h-14 w-14 place-items-center rounded-full border border-line bg-surface text-muted"><LockKeyhole size={24} /></div>
           <HTitle className="mt-5 text-title">Booking {lookup.bookingRef}</HTitle>
@@ -154,7 +154,7 @@ export async function ConfirmationScreen({
   ];
 
   return (
-    <PhoneViewport className="font-[var(--font-drive-inter)]" closeHref={`/${cart.operator.slug}`} layout="page">
+    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${cart.operator.slug}`} layout="page">
       {/* A page, not a step: on a laptop it opens into two columns, the car and the trip on the
           left and where the booking stands on the right. On a phone the same order stacks. */}
       <section className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-0 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-10">

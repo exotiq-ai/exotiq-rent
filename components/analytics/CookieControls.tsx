@@ -149,7 +149,7 @@ export function CookieControls({ manual = false, viewport = 'all', className = '
   const slim = mode === 'row';
   const stateText = state.label === 'Custom' ? 'Optional cookies: custom' : `Optional cookies are ${state.label.toLowerCase()}`;
   return (
-    <div ref={root} data-cookie-controls={mode} className={`relative ${slim ? '-mt-0.5 mb-0' : '-mt-1 mb-1.5'} font-[var(--font-drive-inter)] text-muted ${className}`}>
+    <div ref={root} data-cookie-controls={mode} className={`relative ${slim ? '-mt-0.5 mb-0' : '-mt-1 mb-1.5'} font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif] text-muted ${className}`}>
       <div className={`flex items-center gap-2 ${slim ? 'min-h-[26px]' : 'min-h-11'}`}>
         {slim && <span id={`${id}-state`} aria-live="polite" className="flex-1 text-[12px] font-medium text-faint">{open ? 'Your privacy choices' : stateText}</span>}
         <button

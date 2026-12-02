@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CalendarDays, CircleDot, Gauge, MapPin, Settings2, ShieldCheck, Zap } from 'lucide-react';
+import { storefrontProvenance } from '@/domain/booking/provenance';
 import { browseEnabled } from '@/domain/booking/config';
 import { formatRangeLabel } from '@/domain/booking/dates';
 import { getPublicVehicleContext } from '@/domain/booking/service';
@@ -22,7 +23,9 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   const driverAge = minimumDriverAge(operator.policies?.minimumDriverAge);
   // Demo 2026-12-02: the daily figure includes the service fee in the demo (see displayPrice).
   const shownRate = displayDailyRateCents(vehicle.dailyRateCents, operator);
-  const feesNote = feesIncludedInDailyRate() ? 'Fees included' : 'Total shown once you pick dates';
+  // With dates already chosen the note would be untrue ("once you pick dates"), so it is left out:
+  // the total is on the next screen's bar.
+  const feesNote = feesIncludedInDailyRate() ? 'Fees included' : dates ? '' : 'Total shown once you pick dates';
   // Performance specs only, and only when we actually have them (curated data).
   // The old fallback tiles were Year / Make / Model / Daily rate — every one of
   // which the hero already states: the H1 is "2024 Bugatti Chiron Sport" and the
@@ -51,7 +54,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   const yourDates = dates ? (
     <p className="mb-2 flex items-center justify-between text-body-sm text-muted">
       <span>Your dates: <span className="text-ink">{formatRangeLabel(dates.start, dates.end)}</span></span>
-      <Link href={`/${operator.slug}?start=${dates.start}&end=${dates.end}`} className="underline decoration-line underline-offset-4 hover:text-ink">Change</Link>
+      <Link href={`/${operator.slug}?start=${dates.start}&end=${dates.end}`} className="underline decoration-line underline-offset-4 hover:text-ink">Change dates</Link>
     </p>
   ) : null;
   const desktopNav = (
@@ -62,8 +65,8 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   );
 
   return (
-    <PhoneViewport className="font-[var(--font-drive-inter)]" closeHref={`/${operator.slug}`} layout="page" desktopNav={desktopNav}>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
+    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${operator.slug}`} layout="page" desktopNav={desktopNav} roomy>
+      <div data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-12">
           <div className="min-w-0">
             <VehicleGallery
@@ -76,6 +79,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
               feesIncluded={feesIncludedInDailyRate()}
               city={operator.city}
               state={operator.state}
+              provenance={storefrontProvenance(vehicle.name, vehicle.year, vehicle.make) || undefined}
             />
 
             {/* Phone only — from lg the same facts live in the booking aside. Demo 2026-12-02: the renter's
@@ -123,7 +127,6 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
                   and payment comes AFTER the operator approves — not at booking). */}
               {['Pick your dates and pickup time.', `${operator.name} reviews your request.`, 'Verify your ID (about 2 minutes).', 'Pay from the secure link we email once approved.'].map((item, index) => <div key={item} className="flex gap-3 border-t border-line py-3 text-body text-muted"><span className="text-faint">0{index + 1}</span>{item}</div>)}
             </div>
-            <SiteFooter className="mt-10 lg:mt-14" />
           </div>
 
           {/* Desktop booking card: the phone's bottom bar and "Booking preview"
@@ -144,24 +147,29 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
               <CookieControls viewport="desktop" className="border-t border-line" />
               <div className="flex items-stretch gap-2">
                 <SaveButton car={saveCar} variant="pill" className="shrink-0" />
-                <Link href={bookHref} className={`block min-w-0 flex-1 rounded-xl px-5 py-4 text-center text-body font-medium ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
+                <Link href={bookHref} className={`block min-w-0 flex-1 rounded-full px-5 py-4 text-center text-body-lg font-semibold ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
               </div>
               <p className="mt-4 text-body-sm leading-5 text-faint">{vehicle.footnote}. Your dates are confirmed when the rental company approves your request.</p>
             </div>
           </aside>
         </div>
+        <SiteFooter className="mt-10 lg:mt-14" />
       </div>
       <div data-chrome="pinned-bar" className={`${stickyBarClassName} lg:hidden`}>
         {yourDates}
         <CookieControls viewport="mobile" />
         {/* The booking flow's bar: what it costs on the left, the one action on the right. */}
-        <div className="flex items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline gap-1"><span className="text-title font-medium tabular-nums text-ink"><Money cents={shownRate} /></span><span className="text-label text-muted">/day</span></div>
-            <div className="mt-0.5 truncate text-label text-muted">{vehicle.minRentalDays > 1 ? `${vehicle.minRentalDays}-day minimum` : feesNote}</div>
+        {/* Sized in rem like the flow's pinned row: one row at ordinary text sizes down to 320px,
+            the button on its own row when the text is large. Nothing is cut off. */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+          <div className="min-w-0 flex-[1_1_8.75rem]">
+            <div className="flex items-baseline gap-1"><span className="text-title font-medium tabular-nums text-ink"><Money cents={shownRate} /></span><span className="text-body-sm text-muted">/day</span></div>
+            {(vehicle.minRentalDays > 1 || feesNote) && <div className="mt-0.5 text-body-sm text-muted">{vehicle.minRentalDays > 1 ? `${vehicle.minRentalDays}-day minimum` : feesNote}</div>}
           </div>
-          <SaveButton car={saveCar} variant="pill" className="shrink-0" />
-          <Link href={bookHref} className={`block w-[48%] shrink-0 rounded-xl px-4 py-4 text-center text-body font-semibold ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
+          <div className="flex flex-[1_1_7.75rem] items-stretch gap-2">
+            <SaveButton car={saveCar} variant="pill" className="shrink-0" />
+            <Link href={bookHref} className={`block min-w-0 flex-1 rounded-full px-4 py-4 text-center text-body-lg font-semibold ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
+          </div>
         </div>
       </div>
     </PhoneViewport>

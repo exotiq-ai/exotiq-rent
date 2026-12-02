@@ -3,14 +3,15 @@
 import type { ReactNode } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { HTitle, Money } from '../BookingChrome';
-import { microLabelClassName, stickyBarClassName } from '@/components/browse/tokens';
+import { stickyBarClassName } from '@/components/browse/tokens';
 import { CookieControls } from '@/components/analytics/CookieControls';
 
 export function StepHeader({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {
   return (
     <div className="mb-4">
-      <div className={`${microLabelClassName} text-faint`}>{eyebrow}</div>
-      <HTitle className="mt-2">{title}</HTitle>
+      {/* Read out before the title, not drawn: the progress bar above already shows the step. */}
+      <div className="sr-only">{eyebrow}</div>
+      <HTitle>{title}</HTitle>
       {sub && <p className="mt-2 text-body-sm leading-5 text-muted">{sub}</p>}
     </div>
   );
@@ -22,8 +23,10 @@ export function ScreenShell({ children, stickySafe = true }: { children: ReactNo
       // min-h-0 is load-bearing: without it this flex child grows to its
       // content instead of scrolling, pushing the "sticky" footer below the
       // fold on long steps (review/pay).
-      className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 [scrollbar-width:none] ${stickySafe ? 'pb-5' : 'pb-20'} overscroll-y-contain animate-step-in`}
-      style={{ fontFamily: 'var(--font-drive-inter), system-ui, sans-serif' }}
+      // No scrollbar under a finger. From 1024px a thin one in the palette's line colour: a laptop
+      // too short for the whole step must show that there is more below. In a short window (a
+      // phone held sideways) the page scrolls instead and this box takes its content's height.
+      className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 max-lg:[scrollbar-width:none] lg:scroll-quiet ${stickySafe ? 'pb-5' : 'pb-20'} overscroll-y-contain animate-step-in [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:overflow-visible`}
     >
       {children}
     </div>
@@ -49,9 +52,12 @@ export function Sticky({ children }: { children: ReactNode }) {
  */
 export function PinnedRow({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (
-    <div data-chrome="pinned-row" className="flex items-center gap-4 border-t border-line pt-3 [:first-child>&]:border-t-0 [:first-child>&]:pt-0">
-      <div className="min-w-0 flex-1">{summary}</div>
-      <div className="w-[48%] shrink-0">{children}</div>
+    <div data-chrome="pinned-row" className="flex flex-wrap items-center gap-x-3 gap-y-2.5 border-t border-line pt-3 [:first-child>&]:border-t-0 [:first-child>&]:pt-0">
+      {/* Both halves are sized in rem, so they follow the reader's text size: at ordinary sizes
+          they share one row down to a 320px phone; with large text the button takes its own row
+          instead of the words sliding under it. */}
+      <div className="min-w-0 flex-[1_1_8.75rem]">{summary}</div>
+      <div className="flex-[1_1_7.75rem]">{children}</div>
     </div>
   );
 }
@@ -66,18 +72,17 @@ export function BarSummary({ amountCents, pending = false, title, caption }: { a
   return (
     <div className="min-w-0" aria-live="polite">
       {amountCents != null ? (
-        <div className="flex items-baseline gap-1.5">
+        <div className="flex flex-wrap items-baseline gap-x-1.5">
           {/* 22px, not Money's 28px: the figure must fit beside the button on a 320px phone. */}
-          {/* GOLD MOCK: the Figma file's metallic gold, the same as the pill beside it. */}
           <span className="text-title font-semibold text-gold"><Money cents={amountCents} /></span>
           <span className="text-body-sm text-muted">total</span>
         </div>
       ) : pending ? (
         <div className="flex h-[1.86rem] items-center"><span className="sr-only">Getting your total…</span><span aria-hidden className="animate-shimmer h-5 w-28 rounded bg-surface2" /></div>
       ) : title ? (
-        <div className="truncate text-body font-medium text-ink">{title}</div>
+        <div className="text-body font-medium text-ink">{title}</div>
       ) : null}
-      {caption && <div className="mt-0.5 truncate text-body-sm text-muted">{caption}</div>}
+      {caption && <div className="mt-0.5 text-body-sm text-muted">{caption}</div>}
     </div>
   );
 }

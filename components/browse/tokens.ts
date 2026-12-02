@@ -98,6 +98,9 @@ export const groundClassName =
 export const cardShellClassName =
   'relative overflow-hidden rounded-2xl border border-line bg-surface transition-[transform,border-color,box-shadow] duration-300 ease-out ' +
   'hover:-translate-y-1 hover:border-line2 hover:shadow-[0_18px_40px_-18px_rgba(0,0,0,.75)] ' +
+  // Under a finger there is no hover: the press itself answers, and so does a card that has been
+  // tapped and is waiting for its page (CardLink marks it).
+  'active:border-line2 active:bg-surface2 has-[a[data-pending]]:border-line2 has-[a[data-pending]]:bg-surface2 ' +
   'has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-gold/70 has-[a:focus-visible]:ring-offset-2 has-[a:focus-visible]:ring-offset-ground ' +
   'motion-reduce:transition-none motion-reduce:hover:translate-y-0';
 

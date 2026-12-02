@@ -361,6 +361,14 @@
     transform: scale(1.03);
   }
 
+  /* The part of the page the browser draws: selected text wears the palette (the raised line
+     grey under ink) instead of the system's blue on a near-black page. Not gold: gold stays for
+     the price, the one action and the chosen days. */
+  ::selection {
+    background: var(--tone-line-2);
+    color: var(--tone-ink);
+  }
+
   /* Reduced motion, globally: every hover transition, the card lift, the
      photo zoom and smooth scrolling collapse to instant — not only the two
      confirmation classes (MP-11). */

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowLeft, X } from 'lucide-react';
 import Image from 'next/image';
 import { SiteBar } from '@/components/browse/SiteBar';
@@ -23,6 +24,17 @@ import { FLOW_STEPS } from './flow/steps';
  *   named progress; the confirmation passes none.
  */
 export type FrameLayout = 'page' | 'panel';
+
+/** Below 1024px a section inside the frame scrolls, not the window. Pages mark theirs with the
+ * `data-scroll-root` attribute (written out at each page: a server component cannot read a
+ * constant from this client module). */
+const SCROLL_ROOT = '[data-scroll-root]';
+
+// Whether the visit to the page now mounting came from Back or Forward. The router restores the
+// window's scroll on such a visit, but not a section's, so the frame does that itself (below).
+let cameByHistory = false;
+let firstFrame = true;
+if (typeof window !== 'undefined') window.addEventListener('popstate', () => { cameByHistory = true; });
 
 /**
  * The booking flow's progress (MP-17): one named item per FLOW_STEPS entry, so the count and
@@ -59,6 +71,10 @@ export function PhoneViewport({
   layout,
   rail,
   desktopNav,
+  backHref,
+  backLabel = 'Back',
+  flow = false,
+  roomy = false,
 }: {
   /** 'panel' only: the flow step the progress marks current. Without it no progress renders. */
   step?: number;
@@ -74,6 +90,18 @@ export function PhoneViewport({
   rail?: ReactNode;
   /** 'page' only: right-hand links in the desktop site bar. */
   desktopNav?: ReactNode;
+  /** 'panel' only: where Back leads on a step with no step behind it (the first booking step goes
+   * back to the car). The phone bar of a 'page' stays the lockup alone. */
+  backHref?: string;
+  backLabel?: string;
+  /** 'panel' only, the booking flow: in a short window (a phone held sideways) the frame takes
+   * its step's height and the page scrolls, so the header, progress and action bar no longer
+   * hold most of the screen. The bar stays where it always is, the last thing in the column. */
+  flow?: boolean;
+  /** 'page' only, the storefront and the car page: from 640px wide (a tablet, not a phone on its
+   * side) the phone column opens from 480px to 720px, so two columns of cars and the car's photo
+   * use the screen instead of leaving a third of it empty. */
+  roomy?: boolean;
 }) {
   const page = layout === 'page';
   const panel = layout === 'panel';
@@ -90,20 +118,58 @@ export function PhoneViewport({
     const frame = frameRef.current;
     if (!frame) return;
     const onScroll = (event: Event) => {
-      if (event.target instanceof HTMLElement) setCondensed(event.target.scrollTop > 40);
+      if (!(event.target instanceof HTMLElement)) return;
+      // Where the page marks its scroller, only that one condenses the bar: a panel that scrolls
+      // inside the page (the open filters) or a photo strip swiped sideways must not move it.
+      if (frame.querySelector(SCROLL_ROOT) && !event.target.matches(SCROLL_ROOT)) return;
+      setCondensed(event.target.scrollTop > 40);
     };
     frame.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => frame.removeEventListener('scroll', onScroll, { capture: true });
   }, [page]);
+  // A renter who opens a car from far down the list and presses Back must land where they were.
+  // The place is kept per address for the browser session, and put back only on a Back or Forward
+  // visit, never on a fresh one. From 1024px the window scrolls and the router does this itself.
+  const pathname = usePathname();
+  useEffect(() => {
+    const returning = cameByHistory || (firstFrame && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward');
+    cameByHistory = false;
+    firstFrame = false;
+    if (!page) return;
+    const root = frameRef.current?.querySelector<HTMLElement>(SCROLL_ROOT);
+    if (!root) return;
+    const key = `de:scroll:${pathname}`;
+    try {
+      if (returning) {
+        const saved = Number(window.sessionStorage.getItem(key));
+        if (saved > 0) root.scrollTop = saved;
+      }
+    } catch { /* storage unavailable: the page simply starts at the top */ }
+    let frameId = 0;
+    const remember = () => {
+      window.cancelAnimationFrame(frameId);
+      frameId = window.requestAnimationFrame(() => {
+        try { window.sessionStorage.setItem(key, String(Math.round(root.scrollTop))); } catch { /* same */ }
+      });
+    };
+    root.addEventListener('scroll', remember, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      root.removeEventListener('scroll', remember);
+    };
+  }, [page, pathname]);
   // The frame carries no shadow (MP-16: the sticky bar or aside card is each
   // surface's one elevated element). From 481px, where the 480px cage stops
   // filling the viewport, a side hairline frames it; 'page' cancels it from lg,
   // where the frame opens into the transparent 1200px page.
   const frameDesktop = page
-    ? 'lg:h-auto lg:max-w-[1200px] lg:overflow-visible lg:border-0 lg:bg-transparent'
+    ? `${roomy ? 'sm:[@media(min-height:600px)]:max-w-[720px] ' : ''}lg:h-auto lg:max-w-[1200px] lg:overflow-visible lg:border-0 lg:bg-transparent`
     : panel
-      ? 'lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'
+      ? flow
+        ? '[@media(max-height:500px)]:h-auto [@media(max-height:500px)]:min-h-dvh [@media(max-height:500px)]:overflow-visible lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'
+        : 'lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'
       : '';
+  const iconControl = 'grid h-11 w-11 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink';
 
   // MP-11: the ground + vignette as two utilities (see groundClassName) — the
   // old single background value compiled to an invalid background-color that
@@ -136,16 +202,21 @@ export function PhoneViewport({
               // No `priority`: the bar is lg:hidden, and a preload for a 17KB logo
               // competes with the hero's LCP preload on every load.
               <div data-chrome="mobile-bar" className={`flex flex-shrink-0 items-center justify-center px-4 transition-[padding] duration-300 motion-reduce:transition-none ${condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} lg:hidden`}>
-                <Link href={closeHref} className="flex h-10 items-center">
+                <Link href={closeHref} className="flex h-11 items-center px-2">
                   <Image src="/images/logos/drive-exotiq-lockup-transparent.png" alt="Drive Exotiq" width={110} height={22} style={{ height: 22, width: 'auto' }} className="opacity-95" />
                 </Link>
               </div>
             )
             : (
-              <div className={`grid flex-shrink-0 grid-cols-[40px_1fr_40px] items-center px-4 transition-[padding] duration-300 motion-reduce:transition-none ${page && condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} ${page ? 'lg:hidden' : ''}`}>
-                <button type="button" onClick={onBack} disabled={!onBack} className="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink disabled:opacity-30" aria-label="Back">
-                  <ArrowLeft size={20} />
-                </button>
+              <div className={`grid flex-shrink-0 grid-cols-[44px_1fr_44px] items-center px-3 transition-[padding] duration-300 motion-reduce:transition-none ${page && condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} ${page ? 'lg:hidden' : ''}`}>
+                {/* A step with nothing behind it in the flow goes back to where the renter came from, when the caller says where that is. */}
+                {!onBack && backHref ? (
+                  <Link href={backHref} aria-label={backLabel} className={iconControl}><ArrowLeft size={20} /></Link>
+                ) : (
+                  <button type="button" onClick={onBack} disabled={!onBack} className={`${iconControl} disabled:opacity-30`} aria-label="Back">
+                    <ArrowLeft size={20} />
+                  </button>
+                )}
                 <div className={`flex items-center justify-center ${panel ? 'lg:invisible' : ''}`}>
                   {/* The Drive Exotiq lockup at 22px sits at the same optical size the
                       old 26px mark did inside the 40px header row (MP-12). */}
@@ -153,21 +224,21 @@ export function PhoneViewport({
                       hero's LCP preload on every load. */}
                   <Image src="/images/logos/drive-exotiq-lockup-transparent.png" alt="Drive Exotiq" width={110} height={22} style={{ height: 22, width: 'auto' }} className="opacity-95" />
                 </div>
-                <Link href={closeHref} className="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink" aria-label="Close booking flow">
+                <Link href={closeHref} className={iconControl} aria-label="Close booking flow">
                   <X size={20} />
                 </Link>
               </div>
             )}
           {panel && step !== undefined && <FlowProgress step={step} />}
-          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+          <div className={`flex min-h-0 flex-1 flex-col${flow ? ' [@media(max-height:500px)]:flex-none' : ''}`}>{children}</div>
         </div>
       </div>
     </main>
   );
 }
 
-export function BookingChrome({ step, children, onBack, closeHref, rail }: { step: number; children: ReactNode; onBack?: () => void; closeHref?: string; rail?: ReactNode }) {
-  return <PhoneViewport step={step} onBack={onBack} closeHref={closeHref} layout="panel" rail={rail}>{children}</PhoneViewport>;
+export function BookingChrome({ step, children, onBack, closeHref, rail, backHref, backLabel }: { step: number; children: ReactNode; onBack?: () => void; closeHref?: string; rail?: ReactNode; backHref?: string; backLabel?: string }) {
+  return <PhoneViewport step={step} onBack={onBack} closeHref={closeHref} layout="panel" rail={rail} backHref={backHref} backLabel={backLabel} flow className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]">{children}</PhoneViewport>;
 }
 
 /**

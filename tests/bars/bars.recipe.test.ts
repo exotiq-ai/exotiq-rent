@@ -69,7 +69,7 @@ const SCROLLER = 'min-h-0 flex-1 overflow-y-auto';
 // now comes before the specs, and the footer brings lg:mt-14. Storefront (cars first): no hero, no
 // lg:grid with an About/Why aside; the policies section's three-column grid, the empty state, the
 // scroller, the operator line and the filter row's margin are its whole desktop layout.
-const LG_VEP = ['lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_22rem]', 'lg:items-start', 'lg:gap-x-12', 'lg:hidden', 'lg:mt-6', 'lg:grid-cols-4', 'lg:mt-14', 'lg:block', 'lg:hidden'];
+const LG_VEP = ['lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_22rem]', 'lg:items-start', 'lg:gap-x-12', 'lg:hidden', 'lg:mt-6', 'lg:grid-cols-4', 'lg:block', 'lg:mt-14', 'lg:hidden'];
 // The storefront's trailing lg:hidden (its pinned Call bar) left with the bar: operator contact is shared after payment (owner decision, 2026-12-01).
 const LG_SF = ['lg:grid-cols-3', 'lg:py-32', 'lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:text-title-sm', 'lg:mt-4'];
 const lgTokens = (rel: string) => prepared(rel).split(/[\s'"`{}]+/).filter((t) => /(^|:)lg:/.test(t));

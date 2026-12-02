@@ -170,7 +170,8 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
       </div>
       <div className="p-6">
         <div className="text-body-sm text-faint">{operator.name} · {operator.city}, {operator.state}</div>
-        <h2 className="mt-1.5 text-title leading-[1.15] text-ink" style={serifStyle}>{vehicle.name}</h2>
+        {/* A paragraph, not a heading: the rail comes before the step in the markup, and the step's title is the page's first heading. */}
+        <p className="mt-1.5 text-title leading-[1.15] text-ink" style={serifStyle}>{vehicle.name}</p>
         <dl className="mt-5 divide-y divide-line border-y border-line text-body">
           <div className="flex items-baseline justify-between gap-4 py-3">
             <dt className="text-muted">Dates</dt>
@@ -200,7 +201,15 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
   );
 
   return (
-    <BookingChrome step={step} onBack={back} closeHref={`/${cart.operator.slug}`} rail={rail}>
+    <BookingChrome
+      step={step}
+      onBack={back}
+      closeHref={`/${cart.operator.slug}`}
+      rail={rail}
+      // The first step has no step behind it: Back returns to the car, with the dates chosen so far.
+      backHref={step === 1 ? `/${operator.slug}/${vehicle.slug}${datesReady ? `?start=${cart.dates.start}&end=${cart.dates.end}` : ''}` : undefined}
+      backLabel={`Back to ${vehicle.shortName}`}
+    >
       {step === 1 && <DatesStep cart={cart} setCart={setCart} next={next} phase={datesPhase} setPhase={setDatesPhase} total={shownTotal} />}
       {step === 2 && <DriverStep cart={cart} setCart={setCart} next={next} announce={setAnnouncement} total={shownTotal} />}
       {step === 3 && (

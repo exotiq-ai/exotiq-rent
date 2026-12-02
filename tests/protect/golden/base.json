@@ -2,18 +2,18 @@
  "recordedOn": "3676b261e6e919db4228a139594773d65d5c2ade",
  "recordedAt": "2026-10-06T21:17:10.913Z",
  "files": {
-  "review-FX-T1S1P1.html": "6bd04dc6d6d862a28dca93474187ed654b6f0ec9190aab2ebd6e9835434a1143",
-  "review-FX-T1S1P0.html": "0e0e2cc11facfed79c71173a2fb662981c802134d8461f94a390f77fb6d6e503",
-  "review-FX-T1S1P1-requesting.html": "cffd6c85cb44346f0a8912f8760f0728f2ba94ddd67ae92c054b7e94f5f8c50b",
-  "review-mock-no-quote.html": "bebff8ec16acea3e8fc769a0c45c5ecfb155316c3e3b859fd1494b31ce16f8e5",
+  "review-FX-T1S1P1.html": "a5805f0625c120b4b609adc73607627e31b96e606a1946a4dbc677566ef5e3ea",
+  "review-FX-T1S1P0.html": "e6e9d51ab5d4e7791fcb58b3f6d0c687689fd3cd7fa14f39db6b2b6ccf108ee3",
+  "review-FX-T1S1P1-requesting.html": "4a000ed7261a80a8cdd44da504aead2792e2cdd0cd856d951186cb8580dc1604",
+  "review-mock-no-quote.html": "e9cb90830e018c5516719fd6a7cf7b39e4a78817eb260721d019efea6e7ab422",
   "payment-FX-T1S1P1.html": "8ad90dc323b75361f5d5ccca7489027cdca73830fd0c9dc0072f1b85721cecaf",
   "payment-FX-T1S1P0.html": "82ba128e93bda8837373afcbe737c1fcd658022dcb466828ca87812072eb5fc5",
-  "paid-FX-T1S1P1.html": "526d85f94106540c081789a7b39aad1885b18b61bf8459159636b269132eae9c",
-  "requested-FX-T1S1P1.html": "0bef40aa3eb33403b2605dda3e405d1b0445e39e2931224c479eca1800519ebc",
-  "mock-confirmation.html": "cfe2409003ab61c0cd97328120833339494b0387bf9e4c20a04f46b57f166281",
-  "storefront-about.html": "b425bb0c6cfb3da499788ec1af022801f32380d6988290d24f5d9e77f8ae68f4",
-  "storefront-no-about.html": "b425bb0c6cfb3da499788ec1af022801f32380d6988290d24f5d9e77f8ae68f4",
-  "bookingflow-first-render.html": "3bce1d01c70232ba714388c438ac5d8be1ecac9b63782b94d8d89ef3d3a663d7",
+  "paid-FX-T1S1P1.html": "bf4f765e201c4f1dd51d184cabccbac0f850fdc9c3a2847a2e014e07c6c4dec0",
+  "requested-FX-T1S1P1.html": "13b71890cfd3feb74f88a1ab98030a6f665440d22512d4c9fe98745155ca5e28",
+  "mock-confirmation.html": "2b3bd00f9cf37777a69fa37c2a0b59e7ddae457cf839f2b9101f470c967dd631",
+  "storefront-about.html": "9bd18169b235424e50c3ce61d5b2638aad951b0d0365623b175a1132ee1fd7b7",
+  "storefront-no-about.html": "9bd18169b235424e50c3ce61d5b2638aad951b0d0365623b175a1132ee1fd7b7",
+  "bookingflow-first-render.html": "7bbd816ea8f07161fb242117d7739f0de2fa4aafce0a8efc692c2c6a71b4f5a5",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
  },
@@ -57,6 +57,22 @@
    "on": "2026-12-02",
    "files": [
     "paid-FX-T1S1P1.html"
+   ]
+  },
+  {
+   "why": "Design review fixes (2026-12-02): Inter is applied by family name; the step count is read out, not drawn; 44px header controls; the pinned row wraps instead of clipping; the Dates step names the car, shows the pickup time in its pill, and takes arrow keys.",
+   "on": "2026-12-02",
+   "files": [
+    "review-FX-T1S1P1.html",
+    "review-FX-T1S1P0.html",
+    "review-FX-T1S1P1-requesting.html",
+    "review-mock-no-quote.html",
+    "paid-FX-T1S1P1.html",
+    "requested-FX-T1S1P1.html",
+    "mock-confirmation.html",
+    "storefront-about.html",
+    "storefront-no-about.html",
+    "bookingflow-first-render.html"
    ]
   }
  ]

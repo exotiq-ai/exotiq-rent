@@ -81,7 +81,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
     return (
       <div className={driveFontClassName}>
         <TrackView event="storefront_view" properties={{ team: team.slug }} />
-        <PhoneViewport className="font-[var(--font-drive-inter)]" closeHref={`/${team.slug}`} layout="page" desktopNav={desktopNav}>
+        <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${team.slug}`} layout="page" desktopNav={desktopNav}>
           <section className="flex flex-1 flex-col items-center justify-center px-6 text-center lg:py-32">
             <div className="grid h-14 w-14 place-items-center rounded-full border border-line bg-surface text-muted"><CarFront size={24} /></div>
             <HTitle className="mt-5 text-title">{team.name}</HTitle>
@@ -106,8 +106,8 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
   const facets = computeFacets(listings);
   // Availability (MP-10): one uncached busy read for this storefront; on
   // failure show every car and say so rather than pretend they are all free.
-  const window = query.start && query.end ? { start: query.start, end: query.end } : undefined;
-  const availability = window ? { ...window, ...(await getFleetBusy(window, team.slug)) } : undefined;
+  const dateWindow = query.start && query.end ? { start: query.start, end: query.end } : undefined;
+  const availability = dateWindow ? { ...dateWindow, ...(await getFleetBusy(dateWindow, team.slug)) } : undefined;
   const matched =
     query.sort === 'featured'
       ? filterListings(listings, query)
@@ -134,20 +134,24 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
   return (
     <div className={driveFontClassName}>
       <TrackView event="storefront_view" properties={{ team: team.slug }} />
-      <PhoneViewport className="font-[var(--font-drive-inter)]" closeHref={`/${team.slug}`} layout="page" desktopNav={desktopNav}>
+      <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${team.slug}`} layout="page" desktopNav={desktopNav} roomy>
         {/* Demo 2026-12-02 (cars first, the marketplace layout): no hero photo, operator story or
             fleet figures above the cars. The operator is one quiet line; at marketplace launch that
             line becomes the city. The cars follow the dates and filters row immediately, one per
             row on a phone and a two- or three-column grid on wide screens. */}
-        <section className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
+        <section data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
           <div className="mx-auto w-full max-w-[1120px]">
             <h1 className="flex animate-rise-in flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6">
               <span className="text-body-lg text-ink lg:text-title-sm" style={serifStyle}>{team.name}</span>
               <span className="text-body text-muted">{team.city}, {team.state}</span>
             </h1>
 
-            <div className="mt-3 animate-rise-in [animation-delay:60ms] lg:mt-4">
-              <FilterBar key={filterKey} facets={facets} query={query} action={`/${team.slug}`} />
+            {/* On a phone the list is some twenty screens long, so the dates and filters stay at the
+                top of it as the renter scrolls (not in a window too short to spare the row). It rests
+                against the bar: the negative offset takes up the scroller's own top padding. From
+                1024px the page scrolls under the site bar and the row stays where it is. */}
+            <div className="relative z-20 mt-3 animate-rise-in [animation-delay:60ms] lg:mt-4 max-lg:-mx-4 max-lg:mt-1 max-lg:bg-panel max-lg:px-4 max-lg:py-2 max-lg:after:pointer-events-none max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:top-full max-lg:after:h-3 max-lg:after:bg-gradient-to-b max-lg:after:from-panel max-lg:after:to-transparent max-lg:[@media(min-height:600px)]:sticky max-lg:[@media(min-height:600px)]:-top-3">
+              <FilterBar key={filterKey} facets={facets} query={query} action={`/${team.slug}`} resultCount={shown.length} />
             </div>
 
             {availability && !availability.checked && (
@@ -155,7 +159,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
                 We couldn&apos;t check availability for {formatRangeLabel(availability.start, availability.end)} just now, so every car is shown. We&apos;ll confirm your exact dates when you book.
               </p>
             )}
-            <div className="mt-3 flex items-baseline justify-between gap-3 px-0.5">
+            <div className="mt-3 flex items-baseline justify-between gap-3 px-0.5 max-lg:mt-1">
               <h2 className="text-body text-muted" aria-live="polite">
                 {availability?.checked ? (
                   <>
@@ -166,7 +170,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
                 )}
               </h2>
               {policyRows.length > 0 && (
-                <a href="#rental-policies" className="shrink-0 text-body-sm text-faint underline decoration-line underline-offset-4 transition hover:text-ink">Rental policies</a>
+                <a href="#rental-policies" className="shrink-0 text-body-sm text-faint underline decoration-line underline-offset-4 transition hover:text-ink [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center">Rental policies</a>
               )}
             </div>
 
@@ -176,7 +180,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
               </div>
             ) : (
               <div className="mt-3">
-                <ListingGrid variant="storefront" listings={shown} dates={window} wide={vehicles.length >= 6} />
+                <ListingGrid variant="storefront" listings={shown} dates={dateWindow} wide={vehicles.length >= 6} />
               </div>
             )}
             {availability?.checked && shown.length > 0 && (
