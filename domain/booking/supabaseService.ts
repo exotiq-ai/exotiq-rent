@@ -98,7 +98,29 @@ export async function getSupabaseVehicleContext(teamSlug: string, vehicleSlug: s
   return { team, vehicle: { ...vehicle, unavailableRanges: adaptBusyRanges(busyRows) } };
 }
 
+/**
+ * Renter accounts: a signed-in renter booking with their own address gets a short-lived proof from this site
+ * (POST /api/account/proof), which the backend checks. Any failure means no proof: the request goes as before.
+ */
+async function renterProofFor(email: string): Promise<string | undefined> {
+  if (typeof window === 'undefined' || !email) return undefined;
+  try {
+    const res = await fetch('/api/account/proof', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+      cache: 'no-store',
+    });
+    if (!res.ok) return undefined;
+    const body = (await res.json().catch(() => null)) as { proof?: unknown } | null;
+    return typeof body?.proof === 'string' ? body.proof : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function createSupabaseRenterBooking(cart: BookingCart): Promise<CreateBookingResult> {
+  const renterProof = await renterProofFor(cart.driver.email ?? '');
   const response = await postCreateBooking({
     team_slug: cart.operator.slug,
     vehicle_slug: cart.vehicle.slug,
@@ -112,6 +134,7 @@ export async function createSupabaseRenterBooking(cart: BookingCart): Promise<Cr
       email: cart.driver.email ?? '',
       phone: cart.driver.phone,
     },
+    ...(renterProof ? { renter_proof: renterProof } : {}),
   });
   return {
     bookingRef: response.booking_ref,
