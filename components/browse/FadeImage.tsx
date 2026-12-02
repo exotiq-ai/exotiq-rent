@@ -2,6 +2,7 @@
 
 import Image, { type ImageProps } from 'next/image';
 import { useEffect, useRef, useState } from 'react';
+import { demoPhotoBlur } from './demoPhotoBlur';
 
 /**
  * Demo 2026-12-02 (owner: "best in class animations"): a photo that settles in once it has
@@ -20,7 +21,11 @@ export function FadeImage({ wrapperClassName = '', onLoad, ...props }: ImageProp
     const image = ref.current;
     if (image && !(image.complete && image.naturalWidth > 0)) setState((current) => (current === 'loaded' ? current : 'loading'));
   }, []);
+  // Demo photos have a colour preview: it paints with the page, so the card is never an empty box.
+  const preview = typeof props.src === 'string' ? demoPhotoBlur[props.src] : undefined;
   return (
+    <>
+      {preview && <span aria-hidden className="absolute inset-0 block bg-cover bg-center" style={{ backgroundImage: `url("${preview}")` }} />}
     <span className={`photo-settle absolute inset-0 block ${wrapperClassName}`} data-state={state}>
       {/* eslint-disable-next-line jsx-a11y/alt-text -- alt arrives in props and next/image requires it */}
       <Image
@@ -32,5 +37,6 @@ export function FadeImage({ wrapperClassName = '', onLoad, ...props }: ImageProp
         }}
       />
     </span>
+    </>
   );
 }

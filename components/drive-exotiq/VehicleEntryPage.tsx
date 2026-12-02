@@ -11,6 +11,7 @@ import { VehicleGallery } from './VehicleGallery';
 import { SaveButton } from '@/components/renters/SaveButton';
 import { CookieControls } from '@/components/analytics/CookieControls';
 import { ctaClassName, elevatedClassName, eyebrowClassName, stickyBarClassName, stickyBelowBarClassName } from '@/components/browse/tokens';
+import { SiteFooter } from '@/components/browse/SiteFooter';
 
 export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { operatorSlug: string; vehicleSlug: string; dates?: { start: string; end: string } }) {
   const teamSlug = operatorSlug;
@@ -122,6 +123,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
                   and payment comes AFTER the operator approves — not at booking). */}
               {['Pick your dates and pickup time.', `${operator.name} reviews your request.`, 'Verify your ID (about 2 minutes).', 'Pay from the secure link we email once approved.'].map((item, index) => <div key={item} className="flex gap-3 border-t border-line py-3 text-body text-muted"><span className="text-faint">0{index + 1}</span>{item}</div>)}
             </div>
+            <SiteFooter className="mt-10 lg:mt-14" />
           </div>
 
           {/* Desktop booking card: the phone's bottom bar and "Booking preview"

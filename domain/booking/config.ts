@@ -42,10 +42,17 @@ export function browseEnabled(): boolean {
  * the fleet": with several operators there is no single fleet to promise. The env reads are
  * literal, so Next inlines them when the client error boundary bundles this module.
  */
+/** The storefront a visitor lands on: the deploy's own setting, else the live Exotiq tenant, else (demo
+ * data) the demo storefront. Demo 2026-12-02: the mock demo has no `exotiq` tenant, so its 404 button
+ * used to lead to another 404. Mirrors the root redirect in next.config.js. */
+export function defaultTeamSlug(): string {
+  return process.env.NEXT_PUBLIC_DEFAULT_TEAM_SLUG ?? (process.env.NEXT_PUBLIC_EXOTIQ_RENT_DATA_MODE === 'supabase' ? 'exotiq' : 'desert-exotic-rentals');
+}
+
 export function homeLink(): { href: string; label: string } {
   return getSiteMode() === 'marketplace'
     ? { href: '/', label: 'Back to Drive Exotiq' }
-    : { href: `/${process.env.NEXT_PUBLIC_DEFAULT_TEAM_SLUG ?? 'exotiq'}`, label: 'Continue browsing' };
+    : { href: `/${defaultTeamSlug()}`, label: 'Continue browsing' };
 }
 
 /**

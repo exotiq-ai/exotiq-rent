@@ -6,16 +6,15 @@ import { formatMoney } from '@/domain/booking/totals';
 import { HTitle, Money, PhoneViewport } from './BookingChrome';
 import { CancelBookingCard } from './CancelBookingCard';
 import { ConfirmationActions } from './ConfirmationActions';
-import { TwoPartyBreakdown } from './FeeCard';
-import { foldFees } from './feeGroups';
 import { IdentityVerificationCard } from './IdentityVerificationCard';
 import { FadeImage } from '@/components/browse/FadeImage';
 import { recomputeBookingCart } from './flow/state';
 import { PaymentCard } from './PaymentCard';
-import { displaySerifStyle, microLabelClassName, serifStyle } from '@/components/browse/tokens';
+import { ctaClassName, displaySerifStyle, microLabelClassName, serifStyle } from '@/components/browse/tokens';
 import { daysBetween } from '@/domain/booking/marketplaceQuery';
 // TODO(PROTECT_ENABLED): see domain/booking/protect.ts. The requested note and the cancel card name protection only when the flag is on or the booking carries a Protect charge.
 import { mentionProtect } from '@/domain/booking/protect';
+import { SiteFooter } from '@/components/browse/SiteFooter';
 
 // Operator avatar initials — was a hardcoded "DE" (Drive Exotiq) for every
 // tenant (T-8). Two significant words max, so "Exotics By The Bay" → "EB".
@@ -55,6 +54,13 @@ export async function ConfirmationScreen({
 
   const confirmation = lookup;
   const live = confirmation.live;
+  // Demo 2026-12-02, mock mode only: the demo has no access key, so its cards get a stand-in one
+  // (the mock services accept any), and its actions move between demo stages instead of calling
+  // Stripe or the cancel function.
+  const demoInfo = confirmation.demo;
+  const token = accessToken ?? (demoInfo ? 'demo' : undefined);
+  const demoHref = (state: string) =>
+    demoInfo ? `/booking/${encodeURIComponent(confirmation.bookingRef)}?demo=${encodeURIComponent(JSON.stringify({ v: confirmation.vehicle.slug, s: demoInfo.start, e: demoInfo.end, p: demoInfo.pickupTime, st: state }))}` : undefined;
   // Demo 2026-12-02: the mock confirmation carries the request's own dates and pickup time (it
   // used to fall back to today's default range, so the demo showed other dates than were picked).
   const baseCart = createBookingCart({ operator: confirmation.team, vehicle: confirmation.vehicle });
@@ -87,7 +93,7 @@ export async function ConfirmationScreen({
   const state = paid
     ? { badge: 'Confirmed', title: `Your ${cart.vehicle.make} is booked.`, sub: 'Paid in full.' }
     : approved
-      ? { badge: 'Approved', title: 'Approved. Pay to confirm.', sub: 'Pay from the secure link below before the deadline.' }
+      ? { badge: 'Approved', title: 'Approved. Pay to confirm.', sub: 'Pay before the deadline to confirm your booking.' }
       : { badge: 'Request sent', title: 'Request sent', sub: `${cart.operator.name} is reviewing your request. Nothing has been charged yet.` };
   // The operator's email and phone appear once the booking is paid (owner decision, 2026-12-01):
   // before that the operator reaches the renter, and questions go through the confirmation email.
@@ -106,7 +112,7 @@ export async function ConfirmationScreen({
     ? formatMoney(live.totalCents + exotiqLegCents)
     : formatMoney(cart.totals.grandTotalCents);
   const cancellable = Boolean(
-    live && accessToken && !terminal && live.platformFeeCents !== undefined &&
+    live && token && !terminal && live.platformFeeCents !== undefined &&
     ['requested', 'pending_documents', 'pending_payment', 'confirmed'].includes(live.status),
   );
 
@@ -128,7 +134,7 @@ export async function ConfirmationScreen({
     {
       key: 'pay',
       title: paid ? 'Paid' : 'Pay from your secure link',
-      note: paid ? 'Paid in full.' : approved ? 'Use the payment card below before the deadline.' : 'We email the link once approved. Nothing is charged before.',
+      note: paid ? 'Paid in full.' : approved ? 'Pay before the deadline on the payment card.' : 'We email the link once approved. Nothing is charged before.',
       stage: paid ? 'done' : approved ? 'now' : 'next',
     },
     {
@@ -153,12 +159,23 @@ export async function ConfirmationScreen({
       <section className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-0 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-10">
         <div className="mx-auto w-full max-w-[1120px] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-start lg:gap-14">
         <div className="min-w-0">
+        {demoInfo && (
+          // Demo only: lets reviewers see every stage of the same booking. Never rendered with live data.
+          <nav aria-label="Demo booking stages" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] lg:mx-0 lg:px-0 lg:pt-0">
+            <span className="shrink-0 text-body-sm text-faint">Demo view</span>
+            {([['requested', 'Request sent'], ['approved', 'Approved'], ['paid', 'Paid'], ['cancelled', 'Cancelled']] as const).map(([state, label]) => (
+              <a key={state} href={demoHref(state)} aria-current={demoInfo.state === state ? 'page' : undefined} className={`shrink-0 rounded-full border px-3 py-1.5 text-body-sm transition ${demoInfo.state === state ? 'border-gold/60 bg-gold/10 text-ink' : 'border-line2 text-muted hover:border-faint hover:text-ink'}`}>
+                {label}
+              </a>
+            ))}
+          </nav>
+        )}
         {returnNotice && <div className="pt-3 lg:pt-0"><ReturnNotice {...returnNotice} /></div>}
         {/* The car, edge to edge. Nothing sits on the photo but a pill with its own backdrop; the
             gradient settles into the page colour so the heading below reads on solid ground. */}
         <div className="relative -mx-4 aspect-[4/3] overflow-hidden bg-surface lg:mx-0 lg:aspect-[16/10] lg:rounded-3xl">
           {cart.vehicle.heroImage
-            ? <div className="absolute inset-0 animate-hero-settle"><FadeImage src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill priority sizes="(min-width: 1024px) 640px, 100vw" className="object-cover object-[50%_55%]" /></div>
+            ? <div className={`absolute inset-0 animate-hero-settle ${terminal ? 'grayscale-[.85]' : ''}`}><FadeImage src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill priority sizes="(min-width: 1024px) 640px, 100vw" className="object-cover object-[50%_55%]" /></div>
             : <div className="absolute inset-0 bg-gradient-to-br from-surface2 to-panel" />}
           <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-panel lg:via-transparent lg:to-black/30" />
           {/* One-time celebration: a single champagne-gold sheen across the car. */}
@@ -231,6 +248,34 @@ export async function ConfirmationScreen({
 
         </div>
         <div className="min-w-0 lg:sticky lg:top-24">
+        {terminal && (
+          // A closed booking ends on a way forward, not a dead end.
+          <div className="mt-8 rounded-3xl border border-line bg-surface p-5 lg:mt-0">
+            <div className="text-title-sm text-ink" style={serifStyle}>Still want the {cart.vehicle.make}?</div>
+            <p className="mt-1 text-body leading-6 text-muted">Pick new dates and send a fresh request.</p>
+            <a href={`/${cart.operator.slug}/${cart.vehicle.slug}`} className={`mt-4 flex w-full items-center justify-center rounded-full px-5 py-4 text-body-lg font-semibold ${ctaClassName}`}>Book again</a>
+          </div>
+        )}
+        {approved && <div className="mt-8 lg:mt-0">
+          <div className="mb-8">
+        {live && live.status === 'pending_payment' && live.paymentDueAt && token && (
+          <PaymentCard
+            bookingRef={confirmation.bookingRef}
+            accessToken={token}
+            dueAtIso={live.paymentDueAt}
+            rentalCents={live.totalCents}
+            platformFeeCents={live.platformFeeCents ?? 0}
+            protectionTotalCents={live.protectionTotalCents ?? 0}
+            stateFeeCents={live.stateFeeCents ?? 0}
+            processingFeeCents={live.processingFeeCents ?? 0}
+            operatorTaxCents={live.operatorTaxCents ?? 0}
+            operatorTaxLabel={live.operatorTaxLabel}
+            operatorName={cart.operator.name}
+            demoPaidHref={demoHref('paid')}
+          />
+        )}
+          </div>
+        </div>}
         {!terminal && (
           <section aria-labelledby="booking-progress" className="mt-8 lg:mt-0">
             <h2 id="booking-progress" className="animate-rise-in text-title-sm text-ink [animation-delay:460ms]" style={serifStyle}>Where your booking stands</h2>
@@ -255,7 +300,7 @@ export async function ConfirmationScreen({
                       // Identity state is NOT inferable from booking status (an operator approving or
                       // editing a booking moves it on without any verification); the card resolves
                       // the truth from the identity endpoints.
-                      <IdentityVerificationCard bare bookingRef={confirmation.bookingRef} confirmationToken={accessToken} primary={!approved} />
+                      <IdentityVerificationCard bare bookingRef={confirmation.bookingRef} confirmationToken={token} primary={!approved} />
                     )}
                   </div>
                 </li>
@@ -264,50 +309,29 @@ export async function ConfirmationScreen({
           </section>
         )}
 
-        {live && live.status === 'pending_payment' && live.paymentDueAt && accessToken && (
-          <PaymentCard
-            bookingRef={confirmation.bookingRef}
-            accessToken={accessToken}
-            dueAtIso={live.paymentDueAt}
-            rentalCents={live.totalCents}
-            platformFeeCents={live.platformFeeCents ?? 0}
-            protectionTotalCents={live.protectionTotalCents ?? 0}
-            stateFeeCents={live.stateFeeCents ?? 0}
-            processingFeeCents={live.processingFeeCents ?? 0}
-            operatorTaxCents={live.operatorTaxCents ?? 0}
-            operatorTaxLabel={live.operatorTaxLabel}
-            operatorName={cart.operator.name}
-          />
-        )}
         {live && live.paidAt && !terminal && (
-          <div className="mt-4 border-t border-line pt-4">
-            <div className="mb-1 text-body font-medium">Paid — your receipt</div>
-            {/* Tax is INSIDE totalCents (operator leg snapshot, T-11): itemise
-                it, never add it to a total again. Old bookings carry 0/absent
-                tax and show the rental line alone. Only plain data crosses
-                into the client card. */}
-            <TwoPartyBreakdown
-              groups={foldFees({
-                operatorName: cart.operator.name,
-                operatorTotalCents: live.totalCents,
-                operatorTaxCents: live.operatorTaxCents ?? 0,
-                operatorTaxLabel: live.operatorTaxLabel,
-                platformFeeCents: live.platformFeeCents ?? 0,
-                protectionTotalCents: live.protectionTotalCents ?? 0,
-                stateFeeCents: live.stateFeeCents ?? 0,
-                processingFeeCents: live.processingFeeCents ?? 0,
-                exotiqTotalCents: exotiqLegCents,
-              })}
-              operatorNote={(live.operatorTaxCents ?? 0) > 0 ? `Statement shows ${cart.operator.name} — one charge including tax` : `Appears as ${cart.operator.name} on your statement`}
-            />
-            <div data-money="total" className="mt-3 flex justify-between gap-3 border-t border-line py-3 text-body font-medium"><span>Total paid</span><Money cents={live.totalCents + exotiqLegCents} /></div>
+          // Demo 2026-12-02: the receipt in the new look. Tax is INSIDE totalCents (operator leg
+          // snapshot, T-11): it is named on the rental line, never added to a total again.
+          <div className="mt-8 overflow-hidden rounded-3xl border border-line bg-surface">
+            <div className="p-5">
+              <div className="text-title-sm text-ink" style={serifStyle}>Receipt</div>
+              <div className="mt-4 space-y-2.5 text-body">
+                <div className="flex justify-between gap-3"><span className="text-ink">Rental{(live.operatorTaxCents ?? 0) > 0 ? <span className="ml-1.5 text-body-sm text-faint">incl. {live.operatorTaxLabel ?? 'tax'}</span> : null}</span><span className="tabular-nums text-ink"><Money cents={live.totalCents} /></span></div>
+                <div className="flex justify-between gap-3"><span className="text-ink">Service fee</span><span className="tabular-nums text-ink"><Money cents={exotiqLegCents} /></span></div>
+              </div>
+            </div>
+            <div data-money="total" className="flex items-end justify-between gap-4 border-t border-line bg-surface2/60 px-5 py-4">
+              <div className="text-body text-ink">Total paid</div>
+              <div className="text-title font-semibold tabular-nums text-gold"><Money cents={live.totalCents + exotiqLegCents} /></div>
+            </div>
+            <p className="px-5 pb-5 pt-3 text-body-sm leading-5 text-faint">On your statement: {cart.operator.name} for the rental and EXOTIQ RENT for the service fee.</p>
           </div>
         )}
         {live && !terminal && !live.paidAt && live.status !== 'pending_payment' && (
           <div className="mt-4 border-t border-line pt-4">
             <div className="mb-1 text-body font-medium">Operator rental total</div>
             <div className="flex justify-between border-t border-line py-3 text-body"><span className="text-muted">Charged by {cart.operator.name}</span><Money cents={live.totalCents} /></div>
-            <p className="text-body-sm leading-5 text-faint">{mentionProtect(live.protectionTotalCents) ? 'Trip fees and protection are itemized at payment, once the operator approves.' : 'Trip fees are itemized at payment, once the operator approves.'}</p>
+            <p className="text-body-sm leading-5 text-faint">{mentionProtect(live.protectionTotalCents) ? 'The service fee and protection are itemized at payment, once the operator approves.' : 'The service fee is itemized at payment, once the operator approves.'}</p>
           </div>
         )}
 
@@ -325,18 +349,20 @@ export async function ConfirmationScreen({
               location={live ? (live.pickupAddress ?? `${cart.operator.city}, ${cart.operator.state}`) : cart.vehicle.pickupLocation.address}
             />
         )}
-        {cancellable && live && accessToken && (
+        {cancellable && live && token && (
           <CancelBookingCard
             bookingRef={confirmation.bookingRef}
-            accessToken={accessToken}
+            accessToken={token}
             pickupAtIso={live.startAt}
             paid={Boolean(live.paidAt)}
             timezone={tz}
             protectionCharged={(live.protectionTotalCents ?? 0) > 0}
+            demoCancelledHref={demoHref('cancelled')}
           />
         )}
         </div>
         </div>
+        <div className="mx-auto mt-12 w-full max-w-[1120px]"><SiteFooter /></div>
       </section>
     </PhoneViewport>
   );

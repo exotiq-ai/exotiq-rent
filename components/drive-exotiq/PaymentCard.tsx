@@ -2,16 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Clock3, CreditCard } from 'lucide-react';
+import { Clock3, LockKeyhole } from 'lucide-react';
 import { Money } from './BookingChrome';
-import { TwoPartyBreakdown } from './FeeCard';
-import { foldFees } from './feeGroups';
 import { paymentCountdownLabel, paymentWindowState } from '@/domain/booking/payment';
 import { postRenterCheckout } from '@/domain/booking/rpcClient';
 import { getBookingConfirmation } from '@/domain/booking/service';
-import { ctaClassName } from '@/components/browse/tokens';
+import { ctaClassName, serifStyle } from '@/components/browse/tokens';
 // TODO(PROTECT_ENABLED): see domain/booking/protect.ts. The statement names protection only when the flag is on or this booking carries a Protect charge.
-import { mentionProtect } from '@/domain/booking/protect';
 
 const CONFIRM_POLL_MS = 3000;
 const CONFIRM_POLL_MAX = 40; // ~2 minutes of webhook grace
@@ -37,6 +34,7 @@ export function PaymentCard({
   operatorTaxCents = 0,
   operatorTaxLabel,
   operatorName,
+  demoPaidHref,
 }: {
   bookingRef: string;
   accessToken: string;
@@ -54,6 +52,8 @@ export function PaymentCard({
   operatorTaxCents?: number;
   operatorTaxLabel?: string;
   operatorName: string;
+  /** Demo 2026-12-02, mock mode only: where "Pay" goes instead of Stripe (the same booking, paid). */
+  demoPaidHref?: string;
 }) {
   const router = useRouter();
   const [starting, setStarting] = useState(false);
@@ -125,6 +125,10 @@ export function PaymentCard({
     if (starting) return;
     setStarting(true);
     setNotice(undefined);
+    if (demoPaidHref) {
+      router.push(demoPaidHref);
+      return;
+    }
     try {
       const { url } = await postRenterCheckout(bookingRef, accessToken);
       window.location.assign(url);
@@ -143,14 +147,17 @@ export function PaymentCard({
     }
   };
 
+  const totalCents = rentalCents + exotiqCents;
+  // Demo 2026-12-02: the pay card in the new look. The same figures and the same states; the
+  // two-company breakdown becomes Rental, Service fee and Total, with one sentence on the charges.
   if (finalizing) {
     return (
-      <div className="mt-4 rounded-xl border border-line bg-surface p-4">
+      <div className="rounded-3xl border border-line bg-surface p-5">
         <div className="flex items-center gap-3">
-          <span className="inline-block h-2 w-2 shrink-0 animate-pulse rounded-full bg-ink" />
+          <span aria-hidden className="inline-block h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-gold" />
           <div>
-            <div className="text-body font-medium text-ink">Payment received — finalizing</div>
-            <p className="mt-1 text-body-sm leading-5 text-muted">Confirming your booking now. This usually takes a few seconds.</p>
+            <div className="text-body-lg text-ink">Payment received. Confirming your booking.</div>
+            <p className="mt-1 text-body leading-6 text-muted">This usually takes a few seconds.</p>
           </div>
         </div>
         {notice && <p className="mt-3 text-body-sm leading-5 text-muted">{notice.text}</p>}
@@ -160,55 +167,51 @@ export function PaymentCard({
 
   if (windowState === 'expired') {
     return (
-      <div className="mt-4 rounded-xl border border-danger/45 bg-danger/10 p-4">
-        <div className="text-body font-medium text-ink">Payment window closed</div>
-        <p className="mt-1 text-body-sm leading-5 text-muted">The 48-hour payment window for this booking has passed and the dates may have been released. Contact {operatorName} or book again.</p>
+      <div className="rounded-3xl border border-danger/45 bg-danger/10 p-5">
+        <div className="text-body-lg text-ink">The payment window has closed</div>
+        <p className="mt-1 text-body leading-6 text-muted">The dates may have been released. Contact {operatorName} or book again.</p>
       </div>
     );
   }
 
   return (
-    <div className="mt-4 rounded-xl border border-line bg-surface p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-body font-medium text-ink">Approved — complete payment</div>
-          <p className="mt-1 text-body-sm leading-5 text-muted">{operatorName} approved your booking. Pay to lock it in.</p>
+    <div className="overflow-hidden rounded-3xl border border-gold/40 bg-surface shadow-[0_24px_60px_-28px_rgba(200,166,100,.35)]">
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <div className="text-title-sm text-ink" style={serifStyle}>Pay to confirm</div>
+            <p className="mt-1 text-body leading-6 text-muted">{operatorName} approved your request.</p>
+          </div>
+          <span className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-body-sm ${windowState === 'urgent' ? 'bg-warn/15 text-warn' : 'bg-surface2 text-ink'}`}>
+            <Clock3 size={15} aria-hidden />
+            {paymentCountdownLabel(dueAtIso, nowMs)}
+          </span>
         </div>
-        <span className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-label ${windowState === 'urgent' ? 'bg-warn/15 text-warn' : 'bg-surface2 text-ink'}`}>
-          <Clock3 size={14} />
-          {paymentCountdownLabel(dueAtIso, nowMs)}
-        </span>
+        <div className="mt-5 space-y-2.5 text-body">
+          <div className="flex justify-between gap-3"><span className="text-ink">Rental{operatorTaxCents > 0 ? <span className="ml-1.5 text-body-sm text-faint">incl. {operatorTaxLabel ?? 'tax'}</span> : null}</span><span className="tabular-nums text-ink"><Money cents={rentalCents} /></span></div>
+          <div className="flex justify-between gap-3"><span className="text-ink">Service fee</span><span className="tabular-nums text-ink"><Money cents={exotiqCents} /></span></div>
+        </div>
       </div>
-      {/* The two charges, each itemised and subtotalled (MP-26). This surface
-          holds no platform percent or state-fee label, so the Trip-fees detail
-          uses generic labels rather than guessing either. */}
-      <TwoPartyBreakdown
-        groups={foldFees({
-          operatorName,
-          operatorTotalCents: rentalCents,
-          operatorTaxCents,
-          operatorTaxLabel,
-          platformFeeCents,
-          protectionTotalCents,
-          stateFeeCents,
-          processingFeeCents,
-          exotiqTotalCents: exotiqCents,
-        })}
-      />
-      <div className="mt-3 text-body">
-        <div data-money="total" className="flex justify-between gap-3 border-t border-line pt-2 font-medium text-ink"><span>Total due</span><span className="text-gold"><Money cents={rentalCents + exotiqCents} large /></span></div>
+      <div data-money="total" className="flex items-end justify-between gap-4 border-t border-line bg-surface2/60 px-5 py-4">
+        <div>
+          <div className="text-body text-ink">Total due</div>
+          <div className="text-body-sm text-faint">Includes all fees</div>
+        </div>
+        <div className="text-title font-semibold tabular-nums text-gold"><Money cents={totalCents} /></div>
       </div>
-      <p className="mt-2 text-body-sm leading-5 text-faint">Two charges on your statement: the operator&apos;s rental, and an EXOTIQ RENT charge covering Trip fees, {mentionProtect(protectionTotalCents) && 'protection, '}the state rental fee and card processing. One card entry.</p>
-      <button
-        type="button"
-        onClick={pay}
-        disabled={starting}
-        className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-4 text-body font-semibold disabled:opacity-60 ${ctaClassName}`}
-      >
-        <CreditCard size={16} />
-        {starting ? 'Opening secure checkout…' : 'Complete payment'}
-      </button>
-      {notice && <p className={`mt-3 rounded-xl border p-3 text-body-sm leading-5 text-ink ${notice.kind === 'danger' ? 'border-danger/45 bg-danger/10' : 'border-warn/45 bg-warn/10'}`}>{notice.text}</p>}
+      <div className="p-5 pt-4">
+        <p className="text-body-sm leading-5 text-faint">Your card shows two charges: {operatorName} for the rental and EXOTIQ RENT for the service fee.</p>
+        <button
+          type="button"
+          onClick={pay}
+          disabled={starting}
+          className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full px-5 py-4 text-body-lg font-semibold disabled:opacity-60 ${ctaClassName}`}
+        >
+          <LockKeyhole size={17} aria-hidden />
+          {starting ? 'Opening secure payment…' : <>Pay <Money cents={totalCents} /> securely</>}
+        </button>
+        {notice && <p className={`mt-3 rounded-xl border p-3 text-body-sm leading-5 text-ink ${notice.kind === 'danger' ? 'border-danger/45 bg-danger/10' : 'border-warn/45 bg-warn/10'}`}>{notice.text}</p>}
+      </div>
     </div>
   );
 }

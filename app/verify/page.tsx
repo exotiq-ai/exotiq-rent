@@ -7,6 +7,7 @@ import { getSiteMode } from '@/domain/booking/config';
 import { getBookingConfirmation } from '@/domain/booking/service';
 import { formatRangeLabel } from '@/domain/booking/dates';
 import { microLabelClassName } from '@/components/browse/tokens';
+import { defaultTeamSlug } from '@/domain/booking/config';
 
 /**
  * Landing page for the `verifyIdRequested` drip email, which links to
@@ -41,7 +42,7 @@ export default async function VerifyRoute({ searchParams }: Props) {
   const token = (searchParams.token ?? searchParams.t)?.trim();
   // The site bar's home before a booking resolves: no tenant is derivable yet, so the default
   // storefront (as the Problem link below). Once it resolves, that operator's own storefront (T-8).
-  const defaultHome = `/${process.env.NEXT_PUBLIC_DEFAULT_TEAM_SLUG ?? 'exotiq'}`;
+  const defaultHome = `/${defaultTeamSlug()}`;
 
   if (!bookingRef || !token) {
     return (
@@ -140,7 +141,7 @@ function Problem({ title, body }: { title: string; body: string }) {
           neutral copy, and the default storefront rather than a brand that may
           not be the operator the renter booked with (T-8). */}
       <Link
-        href={`/${process.env.NEXT_PUBLIC_DEFAULT_TEAM_SLUG ?? 'exotiq'}`}
+        href={`/${defaultTeamSlug()}`}
         className="mt-6 inline-block rounded-xl border border-line px-5 py-3 text-body-sm font-semibold text-ink"
       >
         Back to the booking site

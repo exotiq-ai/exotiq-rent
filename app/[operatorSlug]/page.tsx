@@ -16,6 +16,7 @@ import { parseMarketplaceQuery, toMarketplaceSearchParams, type SearchParamsLike
 import { getFleetBusy, getPublicTeamStorefront } from '@/domain/booking/service';
 import { storefrontOpenGraph } from '@/domain/booking/seo';
 import type { MarketplaceListing, PublicTeamStorefront } from '@/domain/booking/publicContracts';
+import { SiteFooter } from '@/components/browse/SiteFooter';
 
 type Props = { params: { operatorSlug: string }; searchParams?: SearchParamsLike };
 type Team = PublicTeamStorefront['team'];
@@ -193,6 +194,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
 
             {policyRows.length > 0 && <PolicySection rows={policyRows} />}
             <CookieControls viewport="all" className="mt-8 max-w-sm border-t border-line" />
+            <SiteFooter className="mt-8" />
           </div>
         </section>
       </PhoneViewport>

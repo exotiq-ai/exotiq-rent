@@ -25,7 +25,7 @@ export default function UnsubscribePage({ searchParams }: { searchParams?: { r?:
           <form method="post" action="/api/renters/unsubscribe" className="mt-8">
             <input type="hidden" name="r" value={r} />
             <input type="hidden" name="token" value={token} />
-            <button type="submit" className={`rounded-xl px-6 py-3.5 text-body font-semibold ${ctaOutlineClassName}`}>Unsubscribe</button>
+            <button type="submit" className={`rounded-full px-7 py-3.5 text-body font-semibold ${ctaOutlineClassName}`}>Unsubscribe</button>
           </form>
         )}
       </section>

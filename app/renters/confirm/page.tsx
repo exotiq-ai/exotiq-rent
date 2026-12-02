@@ -30,7 +30,7 @@ export default async function ConfirmPage({ searchParams }: { searchParams?: { t
         {valid && (
           <form method="post" action="/api/renters/confirm" className="mt-8">
             <input type="hidden" name="token" value={token} />
-            <button type="submit" className={`rounded-xl px-6 py-3.5 text-body font-semibold ${ctaClassName}`}>{scope?.has('consent') ? CONSENT_TEXT.confirm.button : 'Confirm my e-mail'}</button>
+            <button type="submit" className={`rounded-full px-7 py-3.5 text-body font-semibold ${ctaClassName}`}>{scope?.has('consent') ? CONSENT_TEXT.confirm.button : 'Confirm my e-mail'}</button>
           </form>
         )}
       </section>

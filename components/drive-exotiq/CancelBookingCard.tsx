@@ -21,6 +21,7 @@ export function CancelBookingCard({
   paid,
   timezone,
   protectionCharged = false,
+  demoCancelledHref,
 }: {
   bookingRef: string;
   accessToken: string;
@@ -30,6 +31,8 @@ export function CancelBookingCard({
   timezone?: string;
   /** MP-30: the booking already carries a Protect charge (made before the flip), so the forfeit sentence still names it. */
   protectionCharged?: boolean;
+  /** Demo 2026-12-02, mock mode only: where "Yes, cancel" goes (the same booking, cancelled). */
+  demoCancelledHref?: string;
 }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -42,6 +45,10 @@ export function CancelBookingCard({
     if (working) return;
     setWorking(true);
     setError(undefined);
+    if (demoCancelledHref) {
+      router.push(demoCancelledHref);
+      return;
+    }
     try {
       await postRenterCancel(bookingRef, accessToken, !free);
       router.refresh();
@@ -53,11 +60,11 @@ export function CancelBookingCard({
 
   if (!confirming) {
     return (
-      <div className="mt-5 text-center">
-        <button type="button" onClick={() => setConfirming(true)} className="text-body-sm text-faint underline decoration-line underline-offset-4 transition hover:text-muted">
+      <div className="mt-6 text-center">
+        <button type="button" onClick={() => setConfirming(true)} className="min-h-11 text-body text-faint underline decoration-line underline-offset-4 transition hover:text-muted">
           Cancel this booking
         </button>
-        <p className="mt-1 text-label text-faint">
+        <p className="mt-1 text-body-sm leading-5 text-faint">
           {/* The date shown is the CANCEL-BY deadline (pickup − 72h) in the
               team's timezone — it used to print the pickup date itself, which
               read as three extra days of free cancellation (T-6). */}
@@ -68,16 +75,16 @@ export function CancelBookingCard({
   }
 
   return (
-    <div className={`mt-5 rounded-xl border p-4 ${free ? 'border-line bg-surface' : 'border-warn/45 bg-warn/10'}`}>
-      <div className="text-body font-medium text-ink">{free ? 'Cancel this booking?' : 'Cancel and forfeit payments?'}</div>
-      <p className="mt-1 text-body-sm leading-5 text-muted">
+    <div className={`mt-6 rounded-3xl border p-5 ${free ? 'border-line bg-surface' : 'border-warn/45 bg-warn/10'}`}>
+      <div className="text-body-lg text-ink">{free ? 'Cancel this booking?' : 'Cancel and forfeit payments?'}</div>
+      <p className="mt-1 text-body leading-6 text-muted">
         {cancelNotice({ free, paid, protection: protectEnabled() || protectionCharged })}
       </p>
-      <div className="mt-3 flex gap-2">
-        <button type="button" onClick={cancel} disabled={working} className={`flex-1 rounded-xl px-4 py-3 text-body font-semibold disabled:opacity-60 ${free ? 'border border-line text-ink' : 'bg-danger text-goldInk'}`}>
+      <div className="mt-4 flex gap-2">
+        <button type="button" onClick={cancel} disabled={working} className={`flex-1 rounded-full px-4 py-3.5 text-body font-semibold disabled:opacity-60 ${free ? 'border border-line text-ink' : 'bg-danger text-goldInk'}`}>
           {working ? 'Cancelling…' : free ? 'Yes, cancel' : 'Cancel & forfeit'}
         </button>
-        <button type="button" onClick={() => setConfirming(false)} disabled={working} className={`flex-1 rounded-xl px-4 py-3 text-body font-semibold disabled:opacity-60 ${ctaClassName}`}>
+        <button type="button" onClick={() => setConfirming(false)} disabled={working} className={`flex-1 rounded-full px-4 py-3.5 text-body font-semibold disabled:opacity-60 ${ctaClassName}`}>
           Keep booking
         </button>
       </div>
