@@ -1,8 +1,9 @@
 // MP-30 AC11: with the flag off, money keeps MP-26's cent parity. A seeded engine run of 2,000
 // random carts through the flag-off seed path, and every rendered amount on the four declined
 // fixtures' Review, payment link and paid receipt and on the mock confirmation equals the charged
-// cents. MP-26's card readers are copied here, never imported (importing a test file registers its
-// tests). Red on the base by design (the flag module does not exist; the mock cart is premium).
+// cents. MP-26's card readers come from tests/fees/moneyCards.ts (a helper, not a test file, so
+// importing it registers nothing). Red on the base by design (the flag module does not exist; the
+// mock cart is premium).
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -49,7 +50,8 @@ import type { PublicBookingConfirmation } from '@/domain/booking/publicContracts
 import type { BookingCart } from '@/domain/booking/types';
 import { stripComments } from '../design/lib/scan.mjs';
 import { between, literals, sliceFunction } from '../restraint/restraintScan';
-import { ACCESS_TOKEN, BOOKING_REF, type Case, type El, NOW_ISO, OPERATOR, VEHICLE, byAttr, classes, confirmationOf, elements, expected, fixture, mockCase, moneyText, norm, parseHtml, parseMoney, paymentPropsOf, quoteOf, reviewCartOf, textOf } from '../fees/fixtures';
+import { ACCESS_TOKEN, BOOKING_REF, type Case, NOW_ISO, OPERATOR, VEHICLE, byAttr, confirmationOf, fixture, mockCase, parseHtml, paymentPropsOf, quoteOf, reviewCartOf } from '../fees/fixtures';
+import { parityProblems } from '../fees/moneyCards';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const read = (rel: string) => readFileSync(join(REPO, rel), 'utf8');
@@ -87,73 +89,8 @@ async function storefront(withAbout: boolean): Promise<string> {
 }
 const flow = () => renderToStaticMarkup(createElement(BookingFlow, { operator: OPERATOR, vehicle: VEHICLE }));
 
-// ---- MP-26's card readers, copied verbatim from tests/fees/fees.surfaces.test.tsx:141-205 ----------
-
-type Surface = 'review' | 'payment' | 'paid' | 'mock';
-
-const inDetail = (el: El) => { for (let n: El | null = el.parent; n; n = n.parent) if (n.attrs['data-money'] === 'trip-fees-detail') return true; return false; };
-/** Row-level lines of a group (the Trip-fees detail rows are not rows of the group). */
-const rowsOf = (group: El): El[] => byAttr(group, 'data-money-line').filter((r) => !inDetail(r));
-/** A row's amount: its first Money figure outside the detail region. */
-function amountOf(row: El): number | undefined {
-  const fig = elements(row).find((e) => e !== row && classes(e).includes('tabular-nums') && !inDetail(e));
-  return fig ? parseMoney(textOf(fig)) : undefined;
-}
-const amountTextOf = (row: El): string | undefined => {
-  const fig = elements(row).find((e) => e !== row && classes(e).includes('tabular-nums') && !inDetail(e));
-  return fig ? textOf(fig) : undefined;
-};
-
-type Read = { root: El; card?: El; op?: El; ex?: El; problems: string[] };
-function readCard(html: string, label: string): Read {
-  const root = parseHtml(html);
-  const cards = byAttr(root, 'data-money', 'card');
-  if (cards.length !== 1) return { root, problems: [`${label}: ${cards.length} money cards`] };
-  const [c] = cards;
-  const op = byAttr(c, 'data-money', 'group-operator')[0];
-  const ex = byAttr(c, 'data-money', 'group-exotiq')[0];
-  return { root, card: c, op, ex, problems: op && ex ? [] : [`${label}: group-operator ${Boolean(op)}, group-exotiq ${Boolean(ex)}`] };
-}
-
-/** The surface's total: the `data-money="total"` row, or the mock page's "Total" tile (P2). */
-function totalOf(root: El, s: Surface): number | undefined {
-  if (s === 'mock') {
-    const label = elements(root).find((e) => e.tag === 'div' && norm(textOf(e)) === 'Total' && classes(e).includes('text-faint'));
-    const value = label?.parent?.children.filter((x): x is El => typeof x !== 'string')[1];
-    return value ? parseMoney(norm(textOf(value))) : undefined;
-  }
-  const rows = byAttr(root, 'data-money', 'total');
-  if (rows.length !== 1) return undefined;
-  const fig = elements(rows[0]).find((e) => classes(e).includes('tabular-nums'));
-  return fig ? parseMoney(textOf(fig)) : undefined;
-}
-
-function parityProblems(label: string, html: string, c: Case, s: Surface): string[] {
-  const r = readCard(html, label);
-  if (!r.op || !r.ex) return r.problems;
-  const p: string[] = [];
-  const e = expected(c);
-  for (const [name, group, want, sub] of [['operator', r.op, e.operator, e.operatorSubtotal], ['Drive Exotiq', r.ex, e.exotiq, e.exotiqSubtotal]] as const) {
-    const rows = rowsOf(group);
-    for (const row of rows) {
-      const t = amountTextOf(row);
-      if (t === undefined) { p.push(`${label}: ${name} ${row.attrs['data-money-line']} has no amount`); continue; }
-      try { if (t !== moneyText(parseMoney(t))) p.push(`${label}: ${name} ${row.attrs['data-money-line']} renders "${t}"`); } catch { p.push(`${label}: ${name} ${row.attrs['data-money-line']} renders "${t}"`); }
-    }
-    const lines = rows.filter((x) => x.attrs['data-money-line'] !== 'subtotal').map((x) => ({ line: x.attrs['data-money-line'], cents: amountOf(x) }));
-    const subtotal = amountOf(rows.find((x) => x.attrs['data-money-line'] === 'subtotal') ?? group);
-    const sum = lines.reduce((a, x) => a + (x.cents ?? 0), 0);
-    if (sum !== subtotal) p.push(`${label}: ${name} lines sum ${sum}, subtotal shows ${subtotal}`);
-    if (subtotal !== sub) p.push(`${label}: ${name} subtotal ${subtotal}, charged ${sub}`);
-    if (JSON.stringify(lines) !== JSON.stringify(want)) p.push(`${label}: ${name} lines ${JSON.stringify(lines)} expected ${JSON.stringify(want)}`);
-  }
-  const total = totalOf(r.root, s);
-  const a = amountOf(rowsOf(r.op).find((x) => x.attrs['data-money-line'] === 'subtotal') ?? r.op);
-  const b = amountOf(rowsOf(r.ex).find((x) => x.attrs['data-money-line'] === 'subtotal') ?? r.ex);
-  if (total !== c.grandTotalCents) p.push(`${label}: total ${total}, charged ${c.grandTotalCents}`);
-  if ((a ?? 0) + (b ?? 0) !== total) p.push(`${label}: A ${a} + B ${b} != total ${total}`);
-  return p;
-}
+// ---- MP-26's card readers: tests/fees/moneyCards.ts, shared with tests/fees/fees.surfaces.test.tsx ---
+// (a verbatim copy until 2026-12-02; one module now reads both the two-party and the one-list card).
 
 // ---- AC11 ---------------------------------------------------------------------------------------
 
@@ -209,7 +146,7 @@ describe('MP-30 cent parity with the flag off', () => {
     }
     problems.push(...parityProblems('mock confirmation', await confirmation('mock'), mockCase(false), 'mock'));
 
-    // Planted: a Protect-bearing snapshot with its Protect row cut out is a residual; a premium cart fails the engine check.
+    // Planted: a Protect-bearing snapshot with its Protect row cut out no longer adds up; a premium cart fails the engine check.
     const p1 = fixture('FX-T1S1P1');
     const paid = await confirmation('paid', p1);
     const row = byAttr(parseHtml(paid), 'data-money-line', 'protect')[0];

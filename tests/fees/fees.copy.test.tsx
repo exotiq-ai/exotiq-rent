@@ -27,7 +27,8 @@ const read = (rel: string) => readFileSync(join(REPO, rel), 'utf8');
 const VEP = 'components/drive-exotiq/VehicleEntryPage.tsx';
 const DRIVER = 'components/drive-exotiq/flow/DriverStep.tsx';
 const SENTENCE = "You'll verify your identity right after you request the booking — takes about two minutes, have your license ready.";
-const ORDER = ['Choose your dates and pickup time.', `${OPERATOR.name} reviews your request.`, 'Verify your identity — about two minutes.', 'We email your payment link once approved.'];
+// The same four steps in the same order, in the 2026-12-02 wording.
+const ORDER = ['Pick your dates and pickup time.', `${OPERATOR.name} reviews your request.`, 'Verify your ID (about 2 minutes).', 'Pay from the secure link we email once approved.'];
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -84,11 +85,12 @@ describe('MP-26 lifecycle copy (AC15)', () => {
     // The numerals keep MP-16's pinned shape.
     if (!/<span className="text-faint">0\{index \+ 1\}<\/span>/.test(stripComments(read(VEP)))) problems.push('how it works numerals are not <span className="text-faint">0{index + 1}</span>');
 
-    // The driver step: heading unchanged, the identity sentence true.
+    // The driver step: heading unchanged, the identity sentence true. Since 2026-12-02 the two are the
+    // label and the value of one detail row (spans), where they were a div and its sibling p.
     const driver = parseHtml(renderToStaticMarkup(<DriverStep cart={reviewCartOf(fixture('FX-T1S1P1'))} setCart={() => {}} next={() => {}} />));
-    const heading = elements(driver).find((e) => e.tag === 'div' && norm(textOf(e)) === 'ID check comes after booking');
+    const heading = elements(driver).find((e) => (e.tag === 'div' || e.tag === 'span') && norm(textOf(e)) === 'ID check comes after booking');
     if (!heading) problems.push('DriverStep: the heading "ID check comes after booking" changed');
-    const sentence = heading?.parent?.children.find((c): c is El => typeof c !== 'string' && c.tag === 'p');
+    const sentence = heading?.parent?.children.find((c): c is El => typeof c !== 'string' && c !== heading && (c.tag === 'p' || c.tag === 'span'));
     if (!sentence || norm(textOf(sentence)) !== SENTENCE) problems.push(`DriverStep: identity sentence "${sentence ? norm(textOf(sentence)) : ''}"`);
     if (/post-payment/i.test(read(DRIVER))) problems.push('DriverStep: a comment still says identity is post-payment');
 
