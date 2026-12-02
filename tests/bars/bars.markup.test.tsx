@@ -25,7 +25,7 @@ vi.mock('@/components/analytics/CookieControls', () => ({
 }));
 
 import { PrimaryButton } from '@/components/drive-exotiq/BookingChrome';
-import { RunningTotalCard, ScreenShell, Sticky } from '@/components/drive-exotiq/flow/shared';
+import { BarSummary, PinnedRow, ScreenShell, Sticky } from '@/components/drive-exotiq/flow/shared';
 import { stripComments } from '../design/lib/scan.mjs';
 import { type El, byAttr, classes, elements, parseHtml } from '../fees/fixtures';
 import { openTags, sliceFunction } from '../restraint/restraintScan';
@@ -40,8 +40,9 @@ const SF = 'app/[operatorSlug]/page.tsx';
 const STATES: { name: string; cookie: boolean; content: ReactNode }[] = [
   { name: 'button only', cookie: false, content: <PrimaryButton>Continue</PrimaryButton> },
   { name: 'cookie row and button', cookie: true, content: <PrimaryButton>Continue</PrimaryButton> },
-  { name: 'running total and button', cookie: false, content: <><RunningTotalCard label="Oct 12–15 · 3 days" detail="$1,199/day × 3" amountCents={359700} /><PrimaryButton>Continue</PrimaryButton></> },
-  { name: 'cookie row, running total and button', cookie: true, content: <><RunningTotalCard label="Oct 12–15 · 3 days" detail="$1,199/day × 3" amountCents={359700} /><PrimaryButton>Continue</PrimaryButton></> },
+  // Since 2026-12-01 the running total and its button share one pinned row (PinnedRow + BarSummary).
+  { name: 'running total and button', cookie: false, content: <PinnedRow summary={<BarSummary amountCents={359700} caption="Oct 12–15 · 3 days" />}><PrimaryButton>Continue</PrimaryButton></PinnedRow> },
+  { name: 'cookie row, running total and button', cookie: true, content: <PinnedRow summary={<BarSummary amountCents={359700} caption="Oct 12–15 · 3 days" />}><PrimaryButton>Continue</PrimaryButton></PinnedRow> },
   { name: 'error banner and button', cookie: false, content: <><p className="rounded-xl border border-danger/45 bg-danger/10 p-3 text-center text-body-sm leading-5 text-ink">We could not send the request. Try again.</p><PrimaryButton>Request this booking</PrimaryButton></> },
   { name: 'cookie row, error banner and button', cookie: true, content: <><p className="rounded-xl border border-danger/45 bg-danger/10 p-3 text-center text-body-sm leading-5 text-ink">We could not send the request. Try again.</p><PrimaryButton>Request this booking</PrimaryButton></> },
 ];
@@ -97,7 +98,7 @@ describe('MP-28 bar states (AC5)', () => {
       if (s.cookie && first?.attrs['data-cookie-controls'] !== 'row') problems.push(`${s.name}: the cookie row is not the bar's first child`);
       const content = bar.children.filter((c): c is El => typeof c !== 'string').pop();
       if (!content || !classes(content).includes('space-y-3')) problems.push(`${s.name}: the content div is not the bar's last child`);
-      const hasTotal = elements(bar).some((e) => e.tag === 'div' && classes(e).includes('border-t') && classes(e).includes('pt-2') && e !== bar);
+      const hasTotal = elements(bar).some((e) => e.tag === 'div' && e.attrs['data-chrome'] === 'pinned-row' && classes(e).includes('border-t') && e !== bar);
       if (s.name.includes('running total') !== hasTotal) problems.push(`${s.name}: running total ${hasTotal ? 'rendered' : 'missing'}`);
       if (s.name.includes('error banner') !== elements(bar).some((e) => e.tag === 'p' && classes(e).includes('border-danger/45'))) problems.push(`${s.name}: banner state wrong`);
     }
@@ -110,7 +111,8 @@ describe('MP-28 bar states (AC5)', () => {
     const vep = openTags(prepared(VEP), 'div').find((t) => t.includes('min-h-0 flex-1 overflow-y-auto')) ?? '';
     if (vep.includes('${')) problems.push('the vehicle scroller class string has a condition');
     const sf = openTags(prepared(SF), 'section').find((t) => t.includes('min-h-0 flex-1 overflow-y-auto')) ?? '';
-    if ((sf.match(/\$\{/g) ?? []).length !== 1 || !sf.includes('${hasPhone ?')) problems.push('the storefront scroller class string has a condition other than hasPhone');
+    // The storefront has no pinned bar (operator contact is shared after payment, 2026-12-01), so its scroller has no condition at all.
+    if (sf.includes('${')) problems.push('the storefront scroller class string has a condition');
 
     // The scroller's markup is the same whatever the bar holds: render it twice with different children.
     const rootOf = (html: string) => html.slice(0, html.indexOf('>') + 1);

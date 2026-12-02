@@ -87,13 +87,17 @@ export const GOLD_BUDGET: Record<string, number> = {
   [PAYCARD]: 1,
   [VEP]: 1,
   [GALLERY]: 1,
-  [FILTERBAR]: 1,
+  // 2026-12-01 (owner decision: the storefront gets the booking flow's gold calendar): the dates
+  // button takes the shared focus ring, and the calendar sheet carries the flow calendar's chosen
+  // disc, its three wash layers and its day focus ring.
+  [FILTERBAR]: 2,
+  'components/browse/RangeCalendar.tsx': 5,
 };
 export const GOLD_UNTOUCHED: Record<string, number> = {
   'app/share/[operatorSlug]/[vehicleSlug]/opengraph-image.tsx': 4,
   'app/preview/page.tsx': 4,
 };
-export const GOLD_TOTAL_CEILING = 43;
+export const GOLD_TOTAL_CEILING = 49;
 
 /** Budget findings for a census map: unlisted files, files over their row, untouched files moved, the total. */
 export function goldBudgetProblems(byFile: Record<string, number>): string[] {
@@ -177,7 +181,7 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
     const planted = goldBudgetProblems({ ...GOLD_BUDGET, ...GOLD_UNTOUCHED, 'components/x/Planted.tsx': 2, [TOKENS]: 10 });
     expect(planted).toContain('components/x/Planted.tsx: 2 gold reference(s), file is not in the budget (must be 0)');
     expect(planted).toContain(`${TOKENS}: 10 gold reference(s), ceiling 9`);
-    expect(planted).toContain('total: 46 gold references, ceiling 43');
+    expect(planted).toContain(`total: ${GOLD_TOTAL_CEILING + 3} gold references, ceiling ${GOLD_TOTAL_CEILING}`);
     // The sheen element is the one reference ConfirmationScreen keeps (AC13b), and nothing else there is gold.
     expect(goldCount(prepare(CONF, read(CONF)).replace(/\banimate-gold-sheen\b/, ''))).toBe(0);
 
@@ -378,7 +382,8 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
 
     // The headline totals: gold figure, neutral frame (MP-26: Review & Request carries the flow's one total).
     const frames: [string, string, RegExp][] = [
-      ['RunningTotalCard', sliceFunction(src(SHARED), 'RunningTotalCard'), /<span className="text-gold"><Money cents=\{amountCents\} large \/><\/span>/],
+      // The pinned bar's total (BarSummary, 2026-12-01): 22px so it fits beside the button on a 320px phone.
+      ['BarSummary', sliceFunction(src(SHARED), 'BarSummary'), /<span className="text-title font-medium text-gold"><Money cents=\{amountCents\} \/><\/span>/],
       ['ReviewStep Total once approved', around(src(REVIEW), 'Total once approved', 260), /className="text-gold"><Money cents=\{m\.grandTotalCents\} large \/>/],
       ['PaymentCard Total due', around(src(PAYCARD), '<span>Total due</span>', 200), /<span className="text-gold"><Money cents=\{rentalCents \+ exotiqCents\} large \/><\/span>/],
     ];
@@ -386,7 +391,7 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
       if (!figure.test(text)) problems.push(`${label}: the figure is not text-gold`);
       problems.push(...present(label, text, 'border-gold', 'bg-goldWash', 'tone.goldWash', 'shadow-['));
     }
-    problems.push(...present('RunningTotalCard', sliceFunction(src(SHARED), 'RunningTotalCard'), 'accent'));
+    problems.push(...present('BarSummary', sliceFunction(src(SHARED), 'BarSummary'), 'accent'));
 
     // Line items, subtotals, receipts, the rail rate and the D5 stat figures stay ink.
     for (const rel of [FEE, FEEGROUPS]) if (goldCount(src(rel))) problems.push(`${rel} (the two-party money card) carries gold`);

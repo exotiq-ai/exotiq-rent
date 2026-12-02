@@ -99,7 +99,8 @@ const CHROME_FILES = [
 ];
 /** The six CookieControls mounts outside components/analytics/ (verbatim pins live in restraint.preserve). */
 const MOUNTS: Record<string, number> = {
-  'app/[operatorSlug]/page.tsx': 2,
+  // One on the storefront since 2026-12-01: the phone-only mount lived in the Call bar, which left with the operator's phone.
+  'app/[operatorSlug]/page.tsx': 1,
   'components/drive-exotiq/VehicleEntryPage.tsx': 2,
   'components/drive-exotiq/flow/shared.tsx': 1,
   'app/privacy/page.tsx': 1,

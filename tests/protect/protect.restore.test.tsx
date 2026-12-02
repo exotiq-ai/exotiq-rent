@@ -151,6 +151,30 @@ describe('MP-30 restoration goldens (recorded from the base)', () => {
     writeFileSync(join(GOLDEN_DIR, 'base.json'), `${JSON.stringify(base, null, 1)}\n`);
   });
 
+  // A deliberate visual change re-records its goldens on purpose, in the same commit (repo rule). The
+  // twelve flag-on renders are rewritten where they changed, base.json moves their hashes and lists why
+  // under `rerecorded`; recordedOn and the commit that added base.json stay as they were, so the
+  // provenance checks below still describe the first recording. The cancel sentences are not touched.
+  // Run: GOLDEN_RERECORD="<why>" npx vitest run tests/protect/protect.restore.test.tsx
+  it.skipIf(!process.env.GOLDEN_RERECORD)('re-records the flag-on goldens on purpose (GOLDEN_RERECORD=<why>)', async () => {
+    const why = process.env.GOLDEN_RERECORD ?? '';
+    expect(why.length, 'say why the goldens change').toBeGreaterThan(10);
+    env('true');
+    const now = await renders();
+    const base = JSON.parse(golden('base.json')) as { files: Record<string, string>; rerecorded?: { why: string; on: string; files: string[] }[] };
+    const changed: string[] = [];
+    for (const name of HTML) {
+      if (now[name] === golden(name)) continue;
+      writeFileSync(join(GOLDEN_DIR, name), now[name]);
+      base.files[name] = sha256(now[name]);
+      changed.push(name);
+    }
+    if (changed.length) {
+      base.rerecorded = [...(base.rerecorded ?? []), { why, on: new Date(vi.getRealSystemTime()).toISOString().slice(0, 10), files: changed }];
+      writeFileSync(join(GOLDEN_DIR, 'base.json'), `${JSON.stringify(base, null, 1)}\n`);
+    }
+  });
+
   it('with the flag on every Protect surface matches the base golden byte for byte', async () => {
     const problems: string[] = [];
 

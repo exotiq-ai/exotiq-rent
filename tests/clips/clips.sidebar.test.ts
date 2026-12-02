@@ -30,7 +30,8 @@ const BROWSE_RAIL = `scroll-quiet rounded-2xl border border-line bg-panel p-5 ${
 const VEHICLE_ASIDE = `hidden lg:block ${COMPOSED}`;
 const CAP_COPY = /100dvh\s*-\s*7rem/;
 const REQUIRED_ASIDE_TOKENS = ['scroll-quiet', 'hidden', 'lg:block', 'lg:-mx-1', 'lg:-my-1', 'lg:px-1'];
-const ASIDE_CHILDREN = ['<AboutCard', '<CallLink', '<PolicyCard', '<WhyCard'];
+// CallLink left the aside on 2026-12-01: operator contact is shared after payment (owner decision).
+const ASIDE_CHILDREN = ['<AboutCard', '<PolicyCard', '<WhyCard'];
 
 type Src = { rel: string; text: string };
 type Files = { page: string; tokens: string; browse: string; vehicle: string; others: Src[] };

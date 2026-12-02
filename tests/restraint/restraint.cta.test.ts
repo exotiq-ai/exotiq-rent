@@ -139,7 +139,8 @@ describe('MP-16 one CTA recipe, one primary per state (AC10-AC11)', () => {
       const n = (src(rel).match(/\bbg-gold(?![A-Za-z0-9/-])/g) ?? []).length;
       if (n) fills[rel] = n;
     }
-    const keep: Record<string, number> = { 'components/drive-exotiq/flow/DatesStep.tsx': 1, 'components/drive-exotiq/flow/ReviewStep.tsx': 1 };
+    // RangeCalendar (2026-12-01): the storefront's copy of the flow calendar, with the same chosen disc.
+    const keep: Record<string, number> = { 'components/drive-exotiq/flow/DatesStep.tsx': 1, 'components/drive-exotiq/flow/ReviewStep.tsx': 1, 'components/browse/RangeCalendar.tsx': 1 };
     for (const [rel, n] of Object.entries(fills)) if (keep[rel] !== n) problems.push(`${rel}: ${n} private gold fill(s)`);
     for (const [rel, n] of Object.entries(keep)) if (fills[rel] !== n) problems.push(`${rel}: the kept gold fill is gone (${fills[rel] ?? 0}/${n})`);
 

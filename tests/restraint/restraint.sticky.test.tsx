@@ -24,7 +24,7 @@ vi.mock('@/components/renters/SavedLink', () => ({ SavedLink: () => null }));
 vi.mock('@/domain/booking/config', () => ({ browseEnabled: () => false }));
 
 import { PrimaryButton } from '../../components/drive-exotiq/BookingChrome';
-import { RunningTotalCard, Sticky } from '../../components/drive-exotiq/flow/shared';
+import { BarSummary, PinnedRow, Sticky } from '../../components/drive-exotiq/flow/shared';
 
 type El = { tag: string; cls: string[]; children: El[]; parent: El | null };
 const VOID = new Set(['img', 'input', 'br', 'hr', 'meta', 'link']);
@@ -71,14 +71,15 @@ function topRules(bar: El, dropBorder: string | undefined): El[] {
 
 describe('MP-16 B1: one rule at the top of the Dates bar', () => {
   it('the dates bar draws one rule when the cookie row renders nothing', async () => {
-    const total = <RunningTotalCard label="Oct 12–15 · 3 days" detail="$1,199/day × 3" amountCents={359700} />;
+    // Since 2026-12-01 the total and the button share one pinned row; the row carries the hairline and its dropper.
     const button = <PrimaryButton>Continue</PrimaryButton>;
+    const total = <PinnedRow summary={<BarSummary amountCents={359700} caption="Oct 12–15 · 3 days" />}>{button}</PinnedRow>;
 
     // The total's own classes, and the dropper Tailwind actually emits for them.
-    const noRow = render(<>{total}{button}</>, false);
-    // (The bar itself also carries a top border and pt-3: the total is the one inside it, which wears pt-2 since the slim cookie line.)
-    const totalEl = walk(noRow).find((el) => el !== noRow && el.cls.includes('pt-2') && el.cls.includes('border-t'));
-    expect(totalEl, 'RunningTotalCard root').toBeDefined();
+    const noRow = render(total, false);
+    // (The bar itself also carries a top border and pt-3: the row is the element inside it that draws one.)
+    const totalEl = walk(noRow).find((el) => el !== noRow && el.cls.includes('border-t'));
+    expect(totalEl, 'PinnedRow root').toBeDefined();
     const dropBorder = await dropper(totalEl!.cls, 'border-top-width:0px');
     const dropPad = await dropper(totalEl!.cls, 'padding-top:0px');
     expect(dropBorder, 'a `:first-child > .x { border-top-width: 0 }` rule on the total').toBeDefined();
@@ -90,7 +91,7 @@ describe('MP-16 B1: one rule at the top of the Dates bar', () => {
 
     // Cookie row rendered: Sticky's first child is the row, and the total keeps its hairline (AC8)
     // between the row and the figure; CookieControls stays the first child (AC13g).
-    const withRow = render(<>{total}{button}</>, true);
+    const withRow = render(total, true);
     expect(withRow.children[0].cls.join(' ')).toContain('mb-1.5');
     expect(topRules(withRow, dropBorder).length).toBe(2);
 

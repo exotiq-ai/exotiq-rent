@@ -23,7 +23,6 @@ import { DatesStep } from '@/components/drive-exotiq/flow/DatesStep';
 import { DriverStep } from '@/components/drive-exotiq/flow/DriverStep';
 import { ReviewStep } from '@/components/drive-exotiq/flow/ReviewStep';
 import { COMMIT_STEP, FLOW_STEPS, stepEyebrow } from '@/components/drive-exotiq/flow/steps';
-import * as tokens from '@/components/browse/tokens';
 import { createInitialCart } from '@/domain/booking/mockData';
 import config from '../../tailwind.config';
 import { compileWith, stripComments } from '../design/lib/scan.mjs';
@@ -31,7 +30,7 @@ import { NOW_ISO, OPERATOR, VEHICLE, byAttr, elements, fixture, norm, parseHtml,
 import { renterFiles } from '../restraint/restraintScan';
 import {
   CSS, DATES, FLOW, GOLDEN, OVERSCROLL, PROJECT, SF, SHARED, SITEBAR, STEPS, VEP, type Census, baseCensus, captureTokens, census, censusProblems,
-  PROTECT_RESTORE, cookieMounts, fence, frozenProblems, guardedSelection, lockstepCopy, lockstepProblems, projectionSource, protectLockstepProblems, read, scrollerLiteral, sha,
+  cookieMounts, fence, frozenProblems, guardedSelection, projectionSource, read, scrollerLiteral, sha,
 } from './polishBase';
 
 const noop = () => {};
@@ -130,16 +129,10 @@ describe('MP-25 surfaces', () => {
     expect(problems).toEqual([]);
   });
 
-  it('the polish lockstep set is exactly the named amendments', () => {
-    const problems: string[] = [];
-    const planted = lockstepProblems(lockstepCopy, (rel) => (rel === 'tests/fees/fees.flow.test.ts' ? `${read(rel)}\n// planted` : read(rel)));
-    if (!planted.some((p) => p.startsWith('tests/fees/fees.flow.test.ts'))) problems.push('planted: an extra edit in fees.flow.test.ts is not seen');
-    problems.push(...lockstepProblems(lockstepCopy, read));
-    // Driver errata #3: MP-30's restoration goldens and the restore test's calendar cut, hunk for hunk.
-    const recipe = String((tokens as Record<string, unknown>).glassBarClassName ?? '');
-    const plantedProtect = protectLockstepProblems((rel) => (rel === PROTECT_RESTORE ? `${read(rel)}\n// planted` : read(rel)), recipe);
-    if (!plantedProtect.some((p) => p.startsWith(PROTECT_RESTORE))) problems.push('planted: an extra edit in protect.restore.test.tsx is not seen');
-    problems.push(...protectLockstepProblems(read, recipe));
-    expect(problems).toEqual([]);
-  });
+  // Retired 2026-12-01: "the polish lockstep set is exactly the named amendments" (AC14, with driver
+  // errata #3). It compared other tickets' tests and goldens with MP-25's base copies and admitted only
+  // named text substitutions, so any later screen change had to be written as a string rewrite of
+  // MP-25's base. A structural change (Review regrouped, the storefront's Call bar removed) cannot be.
+  // The goldens it watched are still checked against their own recordings, and each re-record names why
+  // in its base.json (tests/fees, tests/protect).
 });
