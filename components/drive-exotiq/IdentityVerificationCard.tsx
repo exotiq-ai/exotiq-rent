@@ -157,8 +157,8 @@ export function IdentityVerificationCard({
       <div className="flex items-start gap-3">
         <ShieldCheck size={20} className="mt-0.5 shrink-0 text-muted" />
         <div className="flex-1">
-          <div className="text-body font-medium text-ink">Confirm your booking — verify your identity</div>
-          <p className="mt-1 text-body-sm leading-5 text-muted">Takes about two minutes. Have your driver&apos;s license ready. Exotiq never stores your ID — documents are processed securely by Stripe, our verification partner.</p>
+          <div className="text-body font-medium text-ink">Verify your ID</div>
+          <p className="mt-1 text-body leading-6 text-muted">About 2 minutes with your driver&apos;s license. Stripe, our verification partner, checks it. Exotiq never stores your ID.</p>
           {missingToken ? (
             <p className="mt-3 rounded-lg border border-line bg-field px-3 py-2.5 text-body-sm leading-5 text-muted">
               Open the link in your confirmation email to verify — it carries the

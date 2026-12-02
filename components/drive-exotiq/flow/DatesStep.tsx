@@ -359,10 +359,10 @@ export function DatesStep({
               aria-current={iso === todayIso ? 'date' : undefined}
             >
               {iso === todayIso && !inRange && !blocked && <span className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-line2" aria-hidden />}
-              {inRange && !isStart && !isEnd && <span className={`absolute inset-y-[5px] left-0 right-0 bg-[#B48F4A]/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
-              {isStart && !isEnd && endIso !== '' && <span className={`absolute inset-y-[5px] left-1/2 right-0 bg-[#B48F4A]/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
-              {isEnd && !isStart && <span className={`absolute inset-y-[5px] left-0 right-1/2 bg-[#B48F4A]/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
-              {(isStart || isEnd) && <span className={`absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#B48F4A]${iso === springIso ? ' animate-day-spring' : ''}`} onAnimationEnd={() => setSpringIso(null)} />}
+              {inRange && !isStart && !isEnd && <span className={`absolute inset-y-[5px] left-0 right-0 bg-gold/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
+              {isStart && !isEnd && endIso !== '' && <span className={`absolute inset-y-[5px] left-1/2 right-0 bg-gold/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
+              {isEnd && !isStart && <span className={`absolute inset-y-[5px] left-0 right-1/2 bg-gold/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
+              {(isStart || isEnd) && <span className={`absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold${iso === springIso ? ' animate-day-spring' : ''}`} onAnimationEnd={() => setSpringIso(null)} />}
               {!inRange && !blocked && isMinHint && <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 translate-y-[15px] rounded-full bg-faint" />}
               <span className={`absolute inset-0 grid place-items-center tabular-nums${isStart || isEnd ? ' font-semibold text-goldInk' : inRange ? ' text-ink' : ''}${blocked ? ' line-through decoration-dim2' : ''}`}>{day}</span>
             </button>
@@ -384,17 +384,17 @@ export function DatesStep({
             { key: 'pickup', label: 'Pickup', value: phase === 'empty' ? null : pillDate(cart.dates.start), next: phase === 'empty' },
             { key: 'return', label: 'Return', value: phase === 'range' ? pillDate(cart.dates.end) : null, next: phase === 'start' },
           ].map((p) => (
-            <div key={p.key} data-dates-pill={p.key} className={`rounded-full border bg-[#141414] px-4 py-2 text-center transition-colors ${p.next ? 'border-[#B48F4A]' : 'border-white/[.08]'}`}>
-              <div className="text-label text-faint">{p.label}</div>
+            <div key={p.key} data-dates-pill={p.key} className={`rounded-full border bg-surface px-4 py-2 text-center transition-colors ${p.next ? 'border-gold' : 'border-white/[.08]'}`}>
+              <div className="text-body-sm text-faint">{p.label}</div>
               <div className={`text-body font-medium ${p.value ? 'text-ink' : 'text-faint'}`}>{p.value ?? (p.next ? 'Tap a day' : '—')}</div>
             </div>
           ))}
         </div>
         <div className={`mt-4 px-2 pb-2 pt-1 ${goldCard}`}>
           <div className="flex items-center justify-between">
-            <button type="button" onClick={() => page(-1)} disabled={!canGoPrev} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-[#1F1F1F] hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Previous month"><ChevronLeft size={18} /></button>
+            <button type="button" onClick={() => page(-1)} disabled={!canGoPrev} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Previous month"><ChevronLeft size={18} /></button>
             <span className={`${microLabelClassName} text-muted`}>{monthLabel(visibleMonth)}</span>
-            <button type="button" onClick={() => page(1)} disabled={!canGoNext} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-[#1F1F1F] hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Next month"><ChevronRight size={18} /></button>
+            <button type="button" onClick={() => page(1)} disabled={!canGoNext} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Next month"><ChevronRight size={18} /></button>
           </div>
           <div className={`grid grid-cols-7 px-0.5 text-center ${microLabelClassName} text-faint`}>
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, index) => <span key={`${d}-${index}`} className="py-1.5">{d}</span>)}
@@ -411,7 +411,7 @@ export function DatesStep({
           </div>
         </div>
         {/* One line, in sentence case: the minimum stays in the subtitle above, where it already is. */}
-        <div className="mt-2.5 text-center text-micro text-faint">Tap your pickup day, then your return day{hasBlockedDays ? (captureOn ? ' · Crossed-out dates are taken — tap one for an alert' : ' · Crossed-out dates are unavailable') : ''}</div>
+        <div className="mt-3 text-center text-body-sm leading-5 text-faint">Tap your pickup day, then your return day{hasBlockedDays ? (captureOn ? ' · Crossed-out dates are taken — tap one for an alert' : ' · Crossed-out dates are unavailable') : ''}</div>
         {/* One sentence announces the card's arrival; the form below keeps its own status line (MP-14). */}
         <div aria-live="polite" className="sr-only">{alertWindow && captureOn ? `Alert offer for ${formatRangeLabel(alertWindow.start, alertWindow.end)} added below.` : ''}</div>
         <div>
@@ -440,7 +440,7 @@ export function DatesStep({
                   aria-checked={on}
                   aria-label={t.label}
                   onClick={() => setCart(recomputeBookingCart({ ...cart, pickupTime: t.value }))}
-                  className={`shrink-0 rounded-xl border px-3.5 py-2.5 text-body tabular-nums outline-none transition focus-visible:ring-2 focus-visible:ring-[#B48F4A]/50 ${on ? 'border-white/30 bg-[#2A2A2A] font-medium text-ink' : 'border-white/[.08] bg-[#141414] text-faint hover:text-ink'}`}
+                  className={`shrink-0 rounded-xl border px-3.5 py-2.5 text-body tabular-nums outline-none transition focus-visible:ring-2 focus-visible:ring-gold/50 ${on ? 'border-white/30 bg-line font-medium text-ink' : 'border-white/[.08] bg-surface text-faint hover:text-ink'}`}
                 >
                   {afterHours ? `${t.value}+` : t.label}
                 </button>

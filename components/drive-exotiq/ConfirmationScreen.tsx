@@ -10,6 +10,7 @@ import { ConfirmationActions } from './ConfirmationActions';
 import { TwoPartyBreakdown } from './FeeCard';
 import { foldFees } from './feeGroups';
 import { IdentityVerificationCard } from './IdentityVerificationCard';
+import { recomputeBookingCart } from './flow/state';
 import { PaymentCard } from './PaymentCard';
 import { microLabelClassName } from '@/components/browse/tokens';
 // TODO(PROTECT_ENABLED): see domain/booking/protect.ts. The requested note and the cancel card name protection only when the flag is on or the booking carries a Protect charge.
@@ -26,13 +27,16 @@ export async function ConfirmationScreen({
   bookingRef,
   accessToken,
   payment,
+  demo,
 }: {
   bookingRef: string;
   accessToken?: string;
   /** `?payment=` from rent-checkout's success/cancel URLs. */
   payment?: string;
+  /** Mock mode only: the car, dates and pickup time the demo request was sent with. */
+  demo?: string;
 }) {
-  const lookup = await getBookingConfirmation(bookingRef, accessToken);
+  const lookup = await getBookingConfirmation(bookingRef, accessToken, demo);
   if (!lookup) notFound();
 
   // D4: a booking ref without its access token shows existence + status only.
@@ -50,8 +54,12 @@ export async function ConfirmationScreen({
 
   const confirmation = lookup;
   const live = confirmation.live;
-  const cart = createBookingCart({ operator: confirmation.team, vehicle: confirmation.vehicle });
-  const platformPercent = Math.round(cart.totals.platformFeeRate * 100);
+  // Demo 2026-12-02: the mock confirmation carries the request's own dates and pickup time (it
+  // used to fall back to today's default range, so the demo showed other dates than were picked).
+  const baseCart = createBookingCart({ operator: confirmation.team, vehicle: confirmation.vehicle });
+  const cart = !live && confirmation.demo
+    ? recomputeBookingCart({ ...baseCart, dates: { start: confirmation.demo.start, end: confirmation.demo.end }, pickupTime: confirmation.demo.pickupTime })
+    : baseCart;
   // T-3: booking instants render in the TEAM's timezone — `.slice(0, 10)` read
   // the UTC date and shifted evening pickups a day for eastern tenants; the
   // "10:00 AM" pickup tile was mock-cart bleed while the renter's real chosen
@@ -73,6 +81,22 @@ export async function ConfirmationScreen({
     payment_expired: { badge: 'Expired', title: 'The payment window closed.', note: 'The dates were released. Book again any time — approval is usually faster the second time.' },
   };
   const terminal = live ? TERMINAL[live.status] : undefined;
+  // Demo 2026-12-02: the heading says what has actually happened. A request is not a reservation:
+  // until the operator approves and the renter pays, nothing is held or charged. (It used to read
+  // "Reserved" / "Your <make> is reserved." for every state that was not declined or expired.)
+  const paid = Boolean(live?.paidAt) || live?.status === 'confirmed';
+  const approved = live?.status === 'pending_payment';
+  const state = paid
+    ? { badge: 'Confirmed', title: `Your ${cart.vehicle.make} is booked.`, sub: 'Paid in full.' }
+    : approved
+      ? { badge: 'Approved', title: 'Approved. Pay to confirm.', sub: 'Pay from the secure link below before the deadline.' }
+      : { badge: 'Request sent', title: 'Request sent', sub: `${cart.operator.name} is reviewing your request. Nothing has been charged yet.` };
+  const deposit = `${cart.operator.name} collects a refundable deposit at pickup.`;
+  const nextSteps = paid
+    ? [`${cart.operator.name} confirms handoff details before pickup.`, 'You get reminders before your rental starts.', deposit]
+    : approved
+      ? ['Pay from the secure link below.', 'Verify your ID if you have not yet (about 2 minutes).', `${cart.operator.name} confirms handoff details before pickup.`, deposit]
+      : [`${cart.operator.name} reviews your request.`, 'Once approved, we email you a secure payment link.', 'Verify your ID (about 2 minutes). You can do it now.', deposit];
   // The operator's email and phone appear once the booking is paid (owner decision, 2026-12-01):
   // before that the operator reaches the renter, and questions go through the confirmation email.
   const contactShared = Boolean(live?.paidAt);
@@ -106,13 +130,14 @@ export async function ConfirmationScreen({
             <div className="absolute inset-0 bg-gradient-to-b from-transparent to-surface" />
             {/* One-time celebration: a single champagne-gold sheen across the car. */}
             <div aria-hidden className="animate-gold-sheen pointer-events-none absolute inset-y-0 w-1/3" />
-            <div className={`animate-reserve-pop absolute right-3 top-3 rounded-full px-3 py-1 text-label ${terminal ? 'bg-line/60 text-muted' : 'border border-line2 bg-panel/70 text-ink backdrop-blur'}`}>{!terminal && <span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-ink" />}{terminal ? terminal.badge : 'Reserved'}</div>
+            <div className={`animate-reserve-pop absolute right-3 top-3 rounded-full px-3 py-1 text-label ${terminal ? 'bg-line/60 text-muted' : 'border border-line2 bg-panel/70 text-ink backdrop-blur'}`}>{!terminal && <span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-ink" />}{terminal ? terminal.badge : state.badge}</div>
           </div>
-          <div className="p-4"><HTitle>{terminal ? terminal.title : `Your ${cart.vehicle.make} is reserved.`}</HTitle><p className="mt-2 text-body text-muted">Booking {confirmation.bookingRef}</p></div>
+          <div className="p-4"><HTitle>{terminal ? terminal.title : state.title}</HTitle>{!terminal && <p className="mt-2 text-body leading-6 text-muted">{state.sub}</p>}<p className="mt-2 text-body-sm text-faint">Booking {confirmation.bookingRef}</p></div>
         </div>
         {terminal && (
           <div className="mt-4 border-t border-line pt-4 text-body leading-6 text-muted">{terminal.note}</div>
         )}
+        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 rounded-2xl border border-line bg-surface p-4 text-body"><Detail label="Dates" value={dateLabel} /><Detail label="Pickup" value={pickupLabel} /><Detail label="Location" value={live ? (live.pickupAddress ?? `${cart.operator.city}, ${cart.operator.state}`) : cart.vehicle.pickupLocation.address} /><Detail label="Total" value={totalLabel} /></div>
         {!terminal && (
           // Identity state is NOT inferable from booking status: an operator
           // approving or editing a booking moves it out of pending_documents
@@ -125,7 +150,6 @@ export async function ConfirmationScreen({
           // enhancement; the card still resolves truth from the endpoints.
           <IdentityVerificationCard bookingRef={confirmation.bookingRef} confirmationToken={accessToken} primary={live?.status !== 'pending_payment'} />
         )}
-        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-4 text-body"><Detail label="Dates" value={dateLabel} /><Detail label="Pickup" value={pickupLabel} /><Detail label="Location" value={live ? (live.pickupAddress ?? `${cart.operator.city}, ${cart.operator.state}`) : cart.vehicle.pickupLocation.address} /><Detail label="Total" value={totalLabel} /></div>
         {/* Booking-time snapshots (T-15): instructions are operator free text —
             plain text only, never interpreted as HTML or links. */}
         {live?.pickupInstructions && (
@@ -138,30 +162,19 @@ export async function ConfirmationScreen({
         )}
         {!live && (
           <>
+            {/* Demo 2026-12-02: the same three lines as the Review step's price details. */}
             <div className="mt-4 border-t border-line pt-4">
-              <div className="mb-3 text-body font-medium">Charges</div>
-              {/* The demo cart's own figures (no tax, no state fee, no processing);
-                  the page's Total tile above is their sum. */}
-              <TwoPartyBreakdown
-                groups={foldFees({
-                  operatorName: cart.operator.name,
-                  operatorTotalCents: cart.totals.operatorTotalCents,
-                  operatorTaxCents: cart.totals.operatorTaxesCents,
-                  days: cart.totals.days,
-                  dailyRateCents: cart.vehicle.dailyRateCents,
-                  platformFeeCents: cart.totals.platformFeeCents,
-                  platformFeePercent: platformPercent,
-                  protectionTotalCents: cart.totals.protectionTotalCents,
-                  stateFeeCents: 0,
-                  processingFeeCents: 0,
-                  exotiqTotalCents: cart.totals.exotiqTotalCents,
-                })}
-              />
+              <div className="mb-3 text-body font-medium">Price</div>
+              <div className="space-y-2.5 text-body">
+                <div className="flex justify-between gap-3"><span className="text-ink">Rental <span className="ml-1 text-body-sm text-faint">{cart.totals.days} × <Money cents={cart.vehicle.dailyRateCents} /></span></span><span className="tabular-nums text-ink"><Money cents={cart.totals.operatorTotalCents} /></span></div>
+                <div className="flex justify-between gap-3"><span className="text-ink">Service fee</span><span className="tabular-nums text-ink"><Money cents={cart.totals.exotiqTotalCents} /></span></div>
+                <div className="flex justify-between gap-3 border-t border-line pt-2.5 font-medium"><span className="text-ink">Total</span><span className="tabular-nums text-ink"><Money cents={cart.totals.grandTotalCents} /></span></div>
+              </div>
+              <p className="mt-3 text-body-sm leading-5 text-faint">Nothing is charged until you pay from the link. Your card then shows two charges: {cart.operator.name} for the rental and EXOTIQ RENT for the service fee.</p>
             </div>
-            <div className="mt-4 rounded-xl border border-dashed border-dim2 bg-field p-4">
-              <div className="mb-3 flex items-center gap-2 text-body font-medium"><LockKeyhole size={16} className="text-muted" />Damage deposit at pickup</div>
-              <p className="text-body-sm leading-5 text-faint">{cart.operator.name} collects a refundable damage deposit at pickup. Amount and accepted payment methods vary by operator — they&apos;ll confirm before handoff.</p>
-              <p className="mt-1 text-body-sm leading-5 text-faint">Not included in the charges above.</p>
+            <div className="mt-4 rounded-xl border border-line bg-surface p-4">
+              <div className="flex items-center gap-2 text-body font-medium"><LockKeyhole size={16} className="text-muted" />Deposit at pickup</div>
+              <p className="mt-1 text-body leading-6 text-muted">Not part of this total. {cart.operator.name} collects a refundable deposit; the amount varies by rental company.</p>
             </div>
           </>
         )}
@@ -217,7 +230,7 @@ export async function ConfirmationScreen({
             <div className="mt-4 border-t border-line pt-4"><div className="mb-3 flex items-center gap-2 text-body font-medium"><Sparkles size={16} className="text-muted" />What happens next</div>{/* The deposit step describes an in-person handoff, not a link: Exotiq
                 takes no part in the deposit, so there is nothing for us to email and
                 no amount for us to quote. */}
-              {['Verify your identity above to confirm the booking.', 'Operator confirms final handoff details.', 'You receive pickup reminders before the rental.', `${cart.operator.name} collects a refundable damage deposit when you pick up the car.`].map((item, index) => <div key={item} className="flex gap-3 border-t border-line py-3 text-body text-muted"><span className="text-faint">0{index + 1}</span>{item}</div>)}</div>
+              {nextSteps.map((item, index) => <div key={item} className="flex gap-3 border-t border-line py-3 text-body text-muted"><span className="text-faint">0{index + 1}</span>{item}</div>)}</div>
             <ConfirmationActions
               bookingRef={confirmation.bookingRef}
               vehicleName={cart.vehicle.name}
@@ -240,9 +253,6 @@ export async function ConfirmationScreen({
             timezone={tz}
             protectionCharged={(live.protectionTotalCents ?? 0) > 0}
           />
-        )}
-        {!terminal && (
-          <p className="mt-5 rounded-xl border border-dashed border-line p-3 text-center text-label leading-5 text-faint">Exotiq never stores your ID — identity documents are processed securely by Stripe, our verification partner. Verified status lasts until your document expires.</p>
         )}
       </section>
     </PhoneViewport>

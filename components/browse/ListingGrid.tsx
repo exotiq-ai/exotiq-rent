@@ -6,19 +6,22 @@ import { ListingCard, type ListingCardContext } from './ListingCard';
  * a 24px gutter. Storefront: the phone frame's 16px rhythm and single column
  * below lg (unchanged from before), two columns at 24px from lg.
  */
-export function ListingGrid({ listings, dates, variant = 'marketplace' }: { listings: MarketplaceListing[]; dates?: { start: string; end: string }; variant?: ListingCardContext }) {
+export function ListingGrid({ listings, dates, variant = 'marketplace', wide = false }: { listings: MarketplaceListing[]; dates?: { start: string; end: string }; variant?: ListingCardContext; wide?: boolean }) {
   const storefront = variant === 'storefront';
+  // Demo 2026-12-02 (cars first): the storefront grid uses the full page width now the side column
+  // is gone. One car per row on a phone, two from 640px, three on wide screens once the fleet has
+  // six or more cars (four cars in three columns would leave one alone on its row).
   return (
-    <div className={storefront ? 'grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6' : 'grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3'}>
+    <div className={storefront ? `grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6 ${wide ? 'xl:grid-cols-3' : ''}` : 'grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3'}>
       {listings.map((listing, index) => (
         <ListingCard
           key={`${listing.team.slug}/${listing.vehicle.slug}`}
           listing={listing}
-          // The storefront hero already owns the LCP; its cards stay lazy.
-          priority={!storefront && index < 3}
+          // The first cards are the page's largest paint now the storefront has no hero.
+          priority={storefront ? index < 2 : index < 3}
           dates={dates}
           context={variant}
-          sizes={storefront ? '(min-width: 1024px) 400px, 448px' : undefined}
+          sizes={storefront ? '(min-width: 1280px) 560px, (min-width: 640px) 50vw, 100vw' : undefined}
         />
       ))}
     </div>

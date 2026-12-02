@@ -46,10 +46,12 @@ export function ListingCard({
   const href = dates ? `/${team.slug}/${vehicle.slug}?start=${dates.start}&end=${dates.end}` : `/${team.slug}/${vehicle.slug}`;
   // Storefront: only what the headline does not already say (see storefrontProvenance).
   const provenance = context === 'storefront' ? storefrontProvenance(vehicle.name, vehicle.year, vehicle.make) : null;
+  // Demo 2026-12-02: wider photos on a storefront from 640px, so two rows of cars fit a laptop screen.
+  const aspect = context === 'storefront' ? ' sm:aspect-[16/10]' : '';
   return (
     <div className={`group h-full ${cardShellClassName}`}>
       <Link href={href} className="flex h-full flex-col focus-visible:outline-none">
-        <div className={photoFrameClassName}>
+        <div className={`${photoFrameClassName}${aspect}`}>
           {vehicle.heroImage ? (
             <>
               <PhotoShimmer />
@@ -100,7 +102,7 @@ export function ListingCard({
       {/* The heart sits over the photo's corner but outside the link: an
           overlay the exact height of the 4:3 frame, clicks pass through
           everywhere except the button (MP-14). Hidden when capture is off. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3]">
+      <div className={`pointer-events-none absolute inset-x-0 top-0 aspect-[4/3]${aspect}`}>
         <SaveButton car={{ team_slug: team.slug, vehicle_slug: vehicle.slug, name: vehicle.name, href: `/${team.slug}/${vehicle.slug}`, priceCents: vehicle.dailyRateCents, team_name: team.name }} className="pointer-events-auto absolute bottom-3 right-3" />
       </div>
     </div>

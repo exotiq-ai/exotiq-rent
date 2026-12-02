@@ -370,7 +370,7 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
 
   it('price and total figures are gold on neutral frames', () => {
     const problems: string[] = [];
-    if (priceClassName !== 'shrink-0 text-title-sm font-medium leading-none text-gold') problems.push(`priceClassName changed: ${priceClassName}`);
+    if (priceClassName !== 'shrink-0 text-title-sm font-semibold leading-none tabular-nums text-gold') problems.push(`priceClassName changed: ${priceClassName}`);
 
     // Vehicle page: aside rate gold; the hero eyebrow faint with only the price span gold.
     const rate = lits(VEP, 'mt-3 flex items-baseline gap-2');

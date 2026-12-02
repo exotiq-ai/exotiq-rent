@@ -24,11 +24,32 @@ export async function getMockPublicVehicleContext(teamSlug: string, vehicleSlug:
   return { team: storefront.team, vehicle };
 }
 
-export async function getMockBookingConfirmation(bookingRef: string): Promise<PublicBookingConfirmation | null> {
+export async function getMockBookingConfirmation(bookingRef: string, demo?: string): Promise<PublicBookingConfirmation | null> {
   if (!bookingRef.startsWith('BK-') && !bookingRef.startsWith('EXQ-')) return null;
-  const team = mockOperators[0];
-  const vehicle = mockVehicles[0];
-  return { bookingRef, team, vehicle };
+  // Demo 2026-12-02: the demo request passes its car, dates and pickup time along (BookingFlow,
+  // mock mode only), so the confirmation shows what was requested instead of a fixed car on
+  // today's dates. Anything malformed falls back to the old fixed demo.
+  const sent = parseDemoRequest(demo);
+  const vehicle = (sent && mockVehicles.find((candidate) => candidate.slug === sent.vehicle)) || mockVehicles[0];
+  const team = mockOperators.find((operator) => operator.id === vehicle.operatorId) ?? mockOperators[0];
+  return sent && vehicle.slug === sent.vehicle
+    ? { bookingRef, team, vehicle, demo: { start: sent.start, end: sent.end, pickupTime: sent.pickupTime } }
+    : { bookingRef, team, vehicle };
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseDemoRequest(raw?: string): { vehicle: string; start: string; end: string; pickupTime: string } | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Record<string, unknown>;
+    const { v, s, e, p } = value;
+    if (typeof v !== 'string' || typeof s !== 'string' || typeof e !== 'string' || typeof p !== 'string') return null;
+    if (!ISO_DAY.test(s) || !ISO_DAY.test(e) || e <= s || p.length > 20) return null;
+    return { vehicle: v, start: s, end: e, pickupTime: p };
+  } catch {
+    return null;
+  }
 }
 
 // --- Identity verification (mock) ------------------------------------------

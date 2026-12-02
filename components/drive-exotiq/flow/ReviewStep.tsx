@@ -123,19 +123,11 @@ export function ReviewStep({
     <>
       <ScreenShell>
         <div aria-busy={requesting || undefined}>
-        {/* GOLD MOCK (2026-12-01): the Figma "Checkout" frame's look applied to this step: the car's
-            photo behind the title, a car card, round-icon detail rows, one dark price card with the
-            total in its footer strip, and a pill button. Every sentence and figure is the same as
-            the step it replaces; only the presentation differs. */}
-        {/* Kept short on purpose: on a 390px phone the Total row must clear the pinned button
-            without scrolling, and every row above it is in the way. */}
-        <div className="relative -mx-4 -mt-2 overflow-hidden px-4 pb-4 pt-6">
-          {cart.vehicle.heroImage && <Image src={cart.vehicle.heroImage} alt="" aria-hidden fill priority sizes="480px" className="object-cover opacity-70" />}
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/55 to-panel" />
-          <div className="relative">
-            <div className={`${microLabelClassName} text-faint`}>{stepEyebrow(3)}</div>
-            <h1 className="mt-2 text-heading text-ink" style={display}>Review your request</h1>
-          </div>
+        {/* Demo 2026-12-02: the Figma checkout look without the photo behind the title; the car card
+            just below already shows the car, so the photo was shown twice. */}
+        <div className="pb-4 pt-1">
+          <div className={`${microLabelClassName} text-faint`}>{stepEyebrow(3)}</div>
+          <h1 className="mt-2 text-heading text-ink" style={display}>Review your request</h1>
         </div>
         {/* What is being requested: the car (the phone has no summary rail), the trip, and where
             the confirmation goes. A mistyped address means the renter never hears back, so the
@@ -183,56 +175,62 @@ export function ReviewStep({
           </button>
           {/* No display utility on the region itself: one would beat `hidden`. */}
           <div id={detailsId} data-money="details" hidden={!detailsOpen}>
-            <GoldBreakdown
-              groups={groups}
-              onRentalClick={requesting ? undefined : toDates}
-              between={protectEnabled() && onProtect && <ProtectSwitch cart={cart} m={m} protectionOn={protectionOn} onProtectionChange={onProtect} disabled={requesting} />}
-            />
-            <div className="flex items-start gap-2 px-4 pb-4 text-label leading-5 text-faint">
-              <LockKeyhole size={14} aria-hidden className="mt-0.5 shrink-0" />
-              <p>Two charges: {cart.operator.name}, and <span className="text-ink">EXOTIQ RENT</span> for Trip fees{protectEnabled() && ' and protection'}.</p>
-            </div>
+            {protectEnabled() ? (
+              <>
+                <GoldBreakdown
+                  groups={groups}
+                  onRentalClick={requesting ? undefined : toDates}
+                  between={onProtect && <ProtectSwitch cart={cart} m={m} protectionOn={protectionOn} onProtectionChange={onProtect} disabled={requesting} />}
+                />
+                <div className="flex items-start gap-2 px-4 pb-4 text-body-sm leading-5 text-faint">
+                  <LockKeyhole size={14} aria-hidden className="mt-0.5 shrink-0" />
+                  <p>Two charges: {cart.operator.name}, and <span className="text-ink">EXOTIQ RENT</span> for Trip fees and protection.</p>
+                </div>
+              </>
+            ) : (
+              <SimpleBreakdown groups={groups} serviceFeeCents={m.exotiqTotalCents} onRentalClick={requesting ? undefined : toDates} />
+            )}
+            {!protectEnabled() && (
+              <p className="px-4 pb-4 text-body-sm leading-5 text-faint">
+                Your card shows two charges: {cart.operator.name} for the rental and <span className="text-muted">EXOTIQ RENT</span> for the service fee.
+              </p>
+            )}
           </div>
-          <div data-money="total" className="flex items-baseline justify-between gap-3 bg-[#1F1F1F] px-4 py-4">
+          <div data-money="total" className="flex items-baseline justify-between gap-3 bg-surface2 px-4 py-4">
             <span className="text-title-sm text-ink" style={display}>Total</span>
             {/* Not Dfaalt: its zero is slashed, which reads as a misprint on a price. */}
             <span className="text-title font-semibold tabular-nums text-ink"><Money cents={m.grandTotalCents} /></span>
           </div>
         </div>
 
-        <div className={`mt-4 p-4 ${card}`}>
-          <DetailRow
-            icon={LockKeyhole}
-            label={<span className="text-body font-medium text-ink">Nothing is charged yet</span>}
-            value={<span className="mt-1 block text-body-sm leading-5 text-muted">{cart.operator.name} reviews your request, then we email you a secure payment link. Your card is only charged when you pay from that link.</span>}
-            top
-          />
-        </div>
-
-        <div className="mt-6 space-y-5">
+        {/* Demo 2026-12-02 (owner: "too many words"): one short line under each heading, the full
+            wording one tap away. Nothing is removed: the Terms promise the cancellation schedule is
+            shown before payment, and the deposit line must say it is not part of the total. */}
+        <div className={`mt-4 divide-y divide-line ${card}`}>
+          <NoteRow icon={LockKeyhole} title="Nothing is charged yet" line="You pay from a secure link once your request is approved." />
           {/* Unconditional: the deposit is the operator's to collect at pickup and
               Exotiq quotes no amount, so there is no value to gate on. */}
-          <DetailRow
+          <NoteRow
             icon={Wallet}
-            label={<span className="text-body text-ink">Damage deposit at pickup</span>}
-            value={<span className="mt-1 block text-body-sm leading-5 text-faint">{cart.operator.name} collects a refundable deposit at pickup. Amount and accepted methods vary by operator. Separate from your Exotiq total — collected by the operator at pickup.</span>}
-            top
+            title="Deposit at pickup"
+            line="Not part of this total. The rental company sets the amount."
+            details={`${cart.operator.name} collects a refundable damage deposit at pickup. The amount and accepted payment methods vary by rental company.`}
           />
           {/* T-6: this mirrors the platform-enforced rule (and the derived
               cancellation_policy text snapshotted on every booking). */}
-          <DetailRow
+          <NoteRow
             icon={CalendarCheck2}
-            label={<span className="text-body text-ink">{protectEnabled() ? 'Cancellation & coverage' : 'Cancellation policy'}</span>}
-            value={
-              <span className="mt-1 block text-body-sm leading-5 text-faint">
-                Free cancellation until 72 hours before your scheduled pickup — both charges refunded in full. Within 72 hours of pickup, the booking total is non-refundable.
+            title={protectEnabled() ? 'Cancellation & coverage' : 'Cancellation'}
+            line="Free until 72 hours before pickup."
+            details={
+              <>
+                Free cancellation until 72 hours before your scheduled pickup, with everything refunded in full. Within 72 hours of pickup, the booking total is non-refundable.
                 {protectEnabled() && protectionOn && <span className="mt-2 block">Exotiq Protect covers damage to the vehicle during your rental period. Full coverage terms are provided before pickup.</span>}
-              </span>
+              </>
             }
-            top
           />
         </div>
-        <label className="mt-6 flex gap-3 border-t border-white/[.08] pt-5 text-body-sm leading-5 text-ink">
+        <label className="mt-6 flex gap-3 px-1 text-body leading-6 text-ink">
           <input
             ref={termsInput}
             id="review-terms"
@@ -420,6 +418,75 @@ function ProtectSwitch({
         >
           <span className={`absolute top-1 h-5 w-5 rounded-full bg-ink shadow-[0_1px_2px_rgba(0,0,0,.4)] transition-all ${protectionOn ? 'left-6' : 'left-1'}`} />
         </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Demo 2026-12-02: a note in one short line, with its full wording behind "Details" when it has
+ * more to say. The heading and the line are always visible; nothing material hides behind a tap.
+ */
+function NoteRow({ icon: Icon, title, line, details }: { icon: typeof LockKeyhole; title: string; line: string; details?: ReactNode }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex gap-3 p-4">
+      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface2 text-ink">
+        <Icon size={18} strokeWidth={1.7} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <div className="pt-0.5 text-body font-medium leading-6 text-ink">{title}</div>
+          {details && (
+            <button type="button" aria-expanded={open} aria-controls={`${id}note`} onClick={() => setOpen((v) => !v)} className={`-my-2 -mr-2 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg px-2 text-body-sm font-semibold ${goldText}`}>
+              Details
+              <ChevronDown size={16} aria-hidden className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
+            </button>
+          )}
+        </div>
+        <p className="mt-0.5 text-body leading-6 text-muted">{line}</p>
+        {details && (
+          <p id={`${id}note`} hidden={!open} className="mt-2 text-body-sm leading-5 text-faint">{details}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Demo 2026-12-02 (owner: fees take as little room as possible): the price details as three plain
+ * lines. The operator's own lines as the server quoted them (the rental, and its taxes when there
+ * are any), then everything Drive Exotiq charges as one "Service fee". Figures are unchanged; only
+ * the grouping is simpler. Used while Exotiq Protect is off; with Protect on, GoldBreakdown keeps
+ * the switch between the two charges.
+ */
+function SimpleBreakdown({ groups, serviceFeeCents, onRentalClick }: { groups: FeeGroups; serviceFeeCents: number; onRentalClick?: () => void }) {
+  const amount = (cents: number) => <span className="shrink-0 tabular-nums text-ink"><Money cents={cents} /></span>;
+  return (
+    <div className="space-y-3 border-t border-line px-4 py-4 text-body">
+      {groups.operator.lines.map((line) => {
+        const label = (
+          <span>
+            <span className="text-ink">{line.label}</span>
+            {line.detail && <span className="ml-1.5 text-body-sm text-faint">{line.detail}</span>}
+          </span>
+        );
+        return line.key === 'rental' && onRentalClick ? (
+          <button key={line.key} type="button" data-money-line="rental" onClick={onRentalClick} className="flex w-full items-baseline justify-between gap-3 text-left">
+            {label}
+            {amount(line.cents)}
+          </button>
+        ) : (
+          <div key={line.key} data-money-line={line.key} className="flex items-baseline justify-between gap-3">
+            {label}
+            {amount(line.cents)}
+          </div>
+        );
+      })}
+      <div data-money-line="service-fee" className="flex items-baseline justify-between gap-3">
+        <span className="text-ink">Service fee</span>
+        {amount(serviceFeeCents)}
       </div>
     </div>
   );

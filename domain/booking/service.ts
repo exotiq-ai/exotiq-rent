@@ -90,9 +90,9 @@ export async function getBookingStartContext(teamSlug: string, vehicleSlug: stri
   return getPublicVehicleContext(teamSlug, vehicleSlug);
 }
 
-export async function getBookingConfirmation(bookingRef: string, accessToken?: string): Promise<BookingLookupResult> {
+export async function getBookingConfirmation(bookingRef: string, accessToken?: string, demo?: string): Promise<BookingLookupResult> {
   if (getDataMode() === 'supabase') return getSupabaseBookingConfirmation(bookingRef, accessToken);
-  return getMockBookingConfirmation(bookingRef);
+  return getMockBookingConfirmation(bookingRef, demo);
 }
 
 /**

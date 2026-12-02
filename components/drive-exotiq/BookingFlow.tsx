@@ -141,7 +141,10 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
       // Mock mode: fixed demo ref. Supabase mode: rent-create-booking with a
       // server-side re-quote and transactional double-booking guard.
       const result = await createRenterBooking(cart);
-      const query = result.confirmationToken ? `?t=${encodeURIComponent(result.confirmationToken)}` : '';
+      // Demo 2026-12-02, mock mode only: the confirmation is told which car, dates and pickup time
+      // were requested (no personal details). Live bookings carry these on the booking itself.
+      const demo = getDataMode() === 'supabase' ? '' : `?demo=${encodeURIComponent(JSON.stringify({ v: vehicle.slug, s: cart.dates.start, e: cart.dates.end, p: cart.pickupTime }))}`;
+      const query = result.confirmationToken ? `?t=${encodeURIComponent(result.confirmationToken)}` : demo;
       // The ref only — the confirmation token is the renter's credential.
       track('booking_created', { booking: result.bookingRef, team: operator.slug, vehicle: vehicle.slug });
       // MP-14: the renter store learns the address + consent now; keepalive, never awaited.

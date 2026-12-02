@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CalendarDays, SlidersHorizontal } from 'lucide-react';
+import { CalendarDays, SlidersHorizontal, X } from 'lucide-react';
 import type { MarketplaceFacets, MarketplaceQuery } from '@/domain/booking/publicContracts';
 import { MARKETPLACE_SORTS, PRICE_BANDS, daysBetween } from '@/domain/booking/marketplaceQuery';
 import { addDays, formatRangeLabel } from '@/domain/booking/dates';
@@ -163,8 +163,10 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
       {/* Always mounted, opacity-toggled, so the rail never jumps. */}
       <span aria-hidden className={`pointer-events-none absolute -top-2 left-0 h-px w-full bg-ink transition-opacity motion-reduce:animate-none ${isPending ? 'animate-pulse opacity-100' : 'opacity-0'}`} />
       <p role="status" className="sr-only">{isPending ? 'Updating results…' : ''}</p>
-      <div className={row} role="group" aria-labelledby={`${idPrefix}-dates-label`}>
-        <span id={`${idPrefix}-dates-label`} className={`${label} basis-full sm:basis-auto`}>Dates</span>
+      {/* Demo 2026-12-02 (cars first): dates and Filters & sort share one compact row above the
+          cars on every screen size; the chips open under it on demand, desktop included. */}
+      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-1" role="group" aria-label="Dates">
         <span className="relative">
           <button
             ref={datesButton}
@@ -174,13 +176,18 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
             aria-haspopup="dialog"
             aria-expanded={calendarOpen}
             aria-describedby={`${idPrefix}-dates-hint`}
-            className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-body font-medium transition hover:border-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 active:scale-[0.97] motion-reduce:active:scale-100 ${hasWindow ? 'border-ink bg-surface2 text-ink' : 'border-line2 bg-field text-muted'}`}
+            className={`inline-flex h-11 items-center gap-2 rounded-full border px-4 text-body font-medium transition hover:border-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 active:scale-[0.97] motion-reduce:active:scale-100 ${hasWindow ? 'border-ink bg-surface2 text-ink' : 'border-line2 bg-field text-muted'}`}
           >
             <CalendarDays size={16} className={hasWindow ? 'text-ink' : 'text-muted'} aria-hidden />
             {hasWindow ? formatRangeLabel(query.start!, query.end!) : 'Add dates'}
           </button>
           <RangeCalendar open={calendarOpen} initial={hasWindow ? { start: query.start!, end: query.end! } : null} today={today} onApply={applyDates} onClose={closeCalendar} />
         </span>
+        {hasWindow && interactive && (
+          <button type="button" onClick={() => applyDates(null)} aria-label="Clear dates" className="grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60">
+            <X size={18} aria-hidden />
+          </button>
+        )}
         <input ref={startInput} type="hidden" name={interactive ? 'start' : undefined} defaultValue={query.start ?? ''} />
         <input ref={endInput} type="hidden" name={interactive ? 'end' : undefined} defaultValue={query.end ?? ''} />
         <noscript>
@@ -193,7 +200,7 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
             <input id={`${idPrefix}-end`} type="date" name="end" min={addDays(today, 1)} max={addDays(today, 181)} defaultValue={query.end ?? ''} className={`${datePillClassName} min-w-[8.5rem]`} />
           </span>
         </noscript>
-        <p id={`${idPrefix}-dates-hint`} className="basis-full text-label text-faint" aria-live="polite">{hint}</p>
+        <p id={`${idPrefix}-dates-hint`} className="sr-only" aria-live="polite">{hint}</p>
       </div>
       {/* On a phone, everything but the dates lives behind one pill — the chip
           stack was eating the storefront above the fold. Not a <details>: a
@@ -207,13 +214,14 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
         onClick={() => { pendingFiltersOpen = !moreOpen; setMoreOpen(!moreOpen); }}
         aria-expanded={moreOpen}
         aria-controls={`${idPrefix}-more-filters`}
-        className="flex w-fit cursor-pointer items-center gap-2 rounded-full border border-line2 bg-surface px-3.5 py-2 text-body-sm font-semibold text-ink transition hover:border-faint active:scale-[0.97] lg:hidden"
+        className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-body font-medium transition hover:border-faint active:scale-[0.97] motion-reduce:active:scale-100 ${chipActive > 0 || moreOpen ? 'border-ink bg-surface2 text-ink' : 'border-line2 bg-field text-muted'}`}
       >
-        <SlidersHorizontal size={14} className="text-muted" aria-hidden />
+        <SlidersHorizontal size={16} className={chipActive > 0 ? 'text-ink' : 'text-muted'} aria-hidden />
         Filters &amp; sort
-        {chipActive > 0 && <span className="rounded-full bg-surface2 px-1.5 py-0.5 text-micro font-semibold tabular-nums text-ink">{chipActive}</span>}
+        {chipActive > 0 && <span className="rounded-full bg-gold px-1.5 py-0.5 text-micro font-semibold tabular-nums text-goldInk">{chipActive}</span>}
       </button>
-      <div id={`${idPrefix}-more-filters`} className={`space-y-2.5 rounded-xl border border-line bg-panel/60 p-3 lg:block lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 ${moreOpen ? 'block' : 'hidden'}`}>
+      </div>
+      <div id={`${idPrefix}-more-filters`} className={`space-y-2.5 rounded-2xl border border-line bg-panel p-3.5 ${moreOpen ? 'block' : 'hidden'}`}>
       <div className={row} role="group" aria-labelledby={`${idPrefix}-sort-label`}>
         <span id={`${idPrefix}-sort-label`} className={label}>Sort</span>
         {MARKETPLACE_SORTS.map((s) => (

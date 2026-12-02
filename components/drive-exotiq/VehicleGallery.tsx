@@ -59,7 +59,7 @@ export function VehicleGallery({
     <>
       {/* No scrim. Nothing sits over the photo any more, so the car keeps its full
           frame — including the lower body and wheels the old gradient ate. */}
-      <div className="relative -mx-4 mt-[-4px] aspect-[4/3] overflow-hidden bg-surface lg:mx-0 lg:mt-0 lg:aspect-[16/10] lg:rounded-2xl">
+      <div className="relative -mx-4 mt-[-4px] aspect-[3/2] overflow-hidden bg-surface lg:mx-0 lg:mt-0 lg:aspect-[16/10] lg:rounded-2xl">
         {hero
           ? <><PhotoShimmer /><Image src={hero} alt={vehicleName} fill sizes="(min-width: 1024px) 800px, 480px" priority className="object-cover object-[50%_52%]" onError={() => markFailed(hero)} /></>
           : <div className="absolute inset-0 bg-gradient-to-br from-surface2 to-panel" />}
@@ -96,7 +96,7 @@ export function VehicleGallery({
       <div className="mt-4">
         <div className={`${eyebrowClassName} text-faint`}>{operatorName} · <span className="text-gold">From <Money cents={dailyRateCents} />/day</span></div>
         <HTitle className="mt-2 max-lg:text-heading max-lg:leading-[1.12] lg:text-display lg:leading-[1.12]">{vehicleName}</HTitle>
-        <p className="mt-2 flex items-center gap-2 text-body-sm text-muted"><MapPin size={14} className="text-muted" />{city}, {state} · Concierge-approved rental</p>
+        <p className="mt-2 flex items-center gap-2 text-body text-muted"><MapPin size={16} className="text-muted" />Pickup in {city}, {state}</p>
       </div>
     </>
   );

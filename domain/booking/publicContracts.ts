@@ -14,6 +14,8 @@ export type PublicBookingConfirmation = {
   bookingRef: string;
   team: Operator;
   vehicle: Vehicle;
+  /** Mock mode only (demo 2026-12-02): the dates and pickup time the demo request was sent with. */
+  demo?: { start: string; end: string; pickupTime: string };
   /** Present when the confirmation was read from a real booking (supabase mode). */
   live?: {
     status: string;

@@ -1,18 +1,15 @@
-import Image from 'next/image';
 import { TrackView } from '@/components/analytics/TrackView';
 import { CookieControls } from '@/components/analytics/CookieControls';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CalendarX2, CarFront, FileCheck2, Fuel, Gauge, ShieldCheck, Truck, type LucideIcon } from 'lucide-react';
+import { CalendarX2, CarFront, FileCheck2, Fuel, Gauge, Truck, type LucideIcon } from 'lucide-react';
 import { driveFontClassName } from '@/components/drive-exotiq/fonts';
-import { HTitle, Money, PhoneViewport } from '@/components/drive-exotiq/BookingChrome';
+import { HTitle, PhoneViewport } from '@/components/drive-exotiq/BookingChrome';
 import { FilterBar } from '@/components/browse/FilterBar';
 import { EmptyState } from '@/components/browse/EmptyState';
 import { ListingGrid } from '@/components/browse/ListingGrid';
-import { PhotoShimmer } from '@/components/browse/photoPlaceholder';
-import { eyebrowClassName, microLabelClassName, stickyBelowBarClassName } from '@/components/browse/tokens';
+import { serifStyle } from '@/components/browse/tokens';
 import { browseEnabled, getSiteMode } from '@/domain/booking/config';
-import { protectEnabled } from '@/domain/booking/protect';
 import { formatRangeLabel, formatShortDate } from '@/domain/booking/dates';
 import { applyMarketplaceQuery, computeFacets, excludeBusy, filterListings } from '@/domain/booking/marketplaceCore';
 import { parseMarketplaceQuery, toMarketplaceSearchParams, type SearchParamsLike } from '@/domain/booking/marketplaceQuery';
@@ -46,54 +43,24 @@ export async function generateMetadata({ params, searchParams }: Props) {
   };
 }
 
-// The three side cards render twice on the storefront — in the phone column
-// (hidden from lg) and in the desktop aside (hidden below lg) — so the mobile
-// DOM order stays exactly what shipped while desktop gets a real two-column
-// layout. Text only, no images, so the duplication costs nothing measurable.
-// TODO(PROTECT_ENABLED): see domain/booking/protect.ts. The About fallback and the Why item name Protect only while the flag is on.
-function AboutCard({ team, count, minRate, minDays, className = '' }: { team: Team; count: number; minRate: number; minDays: number; className?: string }) {
+/** The operator's rental rules, after the cars (the Terms promise renters can read the cancellation
+ * schedule on the storefront). One column on a phone, a row of tiles on wide screens. */
+function PolicySection({ rows }: { rows: PolicyRow[] }) {
   return (
-    <div className={`border-t border-line pt-4 ${className}`}>
-      <p className="text-body-sm leading-5 text-muted">{team.about ?? (protectEnabled() ? 'A concierge-approved fleet with mobile-first booking, verified drivers, transparent rental charges, and optional Exotiq Protect shown separately.' : 'A concierge-approved fleet with mobile-first booking, verified drivers, and transparent rental charges.')}</p>
-      {/* Big figure over a small label — set at the same 11px as its caption,
-          a tile read as two lines of caption (MP-11). Figures alone on the
-          17px line: a "From " prefix wrapped inside a 69px phone tile, so the
-          caption carries the qualifier. Five-figure rates step down to 15px. */}
-      {/* The minimum tile only when the fleet's shortest minimum is longer than a day (a "1+ day minimum" says nothing). */}
-      <div className={`mt-4 grid ${minDays > 1 ? 'grid-cols-3' : 'grid-cols-2'} divide-x divide-line text-center text-label`}>
-        <div className="px-1"><div className="text-body font-medium leading-none tabular-nums text-ink min-[360px]:text-title-sm min-[360px]:leading-none">{count}</div><div className="mt-1.5 text-faint">Cars</div></div>
-        <div className="px-1"><div className={`font-medium leading-none tabular-nums text-ink ${minRate >= 1_000_000 ? 'text-body-sm min-[360px]:text-body min-[360px]:leading-none' : 'text-body min-[360px]:text-title-sm min-[360px]:leading-none'}`}><Money cents={minRate} /></div><div className="mt-1.5 text-faint">Lowest rate</div></div>
-        {minDays > 1 && (
-          <div className="px-1"><div className="text-body font-medium leading-none tabular-nums text-ink min-[360px]:text-title-sm min-[360px]:leading-none">{minDays}+<span className="text-label font-normal text-faint"> {minDays === 1 ? 'day' : 'days'}</span></div><div className="mt-1.5 text-faint">Minimum</div></div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function PolicyCard({ rows, className = '' }: { rows: PolicyRow[]; className?: string }) {
-  return (
-    <div className={`border-t border-line pt-4 ${className}`}>
-      <div className="mb-3 flex items-center gap-2 text-body font-medium text-ink"><FileCheck2 size={16} className="text-muted" />Rental policies</div>
-      {rows.map((row) => (
-        <div key={row.label} className="flex items-start gap-3 border-t border-line py-3">
-          <row.icon size={16} className="mt-0.5 shrink-0 text-faint" />
-          <div className="min-w-0">
-            <div className={`${eyebrowClassName} text-faint`}>{row.label}</div>
-            <div className="mt-0.5 text-body-sm leading-5 text-inkSoft">{row.value}</div>
+    <section id="rental-policies" aria-labelledby="rental-policies-heading" className="mt-10 scroll-mt-24 border-t border-line pt-6">
+      <h2 id="rental-policies-heading" className="text-title-sm text-ink" style={serifStyle}>Rental policies</h2>
+      <div className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-start gap-3">
+            <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface text-muted"><row.icon size={18} strokeWidth={1.7} /></span>
+            <div className="min-w-0">
+              <div className="text-body-sm text-faint">{row.label}</div>
+              <div className="mt-0.5 text-body leading-6 text-ink">{row.value}</div>
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function WhyCard({ className = '' }: { className?: string }) {
-  return (
-    <div className={`border-t border-line pt-4 ${className}`}>
-      <div className="mb-3 flex items-center gap-2 text-body font-medium text-ink"><ShieldCheck size={16} className="text-muted" />Why renters book here</div>
-      {['Operator-owned rental charge stays clear.', ...(protectEnabled() ? ['Exotiq Protect is shown separately.'] : []), 'Documents are verified before pickup.', 'Concierge handoff details are coordinated before arrival.'].map((item) => <div key={item} className="border-t border-line py-3 text-body text-muted">{item}</div>)}
-    </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -169,96 +136,63 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
       ]
     : [];
 
+  // How many cars the row above the grid reports, and what for.
+  const countLabel = shown.length === vehicles.length ? `${vehicles.length} cars` : `${shown.length} of ${vehicles.length} cars`;
+
   return (
     <div className={driveFontClassName}>
       <TrackView event="storefront_view" properties={{ team: team.slug }} />
       <PhoneViewport className="font-[var(--font-drive-inter)]" closeHref={`/${team.slug}`} layout="page" desktopNav={desktopNav}>
-        {/* From lg the frame no longer scrolls internally (see PhoneViewport
-            'page'), so this section becomes ordinary page flow and the aside
-            below can stick to the viewport. */}
-        <section className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 [scrollbar-width:none] overscroll-y-contain pb-8 lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8`}>
-          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-12">
-            <div className="min-w-0">
-              {/* Aman route: the photograph is never degraded to accommodate type, and
-                  the type is quieter than instinct wants. No scrim, nothing over the
-                  image, and the operator name sits below in the serif at 22px with the
-                  location as small tracked caps. The drama is the photograph and the
-                  whitespace — not the typography.
+        {/* Demo 2026-12-02 (cars first, the marketplace layout): no hero photo, operator story or
+            fleet figures above the cars. The operator is one quiet line; at marketplace launch that
+            line becomes the city. The cars follow the dates and filters row immediately, one per
+            row on a phone and a two- or three-column grid on wide screens. */}
+        <section className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
+          <div className="mx-auto w-full max-w-[1120px]">
+            <h1 className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6">
+              <span className="text-body-lg text-ink lg:text-title-sm" style={serifStyle}>{team.name}</span>
+              <span className="text-body text-muted">{team.city}, {team.state}</span>
+            </h1>
 
-                  Removed the gold "Partner fleet" chip: it badged a commercial
-                  relationship in the most prominent position on the page, and it was the
-                  third element competing in a block that should hold one. If partner
-                  status needs disclosing it belongs in copy, not a gold pill over a car. */}
-              <div className="relative -mx-4 mt-[-8px] aspect-[3/2] overflow-hidden bg-surface lg:mx-0 lg:mt-0 lg:aspect-[21/9] lg:rounded-2xl">
-                {hero && (
-                  <>
-                    <PhotoShimmer />
-                    <Image src={hero.src} alt={hero.alt} fill priority sizes="(min-width: 1024px) 840px, 480px" className={`object-cover ${hero.position}`} />
-                  </>
-                )}
-              </div>
-              <div className="mt-4 lg:mt-6">
-                <HTitle className="text-title lg:text-display lg:leading-[1.12]">{team.name}</HTitle>
-                <p className={`mt-1.5 ${eyebrowClassName} text-faint`}>{team.city}, {team.state}</p>
-              </div>
-
-              <AboutCard team={team} count={vehicles.length} minRate={minRate} minDays={minDays} className="mt-4 lg:hidden" />
-
-              <div className="mt-5 px-1 lg:mt-8">
-                <FilterBar key={filterKey} facets={facets} query={query} action={`/${team.slug}`} />
-              </div>
-              {/* A successful check is a status line, not an alert (MP-11). */}
-              {availability && (
-                availability.checked ? (
-                  <p className="mt-4 flex items-center gap-2.5 px-1 text-body-sm text-muted">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-faint" aria-hidden />
-                    <span>Showing cars available <span className="text-ink" aria-label={`${formatShortDate(availability.start)} to ${formatShortDate(availability.end)}`}>{formatRangeLabel(availability.start, availability.end)}</span>. We&apos;ll confirm your exact dates when you book.</span>
-                  </p>
-                ) : (
-                  <p className="mt-4 rounded-lg border border-warn/45 bg-warn/10 px-3.5 py-2.5 text-body-sm text-ink">
-                    We couldn&apos;t check availability for {formatRangeLabel(availability.start, availability.end)} just now, so every car is shown. We&apos;ll confirm your exact dates when you book.
-                  </p>
-                )
-              )}
-              <div className="mt-4 flex items-center justify-between px-1">
-                {/* 'Available now' claimed a check that was never made; the aside
-                    says availability is confirmed at booking (MP-11). */}
-                <h2 className={`${microLabelClassName} text-faint`}>{availability ? (availability.checked ? 'Available for your dates' : 'All cars') : 'The fleet'}</h2>
-                <div className="text-label text-muted" aria-live="polite">
-                  {shown.length === vehicles.length ? `${vehicles.length} cars` : `${shown.length} of ${vehicles.length} cars`}
-                </div>
-              </div>
-              {/* Vehicle cards put NO text over the photo. The previous overlay put the
-                  price — the topmost line — above where its scrim actually became
-                  opaque, so gold-on-silver bodywork measured ~1.8:1 contrast and was
-                  effectively illegible on light cars (Koenigsegg, AMG One). On the
-                  solid band below it measures ~7:1 on every photo, which is the point:
-                  a multi-tenant fleet means designing for the worst photo we will ever
-                  be sent, not the best one we happen to have. */}
-              {shown.length === 0 ? (
-                <div className="mt-3">
-                  <EmptyState totalInCatalog={vehicles.length} clearHref={`/${team.slug}`} ownerName={team.name} alertTeamSlug={team.slug} headingLevel="h3" dates={emptyByDates && availability ? { start: availability.start, end: availability.end } : undefined} />
-                </div>
-              ) : (
-                /* One card, one grid for both surfaces (MP-12): the storefront context shows the year instead of the operator. */
-                <div className="mt-3">
-                  <ListingGrid variant="storefront" listings={shown} dates={window} />
-                </div>
-              )}
-
-              {policyRows.length > 0 && <PolicyCard rows={policyRows} className="mt-4 lg:hidden" />}
-              <WhyCard className="mt-4 lg:hidden" />
-              <CookieControls viewport="all" className="mt-6 max-w-sm border-t border-line" />
+            <div className="mt-3 lg:mt-4">
+              <FilterBar key={filterKey} facets={facets} query={query} action={`/${team.slug}`} />
             </div>
 
-            {/* Capped to the viewport with its own quiet scroll; the 1px negative
-                margin + padding keeps the 4px focus ring of a full-width child
-                (Call link) inside the scroll box instead of clipped. */}
-            <aside className={`scroll-quiet hidden lg:-mx-1 lg:-my-1 lg:block lg:space-y-4 lg:px-1 lg:py-1 ${stickyBelowBarClassName}`}>
-              <AboutCard team={team} count={vehicles.length} minRate={minRate} minDays={minDays} />
-              {policyRows.length > 0 && <PolicyCard rows={policyRows} />}
-              <WhyCard />
-            </aside>
+            {availability && !availability.checked && (
+              <p className="mt-3 rounded-xl border border-warn/45 bg-warn/10 px-3.5 py-2.5 text-body text-ink">
+                We couldn&apos;t check availability for {formatRangeLabel(availability.start, availability.end)} just now, so every car is shown. We&apos;ll confirm your exact dates when you book.
+              </p>
+            )}
+            <div className="mt-3 flex items-baseline justify-between gap-3 px-0.5">
+              <h2 className="text-body text-muted" aria-live="polite">
+                {availability?.checked ? (
+                  <>
+                    {countLabel} free <span className="text-ink" aria-label={`${formatShortDate(availability.start)} to ${formatShortDate(availability.end)}`}>{formatRangeLabel(availability.start, availability.end)}</span>
+                  </>
+                ) : (
+                  countLabel
+                )}
+              </h2>
+              {policyRows.length > 0 && (
+                <a href="#rental-policies" className="shrink-0 text-body-sm text-faint underline decoration-line underline-offset-4 transition hover:text-ink">Rental policies</a>
+              )}
+            </div>
+
+            {shown.length === 0 ? (
+              <div className="mt-3">
+                <EmptyState totalInCatalog={vehicles.length} clearHref={`/${team.slug}`} ownerName={team.name} alertTeamSlug={team.slug} headingLevel="h3" dates={emptyByDates && availability ? { start: availability.start, end: availability.end } : undefined} />
+              </div>
+            ) : (
+              <div className="mt-3">
+                <ListingGrid variant="storefront" listings={shown} dates={window} wide={vehicles.length >= 6} />
+              </div>
+            )}
+            {availability?.checked && shown.length > 0 && (
+              <p className="mt-3 px-0.5 text-body-sm text-faint">Free on these dates now. Your dates are confirmed when the rental company approves your request.</p>
+            )}
+
+            {policyRows.length > 0 && <PolicySection rows={policyRows} />}
+            <CookieControls viewport="all" className="mt-8 max-w-sm border-t border-line" />
           </div>
         </section>
       </PhoneViewport>
