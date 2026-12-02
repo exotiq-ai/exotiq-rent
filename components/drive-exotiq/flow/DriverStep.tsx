@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { IdCard, UserCheck, BadgeCheck } from 'lucide-react';
+import { IdCard, UserCheck } from 'lucide-react';
 import { DetailRow, GoldPill, GoldTitle, goldFieldClassName } from './gold';
 import { caretAfterDigits, digitsBefore, displayFromIso, maskDob } from '@/domain/booking/dob';
 import { attemptContinue, driverMissing, fieldMessages, missingSummary, withAgeBlock } from '@/domain/booking/driverValidation';
@@ -26,7 +26,6 @@ export function DriverStep({
   next,
   announce,
   total,
-  emailStatus,
 }: {
   cart: BookingCart;
   setCart: (cart: BookingCart) => void;
@@ -35,8 +34,6 @@ export function DriverStep({
   announce?: (message: string) => void;
   /** The trip total the Dates step showed, kept in view in the pinned bar. */
   total?: { amountCents?: number; pending: boolean };
-  /** Renter accounts (2026-12-02): present where accounts are on. */
-  emailStatus?: 'verified' | 'unverified';
 }) {
   const setDriver = (patch: Partial<Driver>) => setCart({ ...cart, driver: { ...cart.driver, ...patch } });
   const days = cart.totals.days;
@@ -162,8 +159,6 @@ export function DriverStep({
             <input ref={emailInput} type="email" value={cart.driver.email ?? ''} onChange={(event) => setDriver({ email: event.target.value })} placeholder="Where we send your confirmation" autoComplete="email" aria-invalid={msgs.email ? true : undefined} aria-describedby={msgs.email ? 'driver-email-error' : undefined} className={fieldClass} />
           </label>
           {msgs.email && <p id="driver-email-error" className="mt-1.5 text-body-sm leading-5 text-danger">{msgs.email}</p>}
-          {!msgs.email && emailStatus === 'verified' && <p className="mt-1.5 flex items-center gap-1.5 text-body-sm text-gold"><BadgeCheck size={15} aria-hidden />Confirmed. You are signed in with this address.</p>}
-          {!msgs.email && emailStatus === 'unverified' && <p className="mt-1.5 text-body-sm leading-5 text-faint">We send a six-digit code to confirm it.</p>}
           </div>
         </div>
         <div className="mt-6 space-y-5">
