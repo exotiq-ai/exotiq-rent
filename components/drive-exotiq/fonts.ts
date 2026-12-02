@@ -1,4 +1,4 @@
-import { Inter, Newsreader } from 'next/font/google';
+import { Inter } from 'next/font/google';
 
 export const driveInter = Inter({
   subsets: ['latin'],
@@ -7,11 +7,6 @@ export const driveInter = Inter({
   display: 'swap',
 });
 
-export const driveNewsreader = Newsreader({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-drive-newsreader',
-  display: 'swap',
-});
-
-export const driveFontClassName = `${driveInter.variable} ${driveNewsreader.variable}`;
+// Next-generation look (2026-12-02): headings are Inter too, so the Newsreader serif is no longer
+// loaded (it was preloaded on every page and displayed nowhere).
+export const driveFontClassName = driveInter.variable;
