@@ -1,5 +1,5 @@
 {
- "cutFrom": "3adeef65056775f7e1f3ab19494da0bc34322685",
+ "cutFrom": "8184db2f4d5d967c571f868fc5a93137ea2ee741",
  "clock": "2026-11-01T18:00:00.000Z",
  "semantics": {
   "capture-on": {
@@ -20,14 +20,14 @@
     },
     {
      "name": "Tuesday, November 3, 2026",
-     "pressed": "true",
+     "pressed": "false",
      "current": null,
      "disabled": false,
      "taken": false
     },
     {
      "name": "Wednesday, November 4, 2026",
-     "pressed": "true",
+     "pressed": "false",
      "current": null,
      "disabled": false,
      "taken": false
@@ -1732,14 +1732,14 @@
     },
     {
      "name": "Tuesday, November 3, 2026",
-     "pressed": "true",
+     "pressed": "false",
      "current": null,
      "disabled": false,
      "taken": false
     },
     {
      "name": "Wednesday, November 4, 2026",
-     "pressed": "true",
+     "pressed": "false",
      "current": null,
      "disabled": false,
      "taken": false
