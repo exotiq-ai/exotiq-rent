@@ -269,7 +269,9 @@ export const mockVehicles: Vehicle[] = [
     make: 'Rolls-Royce',
     model: 'Ghost',
     dailyRateCents: 149900,
-    minRentalDays: 1,
+    // Kept at two days (not on the demo storefront, which is all one-day cars): the demo catalog
+    // still shows a minimum stay above one day, so the minimum-stay paths stay exercised.
+    minRentalDays: 2,
     securityDepositCents: 500000,
     photos: ['/images/vehicles/web/rolls-royce-ghost.jpg'],
     heroImage: '/images/vehicles/web/rolls-royce-ghost.jpg',

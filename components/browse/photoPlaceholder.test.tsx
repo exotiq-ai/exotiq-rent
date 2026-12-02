@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import config from '../../tailwind.config';
 import { compileWith, stripComments } from '../../tests/design/lib/scan.mjs';
-import { type El, classes, elements, parseHtml } from '../../tests/fees/fixtures';
+import { type El, classes, contains, elements, parseHtml } from '../../tests/fees/fixtures';
 import { getMockPublicTeamStorefront } from '../../domain/booking/mockService';
 import type { MarketplaceListing } from '../../domain/booking/publicContracts';
 import { ListingCard } from './ListingCard';
@@ -28,12 +28,17 @@ async function listing(heroImage?: string): Promise<MarketplaceListing> {
 const isShimmer = (e: El) => 'data-photo-shimmer' in e.attrs;
 const childEls = (e: El) => e.children.filter((c): c is El => typeof c !== 'string');
 
-/** The base `<Image …>` opening tags of the photo frames MP-18 decorates: their props must not move. */
+/**
+ * The photo tags of the frames MP-18 decorates: their props must not move. 2026-12-02: the card and
+ * the gallery's swipe strip render through FadeImage (next/image plus a settle-in fade, same props);
+ * the gallery's one hero plus thumbnail strip became a swipe strip of every photo plus desktop
+ * thumbnails; the storefront hero is gone (cars first), so it has no frame left to decorate. The
+ * full-screen viewer shows photos the page has already loaded, on black, and has no shimmer.
+ */
 const IMAGE_TAGS: [string, string][] = [
-  ['components/browse/ListingCard.tsx', '<Image src={vehicle.heroImage} alt={vehicle.name} fill priority={priority} sizes={sizes} className={photoClassName} />'],
-  ['app/[operatorSlug]/page.tsx', '<Image src={hero.src} alt={hero.alt} fill priority sizes="(min-width: 1024px) 840px, 480px" className={`object-cover ${hero.position}`} />'],
-  ['components/drive-exotiq/VehicleGallery.tsx', '<Image src={hero} alt={vehicleName} fill sizes="(min-width: 1024px) 800px, 480px" priority className="object-cover object-[50%_52%]" onError={() => markFailed(hero)} />'],
-  ['components/drive-exotiq/VehicleGallery.tsx', '<Image src={photo} alt={`${shortName} photo ${index + 1}`} fill sizes="(min-width: 1024px) 160px, 128px" className="object-cover" onError={() => markFailed(photo)} />'],
+  ['components/browse/ListingCard.tsx', '<FadeImage src={vehicle.heroImage} alt={vehicle.name} fill priority={priority} sizes={sizes} className={photoClassName} />'],
+  ['components/drive-exotiq/VehicleGallery.tsx', '<FadeImage src={photo} alt={i === 0 ? vehicleName : `${shortName} photo ${i + 1}`} fill sizes="(min-width: 1024px) 800px, 100vw" priority={i === 0} className="object-cover object-[50%_52%]" onError={() => markFailed(photo)} />'],
+  ['components/drive-exotiq/VehicleGallery.tsx', '<Image src={photo} alt="" fill sizes="128px" className="object-cover" onError={() => markFailed(photo)} />'],
 ];
 
 describe('MP-18 photo loading shimmer (AC6)', () => {
@@ -47,14 +52,25 @@ describe('MP-18 photo loading shimmer (AC6)', () => {
     const img = elements(root).find((e) => e.tag === 'img');
     expect(img).toBeDefined();
     // Same frame, shimmer first: the photo (position absolute, later in the DOM) paints over it.
+    // The photo is FadeImage's absolutely placed wrapper around the <img> (2026-12-02).
     const frame = shimmers[0].parent!;
-    expect(img!.parent).toBe(frame);
     const kids = childEls(frame);
     expect(kids[0]).toBe(shimmers[0]);
-    expect(kids[1]).toBe(img);
-    // Nothing new after the photo: only the pills that were there before (the min-rental chip).
-    expect(kids.slice(2).map((k) => elements(k).map((e) => e.tag).join('>'))).toEqual(['div']);
-    expect(html).toContain('-day min');
+    const photo = kids.find((k) => contains(k, img!));
+    expect(photo, 'the photo sits in the shimmer frame').toBeDefined();
+    expect(elements(photo!).filter((e) => e.tag === 'img')).toEqual([img]);
+    // Between the shimmer and the photo, at most FadeImage's empty aria-hidden colour preview of a
+    // demo photo: it sits under the photo too, so nothing is drawn on the car.
+    const between = kids.slice(1, kids.indexOf(photo!));
+    expect(between.length).toBeLessThanOrEqual(1);
+    for (const b of between) {
+      expect(b.attrs['aria-hidden']).toBe('true');
+      expect(b.children).toEqual([]);
+    }
+    // Nothing after the photo on an unverified listing: the min-rental chip left the photo on
+    // 2026-12-02 (a minimum is stated on the car page and enforced at the dates step).
+    expect(kids.slice(kids.indexOf(photo!) + 1)).toEqual([]);
+    expect(html).not.toContain('-day min');
     expect(elements(root).filter((e) => classes(e).includes('animate-photo-shimmer'))).toEqual(shimmers);
   });
 
@@ -97,7 +113,7 @@ describe('MP-18 photo loading shimmer (AC6)', () => {
     }
   });
 
-  it('storefront hero and vehicle gallery put the shimmer before each photo and keep its props', () => {
+  it('listing card and vehicle gallery put the shimmer before each photo and keep its props', () => {
     for (const [rel, tag] of IMAGE_TAGS) {
       const src = stripComments(read(rel));
       const at = src.indexOf(tag);

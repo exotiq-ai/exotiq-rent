@@ -42,7 +42,11 @@ describe('booking service facade mock mode', () => {
     expect(new Set(visibleVehicles.map((vehicle) => vehicle.dailyRateCents)).size).toBeGreaterThan(3);
     expect(new Set(visibleVehicles.map((vehicle) => vehicle.minRentalDays)).size).toBeGreaterThan(1);
     expect(visibleVehicles.some((vehicle) => (vehicle.unavailableRanges?.length ?? 0) > 0)).toBe(true);
-    expect(visibleVehicles.every((vehicle) => vehicle.photos.length >= 2)).toBe(true);
+    // 2026-12-02: cars without real extra photos no longer pad their gallery with a stock photo of
+    // another car. Every car still has its own photo (the hero among them), and the demo storefront's
+    // cars carry several, so the multi-photo gallery stays exercised.
+    expect(visibleVehicles.every((vehicle) => vehicle.photos.length >= 1 && (!vehicle.heroImage || vehicle.photos.includes(vehicle.heroImage)))).toBe(true);
+    expect(visibleVehicles.filter((vehicle) => vehicle.photos.length >= 2).length).toBeGreaterThanOrEqual(3);
   });
 
   it('creates a mock booking with the demo ref and pending_documents status (V1 ruling)', async () => {
