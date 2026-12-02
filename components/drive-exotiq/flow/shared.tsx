@@ -68,15 +68,16 @@ export function BarSummary({ amountCents, pending = false, title, caption }: { a
       {amountCents != null ? (
         <div className="flex items-baseline gap-1.5">
           {/* 22px, not Money's 28px: the figure must fit beside the button on a 320px phone. */}
-          <span className="text-title font-medium text-gold"><Money cents={amountCents} /></span>
-          <span className="text-label text-muted">total</span>
+          {/* GOLD MOCK: the Figma file's metallic gold, the same as the pill beside it. */}
+          <span className="text-title font-semibold text-gold"><Money cents={amountCents} /></span>
+          <span className="text-body-sm text-muted">total</span>
         </div>
       ) : pending ? (
         <div className="flex h-[1.86rem] items-center"><span className="sr-only">Getting your total…</span><span aria-hidden className="animate-shimmer h-5 w-28 rounded bg-surface2" /></div>
       ) : title ? (
         <div className="truncate text-body font-medium text-ink">{title}</div>
       ) : null}
-      {caption && <div className="mt-0.5 truncate text-label text-muted">{caption}</div>}
+      {caption && <div className="mt-0.5 truncate text-body-sm text-muted">{caption}</div>}
     </div>
   );
 }

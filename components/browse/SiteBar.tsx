@@ -29,7 +29,8 @@ export function SiteBar({ homeHref, homeLabel, className = '', children }: { hom
     <header className={`sticky top-0 z-40 border-b ${glassBarClassName} ${className}`}>
       <div className={`${containerClassName} flex items-center justify-between gap-6 transition-[height] duration-300 motion-reduce:transition-none ${condensed ? 'h-12' : 'h-16'}`}>
         <Link href={homeHref} className="flex items-center" aria-label={homeLabel}>
-          <Image src="/images/logos/drive-exotiq-lockup-transparent.png" alt="Drive Exotiq" width={100} height={20} style={{ height: 20, width: 'auto' }} className="opacity-95" />
+          {/* Demo 2026-12-02: the lockup at 26px (was 20) so the brand reads on a laptop screen. */}
+          <Image src="/images/logos/drive-exotiq-lockup-transparent.png" alt="Drive Exotiq" width={130} height={26} style={{ height: 26, width: 'auto' }} className="opacity-95" />
         </Link>
         {children}
       </div>

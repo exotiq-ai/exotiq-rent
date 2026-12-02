@@ -46,11 +46,14 @@ const FROZEN_CSS = [
 /** The 13 focus-scoped gold recipes at base (role FOCUS), per file. */
 const FOCUS: Record<string, number> = {
   'components/browse/tokens.ts': 4,
-  'components/drive-exotiq/flow/DatesStep.tsx': 3,
-  'components/drive-exotiq/flow/DriverStep.tsx': 2,
+  // 2026-12-02: 3 -> 2. The pickup-time select (its focus edge and ring) became time chips with one ring.
+  'components/drive-exotiq/flow/DatesStep.tsx': 2,
+  // 2026-12-01: DriverStep's two (the field's focus edge and ring) moved into gold.tsx's field recipe.
+  'components/drive-exotiq/flow/gold.tsx': 2,
   'components/renters/EmailCaptureForm.tsx': 2,
   // 2026-12-01: the storefront's dates button and its calendar sheet take the same focus ring.
-  'components/browse/FilterBar.tsx': 2,
+  // 2026-12-02: 2 -> 3, the Clear-dates button beside it.
+  'components/browse/FilterBar.tsx': 3,
   'components/browse/RangeCalendar.tsx': 1,
   'components/drive-exotiq/flow/ReviewStep.tsx': 1,
 };
@@ -61,7 +64,8 @@ export const focusGold = (text: string): string[] =>
 /** The six <CookieControls> mounts, verbatim, in source order per file (AC13g). */
 const MOUNTS: Record<string, string[]> = {
   // 2026-12-01: the storefront has no pinned bar, so its one mount shows the cookie row on every viewport.
-  'app/[operatorSlug]/page.tsx': ['<CookieControls viewport="all" className="mt-6 max-w-sm border-t border-line" />'],
+  // 2026-12-02: after the policies, 32px above it instead of 24.
+  'app/[operatorSlug]/page.tsx': ['<CookieControls viewport="all" className="mt-8 max-w-sm border-t border-line" />'],
   'components/drive-exotiq/VehicleEntryPage.tsx': ['<CookieControls viewport="desktop" className="border-t border-line" />', '<CookieControls viewport="mobile" />'],
   'components/drive-exotiq/flow/shared.tsx': ['<CookieControls />'],
   'app/privacy/page.tsx': ['<CookieControls manual className="mt-4 max-w-sm border-t border-line" />'],
@@ -91,12 +95,13 @@ describe('MP-16 preservation (AC13)', () => {
     const sheen = (src('components/drive-exotiq/ConfirmationScreen.tsx').match(/\banimate-gold-sheen\b/g) ?? []).length;
     if (sheen !== 1) problems.push(`(b) animate-gold-sheen renders ${sheen} time(s)`);
 
-    // (c) Verified keeps blue, its icon and its corner; the min chip keeps its corner.
+    // (c) Verified keeps blue, its icon and its corner. (Retired 2026-12-02: the min chip's corner;
+    // the chip left the photo. A minimum is stated on the car page and enforced at the dates step.)
     const card = src('components/browse/ListingCard.tsx');
     const verified = literals(card).filter((s) => s.includes('text-verified'));
     if (verified.length !== 1 || !verified[0].includes('right-3 top-3') || !verified[0].includes('border-verified/35')) problems.push('(c) the Verified chip moved or lost its colour');
     if (!card.includes('<BadgeCheck size={11} strokeWidth={2.25} aria-hidden />')) problems.push('(c) the Verified BadgeCheck changed');
-    if (literals(card).filter((s) => s.includes('absolute left-3 top-3')).length !== 1) problems.push('(c) the min-rental chip left its corner');
+    if (literals(card).filter((s) => s.includes('absolute left-3 top-3')).length !== 0) problems.push('(c) a chip is back in the top-left corner: re-pin it');
 
     // (d) the 13 focus-scoped gold recipes.
     for (const [rel, n] of Object.entries(FOCUS)) {

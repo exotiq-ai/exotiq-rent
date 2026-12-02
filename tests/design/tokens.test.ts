@@ -97,11 +97,18 @@ describe('MP-15 token sources', () => {
     expect(encoded).toEqual([String(tone.goldInk).replace('#', '').toUpperCase()]);
   });
 
-  it('the serif recipe is declared once, HTitle spreads it and displaySerifStyle owns its optical size', () => {
+  it('the heading recipe is declared once, HTitle spreads it and displaySerifStyle only tightens it', () => {
     const serif = tokens.serifStyle as Record<string, unknown>;
     const display = tokens.displaySerifStyle as Record<string, unknown>;
-    expect(serif.fontVariationSettings).toBe("'opsz' 32");
-    expect(display.fontVariationSettings).toBe('normal');
+    // Retired 2026-12-02: the 'opsz' 32 / 'normal' optical-size pair. It tuned Newsreader's
+    // optical-size axis; headings now set Inter (one typeface, recipe names kept so every call
+    // site follows), which has no such axis loaded, so neither recipe declares one.
+    expect(serif.fontFamily).toBe(tokens.serifFamily);
+    expect(String(tokens.serifFamily)).toMatch(/^var\(--font-drive-inter\)/);
+    expect('fontVariationSettings' in serif).toBe(false);
+    expect('fontVariationSettings' in display).toBe(false);
+    // The display recipe is the heading recipe with tighter tracking, nothing else of its own.
+    expect({ ...display, letterSpacing: serif.letterSpacing }).toEqual(serif);
 
     const hTitle = stripComments(exportedFunction(read('components/drive-exotiq/BookingChrome.tsx'), 'HTitle'));
     for (const prop of ['fontFamily', 'fontWeight', 'letterSpacing', 'fontVariationSettings']) {
@@ -111,8 +118,9 @@ describe('MP-15 token sources', () => {
 
     // The recipe's letter-spacing is written once on renter surfaces, in tokens.ts.
     const copies: Record<string, number> = {};
+    expect(serif.letterSpacing).toBe('-0.012em');
     for (const file of scan({ root }).files) {
-      const count = Array.from(stripComments(read(file), file.endsWith('.css')).matchAll(/letterSpacing:\s*['"]-0\.014em['"]/g)).length;
+      const count = Array.from(stripComments(read(file), file.endsWith('.css')).matchAll(/letterSpacing:\s*['"]-0\.012em['"]/g)).length;
       if (count) copies[file] = count;
     }
     expect(copies).toEqual({ 'components/browse/tokens.ts': 1 });

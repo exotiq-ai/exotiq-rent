@@ -1,15 +1,17 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
-import { ChevronDown, LockKeyhole } from 'lucide-react';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { CalendarCheck2, CalendarDays, ChevronDown, ChevronRight, Info, LockKeyhole, Mail, MapPin, Wallet } from 'lucide-react';
 import { Money, PrimaryButton } from '../BookingChrome';
-import { TwoPartyBreakdown } from '../FeeCard';
-import { foldFees } from '../feeGroups';
+import { foldFees, type FeeGroups, type FeeLine } from '../feeGroups';
 import { formatRangeLabel } from '@/domain/booking/dates';
 import { formatMoney } from '@/domain/booking/totals';
 import type { BookingCart, BookingTotals, ProtectionTier } from '@/domain/booking/types';
 import type { PublicQuote } from '@/domain/booking/publicContracts';
-import { DepositDisclosure, QuoteNotice, ScreenShell, StepHeader, Sticky } from './shared';
+import { QuoteNotice, ScreenShell, StepHeader, Sticky } from './shared';
+import { microLabelClassName } from '@/components/browse/tokens';
+import { FadeImage } from '@/components/browse/FadeImage';
+import { DetailRow, GoldPill, goldCard as card, goldDisplay as display, goldText } from './gold';
 import { requestButtonState, stepEyebrow, whileIdle } from './steps';
 import { renterCaptureUiEnabled } from '@/domain/renters/flags';
 import { CONSENT_TEXT } from '@/domain/renters/consentText';
@@ -121,78 +123,114 @@ export function ReviewStep({
     <>
       <ScreenShell>
         <div aria-busy={requesting || undefined}>
-        <StepHeader eyebrow={stepEyebrow(3)} title="Review your request" sub="Nothing is charged yet." />
+        {/* Demo 2026-12-02: the Figma checkout look without the photo behind the title; the car card
+            just below already shows the car, so the photo was shown twice. */}
+        <div className="pb-4 pt-1">
+          <div className={`${microLabelClassName} text-faint`}>{stepEyebrow(3)}</div>
+          <h1 className="mt-2 text-heading text-ink" style={display}>Review your request</h1>
+        </div>
         {/* What is being requested: the car (the phone has no summary rail), the trip, and where
             the confirmation goes. A mistyped address means the renter never hears back, so the
             address is shown back in full with a way to fix it before anything is sent. */}
-        <div className="border-t border-line pt-3">
-          <div className="text-body font-medium text-ink">{cart.vehicle.name}</div>
-          <div className="mt-0.5 text-label text-muted">{cart.operator.name}</div>
-        </div>
-        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center text-label"><div><span className="block text-faint">Dates</span>{dateLabel}</div><div><span className="block text-faint">Pickup</span>{cart.pickupTime}</div><div><span className="block text-faint">Location</span>{cart.operator.city}</div></div>
-        <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
-          <div className="min-w-0">
-            <div className="text-label text-faint">Confirmation goes to</div>
-            <div data-review="email" className="mt-0.5 break-all text-body text-ink">{cart.driver.email}</div>
+        <div className={`flex items-stretch overflow-hidden ${card}`}>
+          <div className="min-w-0 flex-1 py-4 pl-4 pr-3">
+            <div className="text-body-sm text-faint">{cart.operator.name}</div>
+            <div className="mt-1 text-title-sm leading-6 text-ink" style={display}>{cart.vehicle.name}</div>
           </div>
-          <button type="button" onClick={toDriver} disabled={requesting} className="shrink-0 rounded-lg px-3 py-2 text-body-sm font-semibold text-ink underline decoration-faint underline-offset-4 transition hover:bg-surface disabled:opacity-45">Edit</button>
+          {cart.vehicle.heroImage && (
+            <div className="relative m-2 w-28 shrink-0 overflow-hidden rounded-2xl bg-surface">
+              <FadeImage src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill sizes="112px" className="object-cover" />
+            </div>
+          )}
         </div>
-        <div className="mt-4 border-t border-line pt-4">
-          <div data-money="total" className="flex items-baseline justify-between gap-3"><span className="text-body font-medium text-ink">Total once approved</span><span className="text-gold"><Money cents={m.grandTotalCents} large /></span></div>
-          <div className="mt-1 flex items-center justify-between gap-3">
-            <span className="text-body-sm text-muted">Includes all fees{m.operatorTaxesCents > 0 ? ' and taxes' : ''}.</span>
-            <button
-              type="button"
-              data-money="details-toggle"
-              aria-expanded={detailsOpen}
-              aria-controls={detailsId}
-              onClick={() => setDetailsOpen((value) => !value)}
-              className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-body-sm font-semibold text-ink"
-            >
+        <div className="mt-4 space-y-3">
+          <DetailRow icon={CalendarDays} label="Trip dates" value={`${dateLabel} · pickup ${cart.pickupTime}`} />
+          <DetailRow icon={MapPin} label="Pickup location" value={cart.operator.city} />
+          <DetailRow
+            icon={Mail}
+            label="Confirmation goes to"
+            value={<span data-review="email" className="break-all">{cart.driver.email}</span>}
+            action={
+              <button type="button" onClick={toDriver} disabled={requesting} className={`-mr-2 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg px-2 text-body-sm font-semibold ${goldText} disabled:opacity-45`}>
+                Edit<ChevronRight size={16} aria-hidden />
+              </button>
+            }
+          />
+        </div>
+
+        <div data-money="card" className={`mt-4 overflow-hidden ${card}`}>
+          <button
+            type="button"
+            data-money="details-toggle"
+            aria-expanded={detailsOpen}
+            aria-controls={detailsId}
+            onClick={() => setDetailsOpen((value) => !value)}
+            className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left"
+          >
+            <span className="text-body text-muted">Includes all fees{m.operatorTaxesCents > 0 ? ' and taxes' : ''}</span>
+            <span className={`inline-flex shrink-0 items-center gap-1 text-body-sm font-semibold ${goldText}`}>
               {detailsOpen ? 'Hide price details' : 'View price details'}
-              <ChevronDown size={16} aria-hidden className={`text-muted transition-transform motion-reduce:transition-none ${detailsOpen ? 'rotate-180' : ''}`} />
-            </button>
-          </div>
+              <ChevronDown size={16} aria-hidden className={`transition-transform motion-reduce:transition-none ${detailsOpen ? 'rotate-180' : ''}`} />
+            </span>
+          </button>
           {/* No display utility on the region itself: one would beat `hidden`. */}
           <div id={detailsId} data-money="details" hidden={!detailsOpen}>
-            {/* Only the Rental row is navigable: it returns to the dates step, never mid-request. */}
-            <TwoPartyBreakdown
-              groups={groups}
-              onRentalClick={requesting ? undefined : toDates}
-              between={protectEnabled() && onProtect && <ProtectSwitch cart={cart} m={m} protectionOn={protectionOn} onProtectionChange={onProtect} disabled={requesting} />}
-            />
-            <div className="mt-4 flex items-start gap-3 border-t border-line pt-4">
-              <LockKeyhole size={16} className="mt-0.5 shrink-0 text-muted" />
-              <div>
-                <div className="text-body font-medium">What you&apos;ll see on your statement</div>
-                <p className="mt-1 text-body-sm leading-5 text-muted">Two charges: {cart.operator.name}, and <span className="text-ink">EXOTIQ RENT</span> for Trip fees{protectEnabled() && ' and protection'}.</p>
-              </div>
-            </div>
+            {protectEnabled() ? (
+              <>
+                <GoldBreakdown
+                  groups={groups}
+                  onRentalClick={requesting ? undefined : toDates}
+                  between={onProtect && <ProtectSwitch cart={cart} m={m} protectionOn={protectionOn} onProtectionChange={onProtect} disabled={requesting} />}
+                />
+                <div className="flex items-start gap-2 px-4 pb-4 text-body-sm leading-5 text-faint">
+                  <LockKeyhole size={14} aria-hidden className="mt-0.5 shrink-0" />
+                  <p>Two charges: {cart.operator.name}, and <span className="text-ink">EXOTIQ RENT</span> for Trip fees and protection.</p>
+                </div>
+              </>
+            ) : (
+              <SimpleBreakdown groups={groups} serviceFeeCents={m.exotiqTotalCents} onRentalClick={requesting ? undefined : toDates} />
+            )}
+            {!protectEnabled() && (
+              <p className="px-4 pb-4 text-body-sm leading-5 text-faint">
+                Your card shows two charges: {cart.operator.name} for the rental and <span className="text-muted">EXOTIQ RENT</span> for the service fee.
+              </p>
+            )}
           </div>
-          <p className="mt-3 text-body-sm leading-5 text-muted">{cart.operator.name} reviews your request, then we email you a secure payment link. Your card is only charged when you pay from that link.</p>
+          <div data-money="total" className="flex items-baseline justify-between gap-3 bg-surface2 px-4 py-4">
+            <span className="text-title-sm text-ink" style={display}>Total</span>
+            {/* Not Dfaalt: its zero is slashed, which reads as a misprint on a price. */}
+            <span className="text-title font-semibold tabular-nums text-ink"><Money cents={m.grandTotalCents} /></span>
+          </div>
         </div>
-        {/* Unconditional: the deposit is the operator's to collect at pickup and
-            Exotiq quotes no amount, so there is no value to gate on. */}
-        <DepositDisclosure operatorName={cart.operator.name} />
-        {/* One collapsed policy affordance, not three. Cancellation terms and
-            what protection covers were separate blocks competing for the same
-            attention; neither is read at this moment, both must be available. */}
-        <details className="mt-4 border-t border-line pt-4 text-body text-ink">
-          <summary className="cursor-pointer font-medium">{protectEnabled() ? 'Cancellation & coverage' : 'Cancellation policy'}</summary>
+
+        {/* Demo 2026-12-02 (owner: "too many words"): one short line under each heading, the full
+            wording one tap away. Nothing is removed: the Terms promise the cancellation schedule is
+            shown before payment, and the deposit line must say it is not part of the total. */}
+        <div className={`mt-4 divide-y divide-line ${card}`}>
+          <NoteRow icon={LockKeyhole} title="Nothing is charged yet" line="You pay from a secure link once your request is approved." />
+          {/* Unconditional: the deposit is the operator's to collect at pickup and
+              Exotiq quotes no amount, so there is no value to gate on. */}
+          <NoteRow
+            icon={Wallet}
+            title="Deposit at pickup"
+            line="Not part of this total. The rental company sets the amount."
+            details={`${cart.operator.name} collects a refundable damage deposit at pickup. The amount and accepted payment methods vary by rental company.`}
+          />
           {/* T-6: this mirrors the platform-enforced rule (and the derived
-              cancellation_policy text snapshotted on every booking) — the old
-              copy claimed post-72h refunds "follow the operator's policy",
-              which no code implements. */}
-          <p className="mt-3 text-body-sm leading-5 text-muted">Free cancellation until 72 hours before your scheduled pickup — both charges refunded in full. Within 72 hours of pickup, the booking total is non-refundable.</p>
-          {/* T-6: no specific coverage figures until the protect-plan T&C are
-              finalized — the old "$0 deductible / $250K liability / roadside"
-              line asserted terms no document backs. Neutral, true, and gone
-              entirely when protection is declined. */}
-          {protectEnabled() && protectionOn && (
-            <p className="mt-3 text-body-sm leading-5 text-muted">Exotiq Protect covers damage to the vehicle during your rental period. Full coverage terms are provided before pickup.</p>
-          )}
-        </details>
-        <label className="mt-4 flex gap-3 border-t border-line pt-4 text-body-sm leading-5 text-ink">
+              cancellation_policy text snapshotted on every booking). */}
+          <NoteRow
+            icon={CalendarCheck2}
+            title={protectEnabled() ? 'Cancellation & coverage' : 'Cancellation'}
+            line="Free until 72 hours before pickup."
+            details={
+              <>
+                Free cancellation until 72 hours before your scheduled pickup, with everything refunded in full. Within 72 hours of pickup, the booking total is non-refundable.
+                {protectEnabled() && protectionOn && <span className="mt-2 block">Exotiq Protect covers damage to the vehicle during your rental period. Full coverage terms are provided before pickup.</span>}
+              </>
+            }
+          />
+        </div>
+        <label className="mt-6 flex gap-3 px-1 text-body leading-6 text-ink">
           <input
             ref={termsInput}
             id="review-terms"
@@ -226,7 +264,7 @@ export function ReviewStep({
             the renter pays from the link the operator's approval sends. */}
         {/* Full width here: the total is the screen's headline just above, and the request is
             the flow's one irreversible tap, so it gets the whole bar. */}
-        <PrimaryButton
+        <GoldPill
           onClick={() => attemptContinue(termsGap, onRequest, () => {
             setTermsAttempted(true);
             termsInput.current?.focus();
@@ -235,9 +273,100 @@ export function ReviewStep({
           softDisabled={termsOnly}
         >
           {button.label}
-        </PrimaryButton>
+        </GoldPill>
       </Sticky>
     </>
+  );
+}
+
+/**
+ * The same two charges, lines and labels as TwoPartyBreakdown, laid out as the Figma price card:
+ * label left, amount right in gold. Each charge keeps its heading; a charge with more than one
+ * line keeps its subtotal, so the two amounts on the renter's statement are always on screen.
+ */
+function GoldBreakdown({ groups, onRentalClick, between }: { groups: FeeGroups; onRentalClick?: () => void; between?: ReactNode }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const detailId = `${id}trip-fees`;
+  const amount = (cents: number) => <span className={`shrink-0 tabular-nums ${goldText}`}><Money cents={cents} /></span>;
+  const label = (line: FeeLine) => (
+    <span>
+      <span className="text-ink">{line.label}</span>
+      {line.detail && <span className="ml-1.5 text-body-sm text-faint">{line.detail}</span>}
+    </span>
+  );
+  const row = (line: FeeLine) => {
+    if (line.key === 'trip-fees') {
+      return (
+        <div key={line.key} data-money-line="trip-fees">
+          <div className="flex items-center justify-between gap-3">
+            <button type="button" data-money="trip-fees-toggle" aria-expanded={open} aria-controls={detailId} onClick={() => setOpen((v) => !v)} className="-my-2.5 inline-flex min-h-11 items-center gap-1.5 text-left text-ink">
+              {line.label}
+              <Info size={14} aria-hidden className="text-faint" />
+            </button>
+            {amount(line.cents)}
+          </div>
+          <div id={detailId} data-money="trip-fees-detail" hidden={!open}>
+            <div className="mt-1 space-y-1.5 border-l border-white/10 pl-3 text-body-sm text-faint">
+              {groups.exotiq.tripFees.components.map((part) => (
+                <div key={part.key} data-money-line={part.key} className="flex items-start justify-between gap-3">
+                  <span>{part.label}{part.detail && <span className="ml-1.5">{part.detail}</span>}</span>
+                  <span className="tabular-nums"><Money cents={part.cents} /></span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+    if (line.key === 'processing') {
+      return (
+        <div key={line.key} data-money-line="processing" className="flex justify-between gap-3 text-body-sm text-faint">
+          <span>{line.label}</span>
+          <span className="tabular-nums"><Money cents={line.cents} /></span>
+        </div>
+      );
+    }
+    if (line.key === 'rental' && onRentalClick) {
+      return (
+        <button key={line.key} type="button" data-money-line="rental" onClick={onRentalClick} className="flex w-full items-baseline justify-between gap-3 text-left">
+          {label(line)}
+          {amount(line.cents)}
+        </button>
+      );
+    }
+    return (
+      <div key={line.key} data-money-line={line.key} className="flex items-baseline justify-between gap-3">
+        {label(line)}
+        {amount(line.cents)}
+      </div>
+    );
+  };
+  const heading = (name: string, note: string) => (
+    <div className="text-label uppercase tracking-[0.08em] text-faint">
+      <span className="text-muted">{name}</span> · {note}
+    </div>
+  );
+  const subtotal = (cents: number) => (
+    <div data-money-line="subtotal" className="flex justify-between gap-3 border-t border-white/[.08] pt-2 text-ink">
+      <span>Subtotal</span>
+      <span className="tabular-nums"><Money cents={cents} /></span>
+    </div>
+  );
+  return (
+    <div className="space-y-5 border-t border-white/[.08] px-4 py-4 text-body">
+      <div role="group" aria-label={`${groups.operator.name}, charged by the operator`} data-money="group-operator" className="space-y-2.5">
+        {heading(groups.operator.name, 'charged by the operator')}
+        {groups.operator.lines.map(row)}
+        {groups.operator.lines.length > 1 && subtotal(groups.operator.subtotalCents)}
+      </div>
+      {between}
+      <div role="group" aria-label="Drive Exotiq, charged separately" data-money="group-exotiq" className="space-y-2.5">
+        {heading('Drive Exotiq', 'charged separately')}
+        {groups.exotiq.lines.map(row)}
+        {groups.exotiq.lines.length > 1 && subtotal(groups.exotiq.subtotalCents)}
+      </div>
+    </div>
   );
 }
 
@@ -289,6 +418,103 @@ function ProtectSwitch({
         >
           <span className={`absolute top-1 h-5 w-5 rounded-full bg-ink shadow-[0_1px_2px_rgba(0,0,0,.4)] transition-all ${protectionOn ? 'left-6' : 'left-1'}`} />
         </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Demo 2026-12-02: a note in one short line, with its full wording behind "Details" when it has
+ * more to say. The heading and the line are always visible; nothing material hides behind a tap.
+ */
+function NoteRow({ icon: Icon, title, line, details }: { icon: typeof LockKeyhole; title: string; line: string; details?: ReactNode }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex gap-3 p-4">
+      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-surface2 text-ink">
+        <Icon size={18} strokeWidth={1.7} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <div className="pt-0.5 text-body font-medium leading-6 text-ink">{title}</div>
+          {details && (
+            <button type="button" aria-expanded={open} aria-controls={`${id}note`} onClick={() => setOpen((v) => !v)} className={`-my-2 -mr-2 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg px-2 text-body-sm font-semibold ${goldText}`}>
+              Details
+              <ChevronDown size={16} aria-hidden className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
+            </button>
+          )}
+        </div>
+        <p className="mt-0.5 text-body leading-6 text-muted">{line}</p>
+        {details && (
+          <p id={`${id}note`} hidden={!open} className="mt-2 text-body-sm leading-5 text-faint">{details}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Demo 2026-12-02 (owner: fees take as little room as possible): the price details as three plain
+ * lines. The operator's own lines as the server quoted them (the rental, and its taxes when there
+ * are any), then everything Drive Exotiq charges as one "Service fee". Figures are unchanged; only
+ * the grouping is simpler. Used while Exotiq Protect is off; with Protect on, GoldBreakdown keeps
+ * the switch between the two charges.
+ */
+function SimpleBreakdown({ groups, serviceFeeCents, onRentalClick }: { groups: FeeGroups; serviceFeeCents: number; onRentalClick?: () => void }) {
+  const amount = (cents: number) => <span className="shrink-0 tabular-nums text-ink"><Money cents={cents} /></span>;
+  return (
+    <div className="space-y-3 border-t border-line px-4 py-4 text-body">
+      {groups.operator.lines.map((line) => {
+        const label = (
+          <span>
+            <span className="text-ink">{line.label}</span>
+            {line.detail && <span className="ml-1.5 text-body-sm text-faint">{line.detail}</span>}
+          </span>
+        );
+        return line.key === 'rental' && onRentalClick ? (
+          <button key={line.key} type="button" data-money-line="rental" onClick={onRentalClick} className="flex w-full items-baseline justify-between gap-3 text-left">
+            {label}
+            {amount(line.cents)}
+          </button>
+        ) : (
+          <div key={line.key} data-money-line={line.key} className="flex items-baseline justify-between gap-3">
+            {label}
+            {amount(line.cents)}
+          </div>
+        );
+      })}
+      <ServiceFeeLine groups={groups} cents={serviceFeeCents} amount={amount} />
+    </div>
+  );
+}
+
+/**
+ * The Service fee as one line (the Terms' own name for it: "shown as a separate line item"), with
+ * what it is made of one tap away: the platform fee, any state rental fee, card processing. The
+ * parts add up to the line; nothing is hidden, it just takes no room until asked for.
+ */
+function ServiceFeeLine({ groups, cents, amount }: { groups: FeeGroups; cents: number; amount: (cents: number) => ReactNode }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const processing = groups.exotiq.lines.find((line) => line.key === 'processing');
+  const parts = [...groups.exotiq.tripFees.components, ...(processing ? [{ key: processing.key, label: processing.label, detail: undefined, cents: processing.cents }] : [])];
+  return (
+    <div data-money-line="service-fee">
+      <div className="flex items-baseline justify-between gap-3">
+        <button type="button" data-money="service-fee-toggle" aria-expanded={open} aria-controls={`${id}parts`} onClick={() => setOpen((v) => !v)} className="-my-2 inline-flex min-h-11 items-center gap-1.5 text-left text-ink">
+          Service fee
+          <Info size={14} aria-hidden className="text-faint" />
+        </button>
+        {amount(cents)}
+      </div>
+      <div id={`${id}parts`} data-money="service-fee-parts" hidden={!open} className="mt-1 space-y-1.5 border-l border-line pl-3 text-body-sm text-faint">
+        {parts.map((part) => (
+          <div key={part.key} data-money-line={part.key} className="flex items-start justify-between gap-3">
+            <span>{part.label}{part.detail && <span className="ml-1.5">{part.detail}</span>}</span>
+            <span className="tabular-nums"><Money cents={part.cents} /></span>
+          </div>
+        ))}
       </div>
     </div>
   );

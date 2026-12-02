@@ -155,7 +155,9 @@ describe('MP-18 storefront link preview (AC4)', () => {
     const page = stripComments(read('app/[operatorSlug]/page.tsx'));
     const meta = page.slice(page.indexOf('export async function generateMetadata'), page.indexOf('\n}', page.indexOf('export async function generateMetadata')));
     expect(meta).toMatch(/openGraph: storefrontOpenGraph\(storefront\.team, storefront\.vehicles\[0\]\?\.heroImage\)/);
-    expect(page).toContain('const heroVehicle = vehicles[0];');
+    // The page lists the fleet in the fleet RPC's own order (no hero any more, 2026-12-02), so with no
+    // filter its first card is vehicles[0], the car the preview uses.
+    expect(page).toContain('vehicles.map((vehicle) => ({ team, vehicle,');
   });
 
   it('storefront openGraph falls back to the floor card without a car', () => {

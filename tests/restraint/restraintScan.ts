@@ -62,9 +62,13 @@ export function goldByFile(): Record<string, number> {
 export const literals = (text: string): string[] =>
   Array.from(text.matchAll(/"([^"\n]*)"|'([^'\n]*)'|`([^`]*)`/g), (m) => m[1] ?? m[2] ?? m[3] ?? '');
 
-/** A box: rounded-lg|xl|2xl + a bare border + a surface fill, not a pill and not a fixed-size control. */
+/**
+ * A box: rounded-lg|xl|2xl|3xl + a bare border + a surface fill, not a pill and not a fixed-size control.
+ * 3xl since 2026-12-02: the gold look's cards use the 24px radius, and a census blind to it would
+ * stop counting them.
+ */
 export const isBox = (s: string): boolean =>
-  /\brounded-(lg|xl|2xl)\b/.test(s) &&
+  /\brounded-(lg|xl|2xl|3xl)\b/.test(s) &&
   /(^|\s)border(\s|$)/.test(s) &&
   /(^|[\s:'"])bg-(surface2?|panel|goldWash)(?![A-Za-z0-9-])/.test(s) &&
   !/rounded-full/.test(s) &&

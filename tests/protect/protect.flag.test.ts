@@ -99,36 +99,49 @@ const CONF = 'components/drive-exotiq/ConfirmationScreen.tsx';
 const PAY = 'components/drive-exotiq/PaymentCard.tsx';
 const FOLD = 'components/drive-exotiq/feeGroups.ts';
 const REVIEW = 'components/drive-exotiq/flow/ReviewStep.tsx';
-/** Every Protect literal left in renter source, with the guard that keeps it off the page while the flag is off. */
+const LINES = 'components/drive-exotiq/ChargeLines.tsx';
+/**
+ * Every Protect literal left in renter source, with the guard that keeps it off the page while the
+ * flag is off. 2026-12-02: the storefront's About and "Why renters book here" column is gone (cars
+ * first), and with it the storefront's two Protect lines. The pay card, the receipt and the demo price
+ * details name Protect only for a booking that carries a Protect charge (ChargeLines' own line, the
+ * statement sentence's "and protection"): the charge itself is the guard, as in feeGroups.
+ */
 const ALLOW: { file: string; text: string; guard: string }[] = [
-  { file: SF, text: 'A concierge-approved fleet with mobile-first booking, verified drivers, transparent rental charges, and optional Exotiq Protect shown separately.', guard: 'protectEnabled()' },
-  { file: SF, text: 'Exotiq Protect is shown separately.', guard: 'protectEnabled()' },
   { file: CANCEL, text: 'The 72-hour window has passed: the rental, Trip Fees, and protection are non-refundable. Cancelling releases the dates without a refund.', guard: 'cancelNotice protection = protectEnabled() || protectionCharged' },
-  { file: CONF, text: 'Trip fees and protection are itemized at payment, once the operator approves.', guard: 'mentionProtect(live.protectionTotalCents)' },
-  { file: PAY, text: 'protection,', guard: 'mentionProtect(protectionTotalCents)' },
+  { file: CONF, text: 'The service fee and protection are itemized at payment, once the operator approves.', guard: 'mentionProtect(live.protectionTotalCents)' },
+  { file: CONF, text: 'and protection', guard: 'the receipt: (live.protectionTotalCents ?? 0) > 0' },
+  { file: CONF, text: 'and protection', guard: 'the demo price details: cart.totals.protectionTotalCents > 0' },
+  { file: PAY, text: 'and protection', guard: 'protectionTotalCents > 0' },
+  { file: LINES, text: 'protect', guard: 'protectionCents > 0 (the line key)' },
+  { file: LINES, text: 'Exotiq Protect', guard: 'protectionCents > 0' },
   { file: FOLD, text: 'protect', guard: 'the protectionTotalCents > 0 data rule (FeeLine key type)' },
   { file: FOLD, text: 'protect', guard: 'the protectionTotalCents > 0 data rule' },
   { file: FOLD, text: 'Exotiq Protect', guard: 'the protectionTotalCents > 0 data rule' },
-  { file: REVIEW, text: 'and protection', guard: 'protectEnabled()' },
+  { file: REVIEW, text: 'for Trip fees and protection.', guard: 'the protectEnabled() branch (GoldBreakdown)' },
   { file: REVIEW, text: 'Cancellation & coverage', guard: 'protectEnabled()' },
   { file: REVIEW, text: 'Exotiq Protect covers damage to the vehicle during your rental period. Full coverage terms are provided before pickup.', guard: 'protectEnabled() && protectionOn' },
   { file: REVIEW, text: 'Exotiq Protect', guard: 'ProtectSwitch (rendered only behind protectEnabled())' },
   { file: REVIEW, text: 'Premium coverage ·', guard: 'ProtectSwitch' },
   { file: REVIEW, text: 'Exotiq Protect', guard: 'ProtectSwitch' },
 ];
-const PER_FILE: Record<string, number> = { [SF]: 2, [CANCEL]: 1, [CONF]: 1, [PAY]: 1, [FOLD]: 3, [REVIEW]: 6 };
-/** The guard each allowlisted literal hides behind, pinned in comment-stripped source. */
-const GUARD_PINS: [string, string][] = [
-  [REVIEW, 'between={protectEnabled() && onProtect && <ProtectSwitch'],
-  [REVIEW, "for Trip fees{protectEnabled() && ' and protection'}."],
-  [REVIEW, "{protectEnabled() ? 'Cancellation & coverage' : 'Cancellation policy'}"],
-  [REVIEW, '{protectEnabled() && protectionOn && ('],
-  [PAY, "{mentionProtect(protectionTotalCents) && 'protection, '}"],
-  [CONF, "{mentionProtect(live.protectionTotalCents) ? 'Trip fees and protection are itemized at payment, once the operator approves.' : 'Trip fees are itemized at payment, once the operator approves.'}"],
+const PER_FILE: Record<string, number> = { [CANCEL]: 1, [CONF]: 3, [PAY]: 1, [LINES]: 2, [FOLD]: 3, [REVIEW]: 6 };
+/**
+ * The guard each allowlisted literal hides behind, pinned in comment-stripped source. Review's switch
+ * and its "and protection" sentence both sit inside the protectEnabled() branch that renders
+ * GoldBreakdown (Protect off renders SimpleBreakdown): the pattern cannot cross into the other branch.
+ */
+const GUARD_PINS: [string, string | RegExp][] = [
+  [REVIEW, /\{protectEnabled\(\) \? \(\s*<>\s*<GoldBreakdown(?:(?!\) : \()[\s\S])*?between=\{onProtect && <ProtectSwitch(?:(?!\) : \()[\s\S])*?for Trip fees and protection\.<\/p>\s*<\/div>\s*<\/>\s*\) : \(\s*<SimpleBreakdown/],
+  [REVIEW, "title={protectEnabled() ? 'Cancellation & coverage' : 'Cancellation'}"],
+  [REVIEW, '{protectEnabled() && protectionOn && <span'],
+  [PAY, "{protectionTotalCents > 0 && ' and protection'}"],
+  [CONF, "{mentionProtect(live.protectionTotalCents) ? 'The service fee and protection are itemized at payment, once the operator approves.' : 'The service fee is itemized at payment, once the operator approves.'}"],
+  [CONF, "{(live.protectionTotalCents ?? 0) > 0 && ' and protection'}"],
+  [CONF, "{cart.totals.protectionTotalCents > 0 && ' and protection'}"],
   [CONF, 'protectionCharged={(live.protectionTotalCents ?? 0) > 0}'],
+  [LINES, '{protectionCents > 0 && ('],
   [CANCEL, 'cancelNotice({ free, paid, protection: protectEnabled() || protectionCharged })'],
-  [SF, "{team.about ?? (protectEnabled() ? 'A concierge-approved fleet"],
-  [SF, "...(protectEnabled() ? ['Exotiq Protect is shown separately.'] : [])"],
   [FOLD, 'if (input.protectionTotalCents > 0) {'],
 ];
 const hitKey = (h: { file: string; text: string }) => `${h.file} :: ${h.text}`;
@@ -150,7 +163,9 @@ const table = (perFile: Record<string, number>) => Object.entries(perFile).sort(
 // ---- AC16: the re-enable requirements --------------------------------------------------------------
 
 const POINTER = 'TODO(PROTECT_ENABLED): see domain/booking/protect.ts';
-const GATES = ['components/drive-exotiq/BookingFlow.tsx', 'domain/booking/mockData.ts', 'domain/booking/quote.ts', 'domain/booking/supabaseService.ts', REVIEW, PAY, CONF, CANCEL, SF];
+// 2026-12-02: the storefront names no Protect any more (its About column is gone), so it is no gate;
+// ChargeLines, which shows a booking's Protect charge, is one.
+const GATES = ['components/drive-exotiq/BookingFlow.tsx', 'domain/booking/mockData.ts', 'domain/booking/quote.ts', 'domain/booking/supabaseService.ts', REVIEW, PAY, CONF, CANCEL, LINES];
 const REQUIREMENTS = [
   'toggle defaults OFF, never pre-selected;',
   "label 'Exotiq Protect · optional damage waiver' (never 'coverage' or 'insurance' — today's 'Premium coverage' label violates this);",
@@ -235,7 +250,7 @@ describe('MP-30 the flag', () => {
     const now = census(files);
     console.info(`AC10 census now: ${now.hits.length} hits in ${Object.keys(now.perFile).length} files\n${table(now.perFile)}`);
     const problems = [...now.problems];
-    for (const [f, pin] of GUARD_PINS) if (!stripComments(read(f)).includes(pin)) problems.push(`${f}: guard pin missing: ${pin}`);
+    for (const [f, pin] of GUARD_PINS) if (typeof pin === 'string' ? !stripComments(read(f)).includes(pin) : !pin.test(stripComments(read(f)))) problems.push(`${f}: guard pin missing: ${pin}`);
     const inSwitch = literalHits(REVIEW, sliceFunction(read(REVIEW), 'ProtectSwitch')).map((h) => h.text);
     if (JSON.stringify(inSwitch) !== JSON.stringify(['Exotiq Protect', 'Premium coverage ·', 'Exotiq Protect'])) problems.push(`ProtectSwitch literals ${JSON.stringify(inSwitch)}`);
 
@@ -263,7 +278,12 @@ describe('MP-30 the flag', () => {
     expect(literalHits('components/planted.tsx', planted).map((h) => h.text)).toEqual(['coverage', 'Exotiq Protect is shown']);
     // An unlisted literal anywhere fails the multiset; a removed allowlisted one fails the per-file pin.
     expect(census({ ...files, 'components/drive-exotiq/Planted.tsx': "export const s = 'more protection';" }).problems.join('\n')).toContain('unlisted Protect literal');
-    expect(census({ ...files, [SF]: files[SF].split('Exotiq Protect is shown separately.').join('Shown separately.') }).problems.join('\n')).toContain(`per-file count ${SF}`);
+    expect(census({ ...files, [PAY]: files[PAY].split("' and protection'").join("''") }).problems.join('\n')).toContain(`per-file count ${PAY}`);
+    // The Review pin cannot be met by the switch moving out of the Protect-on branch.
+    const [, reviewPin] = GUARD_PINS[0];
+    const review = stripComments(read(REVIEW));
+    expect((reviewPin as RegExp).test(review)).toBe(true);
+    expect((reviewPin as RegExp).test(review.replace('between={onProtect && <ProtectSwitch', 'between={undefined}').replace('<SimpleBreakdown', '<SimpleBreakdown between={onProtect && <ProtectSwitch />}'))).toBe(false);
 
     expect(problems).toEqual([]);
   });

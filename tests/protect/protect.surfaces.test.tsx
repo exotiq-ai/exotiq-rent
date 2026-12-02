@@ -1,8 +1,11 @@
 // MP-30 AC5-AC9, AC13: what the renter sees with the flag off. Review & Request shows no switch,
 // line or copy; the snapshot surfaces drop Protect unless the booking already carries a Protect
-// charge (then they show it, reconciled); the storefront drops both Protect lines; no renter-flow
-// surface renders a Protect word; and the in-flight freeze still holds for every remaining control.
+// charge (then they show it, reconciled); the storefront names no Protect; no renter-flow surface
+// renders a Protect word; and the in-flight freeze still holds for every remaining control.
 // Rendered with react-dom/server against the base goldens in ./golden. Red on the base by design.
+// 2026-12-02 (the next-generation look): with Protect off Review's price details are a one-list card
+// (Rental, Service fee) where the flag-on card keeps the two charges and the switch; the storefront
+// lost its About and "Why renters book here" column, and with it its two Protect lines.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -56,7 +59,8 @@ import type { PublicBookingConfirmation } from '@/domain/booking/publicContracts
 import { CONSENT_TEXT } from '@/domain/renters/consentText';
 import { stripComments } from '../design/lib/scan.mjs';
 import { between, literals, sliceFunction } from '../restraint/restraintScan';
-import { ACCESS_TOKEN, BOOKING_REF, type Case, type El, NOW_ISO, OPERATOR, OPERATOR_NAME, VEHICLE, byAttr, classes, confirmationOf, contains, elements, fixture, norm, outer, parseHtml, parseMoney, paymentPropsOf, quoteOf, reviewCartOf, textOf } from '../fees/fixtures';
+import { ACCESS_TOKEN, BOOKING_REF, type Case, type El, NOW_ISO, OPERATOR, OPERATOR_NAME, VEHICLE, byAttr, confirmationOf, contains, elements, fixture, norm, outer, parseHtml, paymentPropsOf, quoteOf, reviewCartOf, textOf } from '../fees/fixtures';
+import { parityProblems, rowsOf } from '../fees/moneyCards';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const read = (rel: string) => readFileSync(join(REPO, rel), 'utf8');
@@ -121,45 +125,35 @@ function censusHits(html: string): string[] {
 }
 const switchesIn = (html: string) => elements(parseHtml(html)).filter((e) => e.attrs.role === 'switch' && e.attrs['aria-label'] === 'Exotiq Protect');
 const textBy = (html: string, tag: string, starts: string) => elements(parseHtml(html)).filter((e) => e.tag === tag && norm(textOf(e)).startsWith(starts)).map((e) => norm(textOf(e)));
-/** AC5: the declined golden with exactly the three edits (each must occur exactly once). */
-function threeEdits(g: string): string {
-  const sw = elements(parseHtml(g)).find((e) => e.attrs.role === 'switch' && e.attrs['aria-label'] === 'Exotiq Protect');
-  let block: El | null | undefined = sw;
-  while (block && !(block.tag === 'div' && classes(block).join(' ') === 'mt-4 border-t border-line pt-4')) block = block.parent;
-  if (!block) throw new Error('switch block not found in the golden');
-  const once = (s: string, a: string, b: string) => { if (s.split(a).length !== 2) throw new Error(`"${a}" is not in the golden exactly once`); return s.replace(a, b); };
-  return once(once(g.slice(0, block.start) + g.slice(block.end), ' and protection', ''), 'Cancellation &amp; coverage', 'Cancellation policy');
+const once = (s: string, a: string, b: string) => { if (s.split(a).length !== 2) throw new Error(`"${a}" is not in the golden exactly once`); return s.replace(a, b); };
+/**
+ * AC5: Review's price-details region with its contents cut to one placeholder. Since 2026-12-02 the
+ * flag decides what is inside (the two charges with the switch and "and protection" when on, the
+ * one-list card when off), so the region is compared on its own terms: no Protect word, cent parity
+ * (protect.parity), its statement sentence. Everything around it is compared with the flag-on golden.
+ */
+function cutDetails(html: string): string {
+  const region = byAttr(parseHtml(html), 'data-money', 'details')[0];
+  if (!region) throw new Error('the price-details region is not in the render');
+  return `${html.slice(0, region.innerStart)}«price details»${html.slice(region.innerEnd)}`;
 }
 /**
- * The fourth edit (2026-12-01): Review's price details open by themselves only while Protect is on,
- * because the Protect switch lives inside them and a choice is never hidden. With the flag off they
- * start closed: the toggle reads "View", its chevron is unturned and the region is hidden.
+ * The edits outside the region (2026-12-01): the price details open by themselves only while Protect
+ * is on, because the switch lives inside them and a choice is never hidden; with the flag off they
+ * start closed (the toggle reads "View", its chevron unturned, the region hidden). And the
+ * cancellation note is titled "Cancellation" instead of "Cancellation & coverage".
  */
 function detailsClosed(g: string): string {
-  const once = (s: string, a: string, b: string) => { if (s.split(a).length !== 2) throw new Error(`"${a}" is not in the golden exactly once`); return s.replace(a, b); };
-  const toggle = /<button type="button" data-money="details-toggle" aria-expanded="true"[^>]*>Hide price details<svg[^>]*class="[^"]* rotate-180"/.exec(g)?.[0];
-  if (!toggle) throw new Error('the open price-details toggle is not in the golden');
-  const closed = toggle.replace('aria-expanded="true"', 'aria-expanded="false"').replace('>Hide price details<', '>View price details<').replace(' rotate-180"', '"');
-  return once(once(g, toggle, closed), 'data-money="details">', 'data-money="details" hidden="">');
+  const toggle = byAttr(parseHtml(g), 'data-money', 'details-toggle')[0];
+  if (!toggle || toggle.attrs['aria-expanded'] !== 'true') throw new Error('the open price-details toggle is not in the golden');
+  const open = outer(g, toggle);
+  if (!open.includes('>Hide price details<') || !open.includes(' rotate-180"')) throw new Error('the open price-details toggle is not in the golden');
+  const closed = open.replace('aria-expanded="true"', 'aria-expanded="false"').replace('>Hide price details<', '>View price details<').replace(' rotate-180"', '"');
+  return once(once(g, open, closed), 'data-money="details">', 'data-money="details" hidden="">');
 }
-const WHY_OFF = ['Operator-owned rental charge stays clear.', 'Documents are verified before pickup.', 'Concierge handoff details are coordinated before arrival.'];
+const flagOffEdits = (g: string) => once(detailsClosed(g), '>Cancellation &amp; coverage<', '>Cancellation<');
 const OLD_ABOUT = 'A concierge-approved fleet with mobile-first booking, verified drivers, transparent rental charges, and optional Exotiq Protect shown separately.';
 const NEW_ABOUT = 'A concierge-approved fleet with mobile-first booking, verified drivers, and transparent rental charges.';
-/** AC8: each "Why renters book here" card's items, in order (two copies: phone and desktop). */
-const whyLists = (html: string) => elements(parseHtml(html))
-  .filter((e) => e.tag === 'div' && e.children.some((c) => typeof c !== 'string' && norm(textOf(c)) === 'Why renters book here'))
-  .map((card) => card.children.filter((c): c is El => typeof c !== 'string').slice(1).map((c) => norm(textOf(c))));
-function withoutWhyItem(g: string): string {
-  const els = elements(parseHtml(g)).filter((e) => e.tag === 'div' && norm(textOf(e)) === 'Exotiq Protect is shown separately.' && e.children.every((c) => typeof c === 'string'));
-  if (els.length !== 2) throw new Error(`${els.length} Protect Why items in the golden, expected 2`);
-  return els.sort((a, b) => b.start - a.start).reduce((s, e) => s.slice(0, e.start) + s.slice(e.end), g);
-}
-/** AC8: both Why cards list exactly the three flag-off items, in order. */
-function whyProblems(html: string): string[] {
-  const lists = whyLists(html);
-  if (lists.length !== 2) return [`${lists.length} Why cards, expected 2 (phone and desktop)`];
-  return lists.flatMap((l, i) => (JSON.stringify(l) === JSON.stringify(WHY_OFF) ? [] : [`Why card ${i + 1}: ${JSON.stringify(l)}`]));
-}
 /** AC13: the label holding `text` and its input. */
 function labelInput(root: El, text: string): { label?: El; input?: El } {
   const label = elements(root).find((e) => e.tag === 'label' && norm(textOf(e)) === text);
@@ -187,35 +181,15 @@ function frozenProblems(idleHtml: string, flightHtml: string): string[] {
   return p;
 }
 
-// ---- reading the money card (as MP-26 reads it) ----------------------------------------------------
-const inDetail = (el: El) => { for (let n: El | null = el.parent; n; n = n.parent) if (n.attrs['data-money'] === 'trip-fees-detail') return true; return false; };
-const rowsOf = (group: El): El[] => byAttr(group, 'data-money-line').filter((r) => !inDetail(r));
-function amountOf(row: El): number | undefined {
-  const fig = elements(row).find((e) => e !== row && classes(e).includes('tabular-nums') && !inDetail(e));
-  return fig ? parseMoney(textOf(fig)) : undefined;
-}
-/** AC7: each group's lines sum to its subtotal row (residual 0). */
-function residualProblems(label: string, html: string): string[] {
-  const root = parseHtml(html);
-  const p: string[] = [];
-  for (const name of ['group-operator', 'group-exotiq']) {
-    const group = byAttr(root, 'data-money', name)[0];
-    if (!group) { p.push(`${label}: no ${name}`); continue; }
-    const rows = rowsOf(group);
-    const sum = rows.filter((r) => r.attrs['data-money-line'] !== 'subtotal').reduce((a, r) => a + (amountOf(r) ?? 0), 0);
-    const sub = rows.find((r) => r.attrs['data-money-line'] === 'subtotal');
-    const subtotal = sub ? amountOf(sub) : undefined;
-    if (sum !== subtotal) p.push(`${label}: ${name} lines sum ${sum}, subtotal ${subtotal} (residual ${(subtotal ?? 0) - sum})`);
-  }
-  return p;
-}
-/** AC5: the Drive Exotiq group's row keys (the Trip-fees detail rows and the subtotal excluded). */
-const exotiqKeys = (html: string) => { const g = byAttr(parseHtml(html), 'data-money', 'group-exotiq')[0]; return g ? rowsOf(g).map((r) => r.attrs['data-money-line']).filter((k) => k !== 'subtotal') : []; };
-const STATEMENT_OFF = "Two charges on your statement: the operator's rental, and an EXOTIQ RENT charge covering Trip fees, the state rental fee and card processing. One card entry.";
+// ---- reading the money card: tests/fees/moneyCards.ts (as MP-26 reads it) --------------------------
+const STATEMENT_OFF = `Your card shows two charges: ${OPERATOR_NAME} for the rental and EXOTIQ RENT for the service fee.`;
 const statementProblems = (label: string, html: string): string[] => {
-  const got = textBy(html, 'p', 'Two charges on your statement');
+  const got = textBy(html, 'p', 'Your card shows two charges');
   return JSON.stringify(got) === JSON.stringify([STATEMENT_OFF]) ? [] : [`${label}: statement ${JSON.stringify(got)}`];
 };
+/** The one-list card's line keys, and its Service fee's part keys (2026-12-02). */
+const lineKeys = (html: string) => { const c = byAttr(parseHtml(html), 'data-money', 'card')[0]; return c ? rowsOf(c).map((r) => r.attrs['data-money-line']) : []; };
+const partKeys = (html: string) => byAttr(parseHtml(html), 'data-money', 'service-fee-parts').flatMap((r) => byAttr(r, 'data-money-line').map((x) => x.attrs['data-money-line']));
 
 describe('MP-30 surfaces with the flag off', () => {
   it('Review and Request shows no Protect switch, line or copy with the flag off', () => {
@@ -232,21 +206,24 @@ describe('MP-30 surfaces with the flag off', () => {
       if (byAttr(parseHtml(html), 'data-money-line', 'protect').length) problems.push(`${label}: a Protect money line renders`);
       if (html.includes('Premium coverage')) problems.push(`${label}: "Premium coverage"`);
       if (html.includes('Exotiq Protect covers damage')) problems.push(`${label}: the cover paragraph`);
-      const statement = textBy(html, 'p', 'Two charges:');
-      if (JSON.stringify(statement) !== JSON.stringify([`Two charges: ${OPERATOR_NAME}, and EXOTIQ RENT for Trip fees.`])) problems.push(`${label}: statement ${JSON.stringify(statement)}`);
-      const summary = textBy(html, 'summary', 'Cancellation');
-      if (JSON.stringify(summary) !== JSON.stringify(['Cancellation policy'])) problems.push(`${label}: summary ${JSON.stringify(summary)}`);
+      problems.push(...statementProblems(label, html));
+      // The cancellation note's title (a summary until 2026-12-02, the note's heading since).
+      const title = elements(parseHtml(html)).filter((e) => e.tag === 'div' && e.children.every((c) => typeof c === 'string') && norm(textOf(e)).startsWith('Cancellation')).map((e) => norm(textOf(e)));
+      if (JSON.stringify(title) !== JSON.stringify(['Cancellation'])) problems.push(`${label}: cancellation title ${JSON.stringify(title)}`);
+      // The one-list card: Rental (and the tax), then one Service fee, nothing between.
+      const keys = lineKeys(html).filter((k) => k !== 'operator-tax');
+      if (JSON.stringify(keys) !== JSON.stringify(['rental', 'service-fee'])) problems.push(`${label}: lines ${JSON.stringify(lineKeys(html))}`);
     }
-    // The declined fixture is its flag-on golden with exactly the three edits, and the price details closed.
-    if (review(P0) !== detailsClosed(threeEdits(golden('review-FX-T1S1P0.html')))) problems.push('FX-T1S1P0: the markup is not the flag-on golden with exactly the three edits and the price details closed');
-    // Mock mode: the Drive Exotiq group is Trip fees only.
-    const keys = exotiqKeys(review(null));
-    if (JSON.stringify(keys) !== JSON.stringify(['trip-fees'])) problems.push(`mock: Drive Exotiq rows ${JSON.stringify(keys)}`);
+    // The declined fixture is its flag-on golden outside the price details, with the details closed
+    // and the cancellation note retitled; the details themselves are the one-list card.
+    if (cutDetails(review(P0)) !== cutDetails(flagOffEdits(golden('review-FX-T1S1P0.html')))) problems.push('FX-T1S1P0: outside the price details, the markup is not the flag-on golden with the details closed and the cancellation note retitled');
+    // Mock mode: the Service fee is the platform fee alone.
+    if (JSON.stringify(partKeys(review(null))) !== JSON.stringify(['platform-fee'])) problems.push(`mock: Service fee parts ${JSON.stringify(partKeys(review(null)))}`);
 
-    // Planted: the base premium render has the switch; a render without the switch block cannot pass as edited.
+    // Planted: the base premium render has the switch; an already-closed render cannot pass as edited.
     expect(switchesIn(golden('review-FX-T1S1P1.html'))).toHaveLength(1);
-    expect(() => threeEdits('<div class="mt-4 border-t border-line pt-4"><p>no switch</p></div>')).toThrow('switch block not found');
     expect(() => detailsClosed(review(P0))).toThrow('open price-details toggle');
+    expect(() => cutDetails('<div data-money="card"></div>')).toThrow('price-details region');
 
     expect(problems).toEqual([]);
   });
@@ -255,14 +232,20 @@ describe('MP-30 surfaces with the flag off', () => {
     env(undefined);
     const problems: string[] = [];
     for (const id of DECLINED) problems.push(...statementProblems(`payment ${id}`, payment(fixture(id))));
-    // PaymentCard keeps MP-26's eleven props (tests/fees/fees.surfaces.test.tsx:762-763).
+    // PaymentCard keeps MP-26's eleven props, plus the demo's mock-only paid-stage link (2026-12-02;
+    // tests/fees/fees.surfaces.test.tsx pins that a live booking never gets it).
     const pc = stripComments(read('components/drive-exotiq/PaymentCard.tsx'));
     const params = /export function PaymentCard\(\{([\s\S]*?)\}: \{/.exec(pc)?.[1].split(',').map((x) => x.trim()).filter(Boolean);
-    if (JSON.stringify(params) !== JSON.stringify(['bookingRef', 'accessToken', 'dueAtIso', 'rentalCents', 'platformFeeCents', 'protectionTotalCents', 'stateFeeCents = 0', 'processingFeeCents = 0', 'operatorTaxCents = 0', 'operatorTaxLabel', 'operatorName'])) problems.push(`PaymentCard props ${JSON.stringify(params)}`);
+    if (JSON.stringify(params) !== JSON.stringify(['bookingRef', 'accessToken', 'dueAtIso', 'rentalCents', 'platformFeeCents', 'protectionTotalCents', 'stateFeeCents = 0', 'processingFeeCents = 0', 'operatorTaxCents = 0', 'operatorTaxLabel', 'operatorName', 'demoPaidHref'])) problems.push(`PaymentCard props ${JSON.stringify(params)}`);
+    // The receipt and the demo price details name no Protect for a declined booking.
+    for (const [label, html] of [['paid FX-T1S1P0', await confirmation('paid', P0)], ['mock confirmation', await confirmation('mock')]] as const) {
+      if (byAttr(parseHtml(html), 'data-money-line', 'protect').length) problems.push(`${label}: a Protect line`);
+      if (elements(parseHtml(html)).some((e) => e.tag === 'p' && /and protection/.test(textOf(e)))) problems.push(`${label}: the statement sentence names protection`);
+    }
 
     const requested = await confirmation('requested', P0);
-    if (!elements(parseHtml(requested)).some((e) => e.tag === 'p' && norm(textOf(e)) === 'Trip fees are itemized at payment, once the operator approves.')) problems.push('requested: no "Trip fees are itemized at payment, once the operator approves."');
-    if (requested.includes('Trip fees and protection')) problems.push('requested: still "Trip fees and protection"');
+    if (!elements(parseHtml(requested)).some((e) => e.tag === 'p' && norm(textOf(e)) === 'The service fee is itemized at payment, once the operator approves.')) problems.push('requested: no "The service fee is itemized at payment, once the operator approves."');
+    if (requested.includes('and protection')) problems.push('requested: still "and protection"');
     if (svc.cancelProps.at(-1)?.protectionCharged !== false) problems.push(`requested: CancelBookingCard protectionCharged ${String(svc.cancelProps.at(-1)?.protectionCharged)}`);
     if (byAttr(parseHtml(await confirmation('mock')), 'data-money-line', 'protect').length) problems.push('mock confirmation: a Protect row in Charges');
 
@@ -282,8 +265,8 @@ describe('MP-30 surfaces with the flag off', () => {
       }
     }
 
-    // Planted: a statement that still names protection is reported by the same comparator.
-    expect(statementProblems('planted', golden('payment-FX-T1S1P0.html'))).not.toEqual([]);
+    // Planted: a statement that names protection (a booking that carries a Protect charge) is reported by the same comparator.
+    expect(statementProblems('planted', payment(P1))).not.toEqual([]);
 
     expect(problems).toEqual([]);
   });
@@ -302,45 +285,38 @@ describe('MP-30 surfaces with the flag off', () => {
     const cancelNotice = await notice();
     if (!cancelNotice) problems.push('cancelNotice is not exported');
     else if (cancelNotice({ free: false, paid: true, protection: true }) !== golden('cancel-paid-forfeit.txt')) problems.push('cancelNotice(forfeit, paid, protection): not the base sentence');
-    problems.push(...residualProblems('payment FX-T1S1P1', pay), ...residualProblems('paid FX-T1S1P1', paid));
+    // Reconciled: the Protect line, the Service fee and the rental add up to the charged total, cent for cent.
+    problems.push(...parityProblems('payment FX-T1S1P1', pay, P1, 'payment'), ...parityProblems('paid FX-T1S1P1', paid, P1, 'paid'));
+    for (const [label, html] of [['payment', pay], ['paid', paid]] as const) if (!elements(parseHtml(html)).some((e) => e.tag === 'p' && /EXOTIQ RENT for the service fee and protection\.$/.test(norm(textOf(e))))) problems.push(`${label} FX-T1S1P1: the statement sentence does not name protection`);
 
-    // Planted: cutting the Protect row out of the paid render leaves a residual.
+    // Planted: cutting the Protect row out of the paid render no longer adds up.
     const row = byAttr(parseHtml(paid), 'data-money-line', 'protect')[0];
     expect(row, 'the paid render has a Protect row').toBeDefined();
-    expect(residualProblems('planted', paid.slice(0, row.start) + paid.slice(row.end))).not.toEqual([]);
+    expect(parityProblems('planted', paid.slice(0, row.start) + paid.slice(row.end), P1, 'paid').join()).toContain('lines sum');
 
     expect(problems).toEqual([]);
   });
 
-  it('the storefront drops both Protect lines with the flag off', async () => {
+  it('the storefront names no Protect, with the flag off or on', async () => {
+    // 2026-12-02 (cars first): the storefront shows no About text and no "Why renters book here"
+    // card, the only places it named Protect. Retired with them: the Why-list and About-paragraph
+    // checks. What stays: no Protect word and no fallback About sentence, whatever the flag says, and
+    // the flag changes nothing on the page.
     env(undefined);
     const problems: string[] = [];
-    const about = OPERATOR.about!;
-    const withAbout = await storefront(true);
-    problems.push(...whyProblems(withAbout).map((p) => `about: ${p}`));
-    const aboutPs = elements(parseHtml(withAbout)).filter((e) => e.tag === 'p' && textOf(e) === about).length;
-    if (aboutPs !== 2) problems.push(`about: ${aboutPs} <p> read the team's own about, expected 2`);
-    if (withAbout.includes(OLD_ABOUT) || withAbout.includes(NEW_ABOUT)) problems.push('about: a fallback About sentence renders for a team with its own');
-    if (withAbout !== withoutWhyItem(golden('storefront-about.html'))) problems.push('about: not the base golden minus the two Why items');
-
-    const noAbout = await storefront(false);
-    problems.push(...whyProblems(noAbout).map((p) => `no about: ${p}`));
-    const newPs = elements(parseHtml(noAbout)).filter((e) => e.tag === 'p' && textOf(e) === NEW_ABOUT).length;
-    if (newPs !== 2) problems.push(`no about: ${newPs} <p> read the flag-off About, expected 2`);
-    if (noAbout.includes(OLD_ABOUT)) problems.push('no about: the old About fallback renders');
-    const g = golden('storefront-no-about.html');
-    if (g.split(OLD_ABOUT).length !== 3) problems.push(`the no-about golden holds the old About ${g.split(OLD_ABOUT).length - 1} times, expected 2`);
-    if (noAbout !== withoutWhyItem(g).split(OLD_ABOUT).join(NEW_ABOUT)) problems.push('no about: not the base golden minus the Why items with the one sentence change');
-
+    const off = { about: await storefront(true), noAbout: await storefront(false) };
     env('true');
-    if ((await storefront(true)) !== golden('storefront-about.html')) problems.push('flag true: the about storefront differs from the base');
-    if ((await storefront(false)) !== g) problems.push('flag true: the no-about storefront differs from the base');
+    const on = { about: await storefront(true), noAbout: await storefront(false) };
+    for (const [label, html] of [['off, about', off.about], ['off, no about', off.noAbout], ['on, about', on.about], ['on, no about', on.noAbout]] as const) {
+      for (const h of censusHits(html)) problems.push(`${label}: ${h}`);
+      if (html.includes(OLD_ABOUT) || html.includes(NEW_ABOUT)) problems.push(`${label}: a fallback About sentence renders`);
+    }
+    if (off.about !== on.about || off.noAbout !== on.noAbout) problems.push('the flag changes the storefront');
+    if (on.about !== golden('storefront-about.html')) problems.push('flag true: the about storefront differs from the base');
+    if (on.noAbout !== golden('storefront-no-about.html')) problems.push('flag true: the no-about storefront differs from the base');
 
-    // Planted: a fourth item in both cards, and the Protect item left in only one copy, are reported.
-    const base = golden('storefront-about.html');
-    expect(whyProblems(base)).toHaveLength(2);
-    const item = elements(parseHtml(base)).filter((e) => e.tag === 'div' && norm(textOf(e)) === 'Exotiq Protect is shown separately.' && e.children.every((c) => typeof c === 'string'))[0];
-    expect(whyProblems(base.slice(0, item.start) + base.slice(item.end))).toHaveLength(1);
+    // Planted: a Protect line on the page is seen by the same census.
+    expect(censusHits(`${off.about}<div>Exotiq Protect is shown separately.</div>`)).toHaveLength(1);
 
     expect(problems).toEqual([]);
   });
@@ -372,8 +348,9 @@ describe('MP-30 surfaces with the flag off', () => {
 
     // Planted: an aria-label, a data attribute and a CSS-hidden copy count; script, style and template contents do not.
     expect(censusHits('<div aria-label="Exotiq Protect"></div><span data-x="protect"></span><div class="hidden lg:block">coverage</div><script>self.__next_f.push({"protectionTotalCents":0})</script><style>.protect{}</style><template><p>waiver</p></template>')).toHaveLength(3);
+    // With the flag on, Review names Protect again (the storefront no longer does at all).
     env('true');
-    expect(censusHits(await storefront(true)).length).toBeGreaterThan(0);
+    expect(censusHits(review(P0)).length).toBeGreaterThan(0);
 
     expect(problems).toEqual([]);
   });

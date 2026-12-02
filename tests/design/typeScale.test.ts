@@ -82,8 +82,12 @@ describe('MP-15 type scale', () => {
     const fontSize = (config.theme?.extend?.fontSize ?? {}) as Record<string, unknown>;
     expect(Object.keys(fontSize)).toEqual(STEP_NAMES);
     expect(fontSize).toEqual(Object.fromEntries(STEPS.map(([name, size, lineHeight, fontWeight]) => [name, [size, fontWeight ? { lineHeight, fontWeight } : { lineHeight }]])));
-    expect(sizeClasses(tokens.eyebrowClassName)).toEqual(['text-label']);
-    expect(sizeClasses(tokens.microLabelClassName)).toEqual(['text-micro']);
+    // 2026-12-02 (owner: no tiny capitals): both label recipes are one scale step, 13px body-sm, in
+    // sentence case: no uppercase and no tracking of their own.
+    for (const recipe of [tokens.eyebrowClassName, tokens.microLabelClassName]) {
+      expect(sizeClasses(recipe)).toEqual(['text-body-sm']);
+      expect(recipe.split(/\s+/).filter((c) => c === 'uppercase' || c.startsWith('tracking-'))).toEqual([]);
+    }
   });
 
   it('no off-scale font size remains on a renter surface', () => {
@@ -130,7 +134,9 @@ describe('MP-15 type scale', () => {
         callers.push({ at: `${file}: ${m[0]}`, classes: (m[1] ?? '').split(/\s+/).filter(Boolean) });
       }
     }
-    expect(callers.length).toBeGreaterThanOrEqual(8);
+    // A floor so the matcher cannot go blind. 7 since 2026-12-02: the storefront hero title and the
+    // confirmation title (now an h1 on the display recipe) no longer go through HTitle.
+    expect(callers.length).toBeGreaterThanOrEqual(7);
     const wrong: string[] = [];
     for (const caller of callers) {
       for (const width of [390, 1280]) {
@@ -143,13 +149,17 @@ describe('MP-15 type scale', () => {
   });
 
   it('every iOS-focusable input recipe is 16px and the viewport still allows zoom', () => {
-    const driver = read('components/drive-exotiq/flow/DriverStep.tsx').match(/const fieldClass = '([^']*)'/);
+    // DriverStep's fields wear the gold look's recipe since 2026-12-01 (`const fieldClass = goldFieldClassName;`).
+    const driverSrc = stripComments(read('components/drive-exotiq/flow/DriverStep.tsx'));
+    const driver = /const fieldClass = goldFieldClassName;/.test(driverSrc) ? read('components/drive-exotiq/flow/gold.tsx').match(/export const goldFieldClassName =\s*'([^']*)'/) : driverSrc.match(/const fieldClass = '([^']*)'/);
+    // The Dates step's pickup-time <select> became a row of time chips (buttons, which iOS does not
+    // zoom into); no text field or select is left on that step, so it has no recipe here.
+    expect(stripComments(read('components/drive-exotiq/flow/DatesStep.tsx'))).not.toMatch(/<(select|input|textarea)\b/);
     const recipes: Record<string, string> = {
       fieldClassName: tokens.fieldClassName,
       selectClassName: tokens.selectClassName,
       datePillClassName: tokens.datePillClassName,
       'DriverStep fieldClass': driver ? driver[1] : '(not found)',
-      'DatesStep pickup-time <select>': classNameAfter(read('components/drive-exotiq/flow/DatesStep.tsx'), '<select'),
       'EmailCaptureForm e-mail <input>': classNameAfter(read('components/renters/EmailCaptureForm.tsx'), 'type="email"'),
     };
     const wrong = Object.entries(recipes)

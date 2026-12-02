@@ -27,7 +27,7 @@ export default function VehicleNotFound() {
         <p className="mt-3 text-body leading-6 text-muted">It may be booked out, in for service, or no longer listed. The rest of the fleet is a tap away.</p>
         {/* One way forward, to the fleet the link came from: a second button to the default
             storefront would hand this operator's renter to a different business. */}
-        <Link href={operatorSlug ? `/${operatorSlug}` : home.href} className={`mt-6 rounded-xl px-6 py-3.5 text-body font-semibold ${ctaClassName}`}>{operatorSlug ? 'See the rest of the fleet' : home.label}</Link>
+        <Link href={operatorSlug ? `/${operatorSlug}` : home.href} className={`mt-6 rounded-full px-7 py-3.5 text-body font-semibold ${ctaClassName}`}>{operatorSlug ? 'See the rest of the fleet' : home.label}</Link>
       </section>
     </PageFrame>
   );

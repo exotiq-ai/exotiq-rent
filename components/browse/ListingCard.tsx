@@ -4,8 +4,10 @@ import { BadgeCheck, CarFront, Images } from 'lucide-react';
 import { Money } from '@/components/drive-exotiq/BookingChrome';
 import type { MarketplaceListing } from '@/domain/booking/publicContracts';
 import { storefrontProvenance } from '@/domain/booking/provenance';
+import { displayDailyRateCents, feesIncludedInDailyRate } from '@/domain/booking/displayPrice';
 import { SaveButton } from '@/components/renters/SaveButton';
 import { PhotoShimmer } from './photoPlaceholder';
+import { FadeImage } from './FadeImage';
 import { cardShellClassName, microLabelClassName, photoClassName, photoFrameClassName, priceClassName, priceUnitClassName, serifStyle } from './tokens';
 
 export type ListingCardContext = 'marketplace' | 'storefront';
@@ -33,6 +35,7 @@ export function ListingCard({
   dates,
   context = 'marketplace',
   sizes = '(min-width: 1280px) 400px, (min-width: 640px) 50vw, 100vw',
+  index,
 }: {
   listing: MarketplaceListing;
   priority?: boolean;
@@ -40,29 +43,33 @@ export function ListingCard({
   context?: ListingCardContext;
   /** next/image sizes for the grid this card sits in. */
   sizes?: string;
+  /** Demo 2026-12-02: the card's place in its grid; the first eight rise in one after another. */
+  index?: number;
 }) {
   const { team, vehicle, verified, photoCount } = listing;
   // A renter who filtered by dates carries them to the car and into booking.
   const href = dates ? `/${team.slug}/${vehicle.slug}?start=${dates.start}&end=${dates.end}` : `/${team.slug}/${vehicle.slug}`;
   // Storefront: only what the headline does not already say (see storefrontProvenance).
   const provenance = context === 'storefront' ? storefrontProvenance(vehicle.name, vehicle.year, vehicle.make) : null;
+  // Demo 2026-12-02: wider photos on a storefront from 640px, so two rows of cars fit a laptop screen.
+  const aspect = context === 'storefront' ? ' sm:aspect-[16/10]' : '';
   return (
-    <div className={`group h-full ${cardShellClassName}`}>
+    <div
+      className={`group h-full ${cardShellClassName}${index !== undefined ? ' animate-rise-in' : ''}`}
+      style={index !== undefined ? { animationDelay: `${Math.min(index, 7) * 70}ms` } : undefined}
+    >
       <Link href={href} className="flex h-full flex-col focus-visible:outline-none">
-        <div className={photoFrameClassName}>
+        <div className={`${photoFrameClassName}${aspect}`}>
           {vehicle.heroImage ? (
             <>
               <PhotoShimmer />
-              <Image src={vehicle.heroImage} alt={vehicle.name} fill priority={priority} sizes={sizes} className={photoClassName} />
+              <FadeImage src={vehicle.heroImage} alt={vehicle.name} fill priority={priority} sizes={sizes} className={photoClassName} />
             </>
           ) : (
             <ListingPhotoPlaceholder />
           )}
-          {vehicle.minRentalDays > 1 && (
-            <div className={`absolute left-3 top-3 rounded-full border border-line2 bg-panel/70 px-2.5 py-1 ${microLabelClassName} text-ink backdrop-blur`}>
-              {vehicle.minRentalDays}-day min
-            </div>
-          )}
+          {/* Demo 2026-12-02: no minimum-days tag on the photo (owner: most operators do not set one).
+              A minimum that exists is stated on the car page and enforced at the dates step. */}
           {verified && (
             <div className={`absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-verified/35 bg-panel/70 px-2.5 py-1 ${microLabelClassName} text-verified backdrop-blur`}>
               <BadgeCheck size={11} strokeWidth={2.25} aria-hidden /> Verified
@@ -78,7 +85,7 @@ export function ListingCard({
           <div className="mt-auto flex items-baseline justify-between gap-4 pt-2">
             <div className="flex min-w-0 items-center gap-1.5 truncate text-label text-muted">
               {provenance !== null ? (
-                provenance !== '' && <span className="truncate">{provenance}</span>
+                provenance !== '' ? <span className="truncate">{provenance}</span> : feesIncludedInDailyRate() && <span className="truncate text-faint">Fees included</span>
               ) : (
                 <span className="truncate">{team.name} <span className="text-faint">· {team.city}, {team.state}</span></span>
               )}
@@ -91,8 +98,8 @@ export function ListingCard({
               )}
             </div>
             <div className={priceClassName}>
-              <Money cents={vehicle.dailyRateCents} />
-              <span className={priceUnitClassName}>per day</span>
+              <Money cents={displayDailyRateCents(vehicle.dailyRateCents, team)} />
+              <span className={priceUnitClassName}>/day</span>
             </div>
           </div>
         </div>
@@ -100,7 +107,7 @@ export function ListingCard({
       {/* The heart sits over the photo's corner but outside the link: an
           overlay the exact height of the 4:3 frame, clicks pass through
           everywhere except the button (MP-14). Hidden when capture is off. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/3]">
+      <div className={`pointer-events-none absolute inset-x-0 top-0 aspect-[4/3]${aspect}`}>
         <SaveButton car={{ team_slug: team.slug, vehicle_slug: vehicle.slug, name: vehicle.name, href: `/${team.slug}/${vehicle.slug}`, priceCents: vehicle.dailyRateCents, team_name: team.name }} className="pointer-events-auto absolute bottom-3 right-3" />
       </div>
     </div>

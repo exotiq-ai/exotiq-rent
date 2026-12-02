@@ -5,6 +5,7 @@ import { HTitle } from '@/components/drive-exotiq/BookingChrome';
 import { PageFrame } from '@/components/browse/PageFrame';
 import { ctaClassName } from '@/components/browse/tokens';
 import { SUPPORT_EMAIL } from '@/domain/booking/eligibility';
+import { defaultTeamSlug } from '@/domain/booking/config';
 
 export const metadata: Metadata = {
   title: 'Booking link required | Drive Exotiq',
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
  */
 export default function BookingNotFound() {
   return (
-    <PageFrame homeHref={`/${process.env.NEXT_PUBLIC_DEFAULT_TEAM_SLUG ?? 'exotiq'}`}>
+    <PageFrame homeHref={`/${defaultTeamSlug()}`}>
       <section className="flex flex-1 flex-col items-center justify-center px-6 text-center">
         <div className="grid h-14 w-14 place-items-center rounded-full border border-line bg-surface text-muted">
           <LockKeyhole size={24} />
@@ -39,7 +40,7 @@ export default function BookingNotFound() {
           <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Resend my booking link')}`} className="text-muted underline decoration-faint underline-offset-2">{SUPPORT_EMAIL}</a>{' '}
           with the booking reference and we&apos;ll resend it.
         </p>
-        <Link href={`/${process.env.NEXT_PUBLIC_DEFAULT_TEAM_SLUG ?? 'exotiq'}`} className={`mt-6 rounded-xl px-6 py-3.5 text-body font-semibold ${ctaClassName}`}>
+        <Link href={`/${defaultTeamSlug()}`} className={`mt-6 rounded-full px-7 py-3.5 text-body font-semibold ${ctaClassName}`}>
           Continue browsing
         </Link>
       </section>

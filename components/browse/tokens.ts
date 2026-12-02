@@ -36,7 +36,10 @@ export const tone = {
   inkSoft: '#E1E4EA',
 } as const;
 
-export const serifFamily = 'var(--font-drive-newsreader), Georgia, serif';
+/* Next-generation look (demo, 2026-12-02): one plain typeface for everything people read. The
+   headline recipes below keep their names so every call site follows, but they now set Inter
+   (loaded by fonts.ts) at semibold instead of the Newsreader serif, for scanning on small phones. */
+export const serifFamily = 'var(--font-drive-inter), system-ui, -apple-system, sans-serif';
 
 /**
  * Tracked caps, two recipes (MP-12): thirteen size/tracking pairs had grown
@@ -45,8 +48,10 @@ export const serifFamily = 'var(--font-drive-newsreader), Georgia, serif';
  * legibility pass; both medium weight, 0.08em tracking so capitals stay compact).
  * Colour is applied at the call site.
  */
-export const eyebrowClassName = 'text-label uppercase tracking-[0.08em]';
-export const microLabelClassName = 'text-micro uppercase tracking-[0.08em]';
+/* Demo 2026-12-02 (owner: no tiny capitals): both recipes are now plain 13px text in sentence
+   case, so every eyebrow, label and count site-wide reads at the same size as the notes. */
+export const eyebrowClassName = 'text-body-sm';
+export const microLabelClassName = 'text-body-sm';
 
 /**
  * The display-type recipe every headline on the booking surfaces uses, the
@@ -54,14 +59,14 @@ export const microLabelClassName = 'text-micro uppercase tracking-[0.08em]';
  * Newsreader loads without its optical-size axis today, so 'opsz' 32 is inert
  * until fonts.ts asks for the axis (a separate decision).
  */
-export const serifStyle = { fontFamily: serifFamily, fontWeight: 500, letterSpacing: '-0.014em', fontVariationSettings: "'opsz' 32" } as const;
+export const serifStyle = { fontFamily: serifFamily, fontWeight: 600, letterSpacing: '-0.012em' } as const;
 
 /**
  * The display recipe for page titles at 36–56px: tighter than body headings
  * (MP-12). Its optical size is its own: 'normal' keeps the titles exactly as
  * they render today (auto optical sizing) rather than inheriting 'opsz' 32.
  */
-export const displaySerifStyle = { ...serifStyle, letterSpacing: '-0.02em', fontVariationSettings: 'normal' } as const;
+export const displaySerifStyle = { ...serifStyle, letterSpacing: '-0.022em' } as const;
 
 /**
  * A sticky column under the 64px site bar (MP-12): the bar is sticky on
@@ -176,5 +181,5 @@ export const glassBarClassName =
   '[@media(prefers-reduced-transparency:reduce)]:bg-ground [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none';
 
 /** The daily rate on a card: one figure recipe for browse and storefront, unit beside it at a colour that still reads (5:1). */
-export const priceClassName = 'shrink-0 text-title-sm font-medium leading-none text-gold';
-export const priceUnitClassName = 'ml-1.5 text-micro font-medium uppercase tracking-[0.08em] text-faint';
+export const priceClassName = 'shrink-0 text-title-sm font-semibold leading-none tabular-nums text-gold';
+export const priceUnitClassName = 'ml-0.5 text-body-sm font-normal text-faint';

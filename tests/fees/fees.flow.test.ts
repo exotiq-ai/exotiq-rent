@@ -28,7 +28,7 @@ import { quoteKey } from '@/domain/booking/quote';
 import { stripComments } from '../design/lib/scan.mjs';
 import { openTags } from '../restraint/restraintScan';
 import { NOW_ISO, OPERATOR, VEHICLE, fixture, parseHtml, elements, classes, norm, textOf, quoteOf, reviewCartOf } from './fixtures';
-import { REPO } from './goldens';
+import { REPO, eyebrowEl } from './goldens';
 
 const read = (rel: string) => readFileSync(join(REPO, rel), 'utf8');
 const src = (rel: string) => stripComments(read(rel));
@@ -104,11 +104,10 @@ function stepChrome(html: string): string[] {
   if (/\b0?\d\s*\/\s*0?\d\b/.test(norm(textOf(root)))) found.push('a step counter');
   return found;
 }
-/** The StepHeader eyebrow text of a rendered step. */
+/** A rendered step's eyebrow text: the element right before its h1 (StepHeader, and the gold look's header since 2026-12-01). */
 function eyebrowText(html: string): string | undefined {
-  const header = elements(parseHtml(html)).find((e) => e.tag === 'div' && classes(e).join(' ') === 'mb-4');
-  const first = header?.children.find((c) => typeof c !== 'string');
-  return first && typeof first !== 'string' ? norm(textOf(first)) : undefined;
+  const el = eyebrowEl(parseHtml(html));
+  return el ? norm(textOf(el)) : undefined;
 }
 
 describe('MP-26 flow: three steps (AC7, AC8, AC10, AC12)', () => {
@@ -178,8 +177,11 @@ describe('MP-26 flow: three steps (AC7, AC8, AC10, AC12)', () => {
     ];
     for (const [label, got, want] of rendered) if (got !== want) problems.push(`${label} eyebrow "${got}", expected "${want}"`);
     for (const [rel, n] of [[DATES, 1], [DRIVER, 2]] as const) if (!src(rel).includes(`eyebrow={stepEyebrow(${n})}`)) problems.push(`${rel}: eyebrow not from stepEyebrow(${n})`);
+    // ReviewStep: the blocked branch keeps StepHeader; the request branch writes its own gold header
+    // (2026-12-02), its eyebrow still stepEyebrow(3).
     const headers = openTags(src(REVIEW), 'StepHeader');
-    if (headers.length !== 2 || headers.some((t) => !t.includes('eyebrow={stepEyebrow(3)}'))) problems.push(`ReviewStep StepHeaders: ${headers.join(' | ')}`);
+    if (headers.length !== 1 || headers.some((t) => !t.includes('eyebrow={stepEyebrow(3)}'))) problems.push(`ReviewStep StepHeaders: ${headers.join(' | ')}`);
+    if (src(REVIEW).split('stepEyebrow(3)').length - 1 !== 2) problems.push('ReviewStep: its two headers do not both take stepEyebrow(3)');
     const flowDir = 'components/drive-exotiq/flow';
     for (const f of readdirSync(join(REPO, flowDir)).filter((f) => f.endsWith('.tsx'))) if (/Step 0\d/.test(src(`${flowDir}/${f}`))) problems.push(`${flowDir}/${f}: a literal "Step 0n" eyebrow`);
 

@@ -35,7 +35,10 @@ const noop = () => {};
 // The fieldClass literal (sha256). tests/design/typeScale.test.ts and the focus-gold count read this literal, so a
 // ticket must not change a character of it by accident. Re-pinned by the legibility pass (2026-11), which changed one
 // token in it on purpose: the hint inside an empty field is placeholder:text-faint/[.85] (the faint grey at 85%).
-const FIELD_CLASS_SHA256 = '2d4bc969748fbe523bacd1d8bef4437f41615ec8f60dc8c2e55e444ae93c3ee7';
+// Re-pinned 2026-12-02: DriverStep's fields wear the gold look's recipe (`const fieldClass =
+// goldFieldClassName;`, written in gold.tsx). Was 2d4bc969… for DriverStep's own literal.
+const FIELD_CLASS_SHA256 = '5685fae47fc169294c00a120fda3f9ca4660942c8211bd36e2f1c3aee140cef5';
+const GOLD = 'components/drive-exotiq/flow/gold.tsx';
 const MAX_HINT_CHARS = 12;
 const ELLIPSIS = ['text-ellipsis', 'truncate'];
 
@@ -151,9 +154,12 @@ describe('MP-24 hints (AC1)', () => {
     const raw = readFileSync(join(REPO, DRIVER), 'utf8');
     const src = stripComments(raw);
     const problems: string[] = [];
-    const field = /const fieldClass = '([^']*)'/.exec(src)?.[1];
+    const field = src.includes('const fieldClass = goldFieldClassName;')
+      ? /export const goldFieldClassName =\s*'([^']*)'/.exec(stripComments(readFileSync(join(REPO, GOLD), 'utf8')))?.[1]
+      : /const fieldClass = '([^']*)'/.exec(src)?.[1];
     if (!field) problems.push('fieldClass literal not found');
     else if (createHash('sha256').update(field).digest('hex') !== FIELD_CLASS_SHA256) problems.push('the fieldClass literal changed (typeScale.test.ts and the focus-gold count pin it)');
+    else if (!field.includes('text-body-lg') || !field.includes('aria-[invalid=true]:border-danger/70')) problems.push('the field recipe lost its 16px size or its invalid edge');
     // The DOB blur message repeats the hint text; a search-and-replace of the hint would corrupt it.
     for (const copy of ["setDobError('Finish the date as MM / DD / YYYY.')", 'Type the digits of your date of birth: month, day, year.', 'aria-describedby="dob-hint dob-error"']) {
       if (!src.includes(copy)) problems.push(`DriverStep.tsx no longer contains: ${copy}`);
@@ -161,7 +167,7 @@ describe('MP-24 hints (AC1)', () => {
     expect(problems).toEqual([]);
 
     // Planted: the same three checks see a changed literal and a corrupted blur message.
-    expect(createHash('sha256').update(String(field).replace('py-2.5', 'py-2')).digest('hex')).not.toBe(FIELD_CLASS_SHA256);
+    expect(createHash('sha256').update(String(field).replace('py-3.5', 'py-3')).digest('hex')).not.toBe(FIELD_CLASS_SHA256);
     expect(src.replace('Finish the date as MM / DD / YYYY.', 'Finish the date as MM/DD/YYYY.').includes("setDobError('Finish the date as MM / DD / YYYY.')")).toBe(false);
   });
 });

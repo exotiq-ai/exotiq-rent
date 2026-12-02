@@ -2,18 +2,18 @@
  "recordedOn": "3676b261e6e919db4228a139594773d65d5c2ade",
  "recordedAt": "2026-10-06T21:17:10.913Z",
  "files": {
-  "review-FX-T1S1P1.html": "ef197274bde105d5b0c27f187ab6c042e1ac99558e09d8fe7ff6f3f1bfb094ae",
-  "review-FX-T1S1P0.html": "dde7227d9e067476cf892580e2b5cf2e4f3827a9755a856f375c00594ce83305",
-  "review-FX-T1S1P1-requesting.html": "d892876054dabd946dd25874664b344b76148c428bb59ab1ab8ab0bf924d024f",
-  "review-mock-no-quote.html": "720388fc7a0b90e2d7b087ceb0f418fb0f35d71dc90110573c68c690b341ee33",
-  "payment-FX-T1S1P1.html": "2005fc46594681a1621576267b6767d3b02fb67fad6fb2777fe61041f43514d3",
-  "payment-FX-T1S1P0.html": "e94c242ee4793574654c705458d61a4c5e0eee50ae3436573cd957a1e254a4bc",
-  "paid-FX-T1S1P1.html": "bc4ea351b0ccdaecc0136d8c4ead77e23d02bfb9eee4f30cf8c52a20f6ce8461",
-  "requested-FX-T1S1P1.html": "a1b188775264670c27323bea338418708372d9ef68db599dcaad6f4f0885fd30",
-  "mock-confirmation.html": "6ba9f5f52d139f90dd5026a19b711d13952aad31f38fc9e409d2029fe1a944e2",
-  "storefront-about.html": "f4cf16e7c0d10b05c0077b584e1061028a2afdea86aa240561939de8ed566b4a",
-  "storefront-no-about.html": "13a24ee3a358f0334a19bb7063cb64b92d8315c8aef03f3a99bb564990e54a3e",
-  "bookingflow-first-render.html": "5a6cdb99639c4412c8bceac512094617e4f4a01626859ba64da3f0f96aa33be2",
+  "review-FX-T1S1P1.html": "6bd04dc6d6d862a28dca93474187ed654b6f0ec9190aab2ebd6e9835434a1143",
+  "review-FX-T1S1P0.html": "0e0e2cc11facfed79c71173a2fb662981c802134d8461f94a390f77fb6d6e503",
+  "review-FX-T1S1P1-requesting.html": "cffd6c85cb44346f0a8912f8760f0728f2ba94ddd67ae92c054b7e94f5f8c50b",
+  "review-mock-no-quote.html": "bebff8ec16acea3e8fc769a0c45c5ecfb155316c3e3b859fd1494b31ce16f8e5",
+  "payment-FX-T1S1P1.html": "8ad90dc323b75361f5d5ccca7489027cdca73830fd0c9dc0072f1b85721cecaf",
+  "payment-FX-T1S1P0.html": "82ba128e93bda8837373afcbe737c1fcd658022dcb466828ca87812072eb5fc5",
+  "paid-FX-T1S1P1.html": "526d85f94106540c081789a7b39aad1885b18b61bf8459159636b269132eae9c",
+  "requested-FX-T1S1P1.html": "0bef40aa3eb33403b2605dda3e405d1b0445e39e2931224c479eca1800519ebc",
+  "mock-confirmation.html": "cfe2409003ab61c0cd97328120833339494b0387bf9e4c20a04f46b57f166281",
+  "storefront-about.html": "b425bb0c6cfb3da499788ec1af022801f32380d6988290d24f5d9e77f8ae68f4",
+  "storefront-no-about.html": "b425bb0c6cfb3da499788ec1af022801f32380d6988290d24f5d9e77f8ae68f4",
+  "bookingflow-first-render.html": "3bce1d01c70232ba714388c438ac5d8be1ecac9b63782b94d8d89ef3d3a663d7",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
  },
@@ -32,6 +32,31 @@
     "storefront-about.html",
     "storefront-no-about.html",
     "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "Next-generation look (2026-12-02): Review in the gold checkout look (the car, trip and email as detail rows, price details card, short notes with their full wording one tap away); with Protect off a one-list card (Rental, Service fee with its parts, Total); the pay card, receipt and Request sent page redesigned (Rental, any Exotiq Protect charge on its own line, Service fee, Total; a timeline; a footer); the storefront cars first with no hero, About or Why column; the Dates step in the gold look with one-day demo minimums.",
+   "on": "2026-12-02",
+   "files": [
+    "review-FX-T1S1P1.html",
+    "review-FX-T1S1P0.html",
+    "review-FX-T1S1P1-requesting.html",
+    "review-mock-no-quote.html",
+    "payment-FX-T1S1P1.html",
+    "payment-FX-T1S1P0.html",
+    "paid-FX-T1S1P1.html",
+    "requested-FX-T1S1P1.html",
+    "mock-confirmation.html",
+    "storefront-about.html",
+    "storefront-no-about.html",
+    "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "paid timeline: the first step no longer says nothing has been charged",
+   "on": "2026-12-02",
+   "files": [
+    "paid-FX-T1S1P1.html"
    ]
   }
  ]

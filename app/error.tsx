@@ -36,10 +36,10 @@ export default function ErrorBoundary({ error, reset }: { error: Error & { diges
         <p className="mt-3 text-body leading-6 text-muted">Something went wrong on our side while loading this page. Give it another try. If you were in the middle of a booking, check your email for a confirmation before you retry.</p>
         {error.digest && <p className="mt-3 text-label text-faint">Reference: {error.digest}</p>}
         <div className="mt-6 flex w-full max-w-xs flex-col gap-3">
-          <button type="button" onClick={retry} aria-busy={pending} className={`rounded-xl px-6 py-3.5 text-body font-semibold ${ctaClassName}`}>
+          <button type="button" onClick={retry} aria-busy={pending} className={`rounded-full px-7 py-3.5 text-body font-semibold ${ctaClassName}`}>
             {pending ? 'Trying again…' : 'Try again'}
           </button>
-          <Link href={home.href} className={`rounded-xl px-6 py-3.5 text-center text-body font-semibold ${ctaOutlineClassName}`}>{home.label}</Link>
+          <Link href={home.href} className={`rounded-full px-7 py-3.5 text-center text-body font-semibold ${ctaOutlineClassName}`}>{home.label}</Link>
         </div>
       </section>
     </PageFrame>

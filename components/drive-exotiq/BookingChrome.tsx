@@ -102,7 +102,7 @@ export function PhoneViewport({
   const frameDesktop = page
     ? 'lg:h-auto lg:max-w-[1200px] lg:overflow-visible lg:border-0 lg:bg-transparent'
     : panel
-      ? 'lg:mx-0 lg:h-[min(900px,calc(100dvh-5rem))] lg:rounded-2xl lg:border lg:border-line'
+      ? 'lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'
       : '';
 
   // MP-11: the ground + vignette as two utilities (see groundClassName) — the
@@ -111,6 +111,9 @@ export function PhoneViewport({
   // sat on the body's #000.
   return (
     <main className={`min-h-screen ${groundClassName} text-ink ${className}`}>
+      {/* Demo 2026-12-02: the booking steps get the site bar on a laptop as well, so the brand sits
+          at the top of the page and the panel's own header keeps only Back and Close there. */}
+      {panel && <SiteBar homeHref={closeHref} className="hidden lg:block" />}
       {page && (
         <SiteBar homeHref={closeHref} className="hidden lg:block">
           <div className="flex items-center gap-6">
@@ -119,8 +122,8 @@ export function PhoneViewport({
           </div>
         </SiteBar>
       )}
-      <div className={panel ? 'lg:mx-auto lg:flex lg:w-full lg:max-w-[1200px] lg:items-start lg:justify-center lg:gap-10 lg:px-8 lg:py-10' : ''}>
-        {panel && rail && <aside className="hidden lg:sticky lg:top-10 lg:block lg:w-80 lg:shrink-0">{rail}</aside>}
+      <div className={panel ? 'lg:mx-auto lg:flex lg:w-full lg:max-w-[1040px] lg:items-start lg:justify-center lg:gap-12 lg:px-8 lg:py-8' : ''}>
+        {panel && rail && <aside className="hidden animate-rise-in lg:sticky lg:top-24 lg:block lg:w-[380px] lg:shrink-0 xl:w-[420px]">{rail}</aside>}
         {/* A definite viewport height lets flex-1 children
             scroll internally — with min-h alone the frame grows to content and
             the "sticky" footer lands below the fold. Compact cookie controls
@@ -143,7 +146,7 @@ export function PhoneViewport({
                 <button type="button" onClick={onBack} disabled={!onBack} className="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink disabled:opacity-30" aria-label="Back">
                   <ArrowLeft size={20} />
                 </button>
-                <div className="flex items-center justify-center">
+                <div className={`flex items-center justify-center ${panel ? 'lg:invisible' : ''}`}>
                   {/* The Drive Exotiq lockup at 22px sits at the same optical size the
                       old 26px mark did inside the 40px header row (MP-12). */}
                   {/* No `priority`: a preload for a 17KB logo competes with the

@@ -1,9 +1,15 @@
-// MP-26 AC2-AC6, AC9, AC13, AC14, AC16: the two-party money card on the four money surfaces.
+// MP-26 AC2-AC6, AC9, AC13, AC14, AC16: the money card on the four money surfaces.
 // Surfaces: Review & Request (ReviewStep), the payment link (PaymentCard), the paid receipt
 // (ConfirmationScreen with live.paidAt) and the mock charges block (ConfirmationScreen without
 // live). Each is rendered with react-dom/server from the source shape it really holds (the quote,
 // the PaymentCard props, `live`, the mock cart), and every check is a named function that also
 // runs on planted markup, so a red run names the surface and the fixture.
+//
+// 2026-12-02 (the next-generation look): the two-party card (the operator's group, then Drive
+// Exotiq's) stays on Review while Exotiq Protect is on (this suite's flag). With Protect off, and on
+// the pay card, the receipt and the demo price details, the charges read Rental, any Exotiq Protect
+// charge on its own line, Service fee and Total. tests/fees/moneyCards.ts reads both; the parity
+// proof runs over the same fixtures and grid sample on every surface as before.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Fragment, type ComponentType } from 'react';
@@ -42,7 +48,6 @@ import {
   BOOKING_REF,
   type Case,
   type El,
-  EXOTIQ_HEADER,
   NOW_ISO,
   OLD_STRINGS,
   OPERATOR,
@@ -56,10 +61,10 @@ import {
   confirmationOf,
   contains,
   elements,
-  expected,
   fixture,
   fixtures,
   foldInputOf,
+  grid,
   liveOf,
   makeCase,
   mockCase,
@@ -76,7 +81,10 @@ import {
   textOf,
 } from './fixtures';
 import { REPO, readGolden, switchBlock, switchBlockEl } from './goldens';
+import { type Layout, type Surface, amountOf, amountTextOf, expectedSimple, parityProblems, readCard, rowsOf, totalOf } from './moneyCards';
 import { FIXTURE_STATES } from '../../scripts/fee-matrix.mjs';
+
+export { parityProblems };
 
 const EVIDENCE = process.env.MP26_EVIDENCE_DIR ?? '';
 const CSS = process.env.MP26_CSS ?? '';
@@ -87,6 +95,7 @@ const FEECARD = 'components/drive-exotiq/FeeCard.tsx';
 const FEEGROUPS = 'components/drive-exotiq/feeGroups.ts';
 const REVIEW = 'components/drive-exotiq/flow/ReviewStep.tsx';
 const PAYCARD = 'components/drive-exotiq/PaymentCard.tsx';
+const CHARGELINES = 'components/drive-exotiq/ChargeLines.tsx';
 const CONF = 'components/drive-exotiq/ConfirmationScreen.tsx';
 // ReviewStep's props change in this ticket: a loose type keeps the base and the change compiling.
 const Review = ReviewStep as unknown as ComponentType<Record<string, unknown>>;
@@ -114,7 +123,6 @@ afterAll(() => {
 
 // ---- the four surfaces ----------------------------------------------------------------------------
 
-type Surface = 'review' | 'payment' | 'paid' | 'mock';
 const SURFACES: Surface[] = ['review', 'payment', 'paid', 'mock'];
 const NAME: Record<Surface, string> = { review: 'Review & Request', payment: 'payment link', paid: 'paid receipt', mock: 'mock charges' };
 
@@ -136,103 +144,83 @@ async function render(s: Surface, c: Case, extra: Record<string, unknown> = {}):
   svc.cart = c.id === 'MOCK-P1' ? null : reviewCartOf(c);
   return renderToStaticMarkup(await ConfirmationScreen({ bookingRef: 'BK-01001' }));
 }
-
-// ---- reading the card ---------------------------------------------------------------------------
-
-const inDetail = (el: El) => { for (let n: El | null = el.parent; n; n = n.parent) if (n.attrs['data-money'] === 'trip-fees-detail') return true; return false; };
-/** Row-level lines of a group (the Trip-fees detail rows are not rows of the group). */
-const rowsOf = (group: El): El[] => byAttr(group, 'data-money-line').filter((r) => !inDetail(r));
-/** A row's amount: its first Money figure outside the detail region. */
-function amountOf(row: El): number | undefined {
-  const fig = elements(row).find((e) => e !== row && classes(e).includes('tabular-nums') && !inDetail(e));
-  return fig ? parseMoney(textOf(fig)) : undefined;
-}
-const amountTextOf = (row: El): string | undefined => {
-  const fig = elements(row).find((e) => e !== row && classes(e).includes('tabular-nums') && !inDetail(e));
-  return fig ? textOf(fig) : undefined;
-};
-
-type Read = { root: El; card?: El; op?: El; ex?: El; problems: string[] };
-function readCard(html: string, label: string): Read {
-  const root = parseHtml(html);
-  const cards = byAttr(root, 'data-money', 'card');
-  if (cards.length !== 1) return { root, problems: [`${label}: ${cards.length} money cards`] };
-  const [c] = cards;
-  const op = byAttr(c, 'data-money', 'group-operator')[0];
-  const ex = byAttr(c, 'data-money', 'group-exotiq')[0];
-  return { root, card: c, op, ex, problems: op && ex ? [] : [`${label}: group-operator ${Boolean(op)}, group-exotiq ${Boolean(ex)}`] };
-}
-
-/** The surface's total: the `data-money="total"` row, or the mock page's "Total" tile (P2). */
-function totalOf(root: El, s: Surface): number | undefined {
-  if (s === 'mock') {
-    const label = elements(root).find((e) => e.tag === 'div' && norm(textOf(e)) === 'Total' && classes(e).includes('text-faint'));
-    const value = label?.parent?.children.filter((x): x is El => typeof x !== 'string')[1];
-    return value ? parseMoney(norm(textOf(value))) : undefined;
+/** Review with Exotiq Protect off, as production runs it (the simple card); the suite's flag comes back after. */
+async function renderOff(c: Case, extra: Record<string, unknown> = {}): Promise<string> {
+  vi.stubEnv('NEXT_PUBLIC_PROTECT_ENABLED', undefined);
+  try {
+    return await render('review', c, extra);
+  } finally {
+    vi.stubEnv('NEXT_PUBLIC_PROTECT_ENABLED', 'true');
   }
-  const rows = byAttr(root, 'data-money', 'total');
-  if (rows.length !== 1) return undefined;
-  const fig = elements(rows[0]).find((e) => classes(e).includes('tabular-nums'));
-  return fig ? parseMoney(textOf(fig)) : undefined;
 }
+/**
+ * With Protect off a cart is always declined: these are the cases Review can show then. The grid
+ * sample takes every 34th case from index 0, which lands on Protect-on cases only (Protect is the
+ * grid's innermost choice); its declined twins (every 34th from index 1) stand in for it here.
+ */
+const declinedCases = (): Case[] => [...fixtures().filter((c) => !c.protect), ...grid().filter((_, i) => i % 34 === 1)];
 
-// ---- AC2: parity ---------------------------------------------------------------------------------
+// ---- reading the card: tests/fees/moneyCards.ts (shared with tests/protect) -------------------------
 
-export function parityProblems(label: string, html: string, c: Case, s: Surface): string[] {
-  const r = readCard(html, label);
-  if (!r.op || !r.ex) return r.problems;
-  const p: string[] = [];
-  const e = expected(c);
-  for (const [name, group, want, sub] of [['operator', r.op, e.operator, e.operatorSubtotal], ['Drive Exotiq', r.ex, e.exotiq, e.exotiqSubtotal]] as const) {
-    const rows = rowsOf(group);
-    for (const row of rows) {
-      const t = amountTextOf(row);
-      if (t === undefined) { p.push(`${label}: ${name} ${row.attrs['data-money-line']} has no amount`); continue; }
-      try { if (t !== moneyText(parseMoney(t))) p.push(`${label}: ${name} ${row.attrs['data-money-line']} renders "${t}"`); } catch { p.push(`${label}: ${name} ${row.attrs['data-money-line']} renders "${t}"`); }
-    }
-    const lines = rows.filter((x) => x.attrs['data-money-line'] !== 'subtotal').map((x) => ({ line: x.attrs['data-money-line'], cents: amountOf(x) }));
-    const subtotal = amountOf(rows.find((x) => x.attrs['data-money-line'] === 'subtotal') ?? group);
-    const sum = lines.reduce((a, x) => a + (x.cents ?? 0), 0);
-    if (sum !== subtotal) p.push(`${label}: ${name} lines sum ${sum}, subtotal shows ${subtotal}`);
-    if (subtotal !== sub) p.push(`${label}: ${name} subtotal ${subtotal}, charged ${sub}`);
-    if (JSON.stringify(lines) !== JSON.stringify(want)) p.push(`${label}: ${name} lines ${JSON.stringify(lines)} expected ${JSON.stringify(want)}`);
-  }
-  const total = totalOf(r.root, s);
-  const a = amountOf(rowsOf(r.op).find((x) => x.attrs['data-money-line'] === 'subtotal') ?? r.op);
-  const b = amountOf(rowsOf(r.ex).find((x) => x.attrs['data-money-line'] === 'subtotal') ?? r.ex);
-  if (total !== c.grandTotalCents) p.push(`${label}: total ${total}, charged ${c.grandTotalCents}`);
-  if ((a ?? 0) + (b ?? 0) !== total) p.push(`${label}: A ${a} + B ${b} != total ${total}`);
-  return p;
+// ---- statements ----------------------------------------------------------------------------------
+
+/** The card-statement sentence each surface shows. EXOTIQ RENT is the statement name: leave it as it is. */
+export function statementOf(s: Surface, c: Pick<Case, 'protectionTotalCents'>, protectOn = true): string {
+  const andProtection = c.protectionTotalCents > 0 ? ' and protection' : '';
+  if (s === 'review') return protectOn ? `Two charges: ${OPERATOR_NAME}, and EXOTIQ RENT for Trip fees and protection.` : `Your card shows two charges: ${OPERATOR_NAME} for the rental and EXOTIQ RENT for the service fee.`;
+  if (s === 'payment') return `Your card shows two charges: ${OPERATOR_NAME} for the rental and EXOTIQ RENT for the service fee${andProtection}.`;
+  if (s === 'paid') return `On your statement: ${OPERATOR_NAME} for the rental and EXOTIQ RENT for the service fee${andProtection}.`;
+  return `Your card shows two charges once you pay: ${OPERATOR_NAME} for the rental and EXOTIQ RENT for the service fee${andProtection}.`;
 }
+const paragraphs = (root: El) => elements(root).filter((e) => e.tag === 'p').map((e) => norm(textOf(e)));
 
 // ---- AC3: structure ------------------------------------------------------------------------------
 
-export function structureProblems(label: string, html: string, c: Case, operatorName = OPERATOR_NAME): string[] {
+/** Which card a surface wears (2026-12-02): the two charges side by side only on Review while Protect is on. */
+export const layoutFor = (s: Surface, protectOn = true): Layout => (s === 'review' && protectOn ? 'two-party' : 'simple');
+/** A group's accessible name: its aria-label, or the text of the element its aria-labelledby names. */
+const groupName = (root: El, g: El): string | undefined => g.attrs['aria-label'] ?? (g.attrs['aria-labelledby'] ? norm(textOf(byId(root, g.attrs['aria-labelledby']) ?? g)) : undefined);
+/** Drive Exotiq's visible group header; its statement name (EXOTIQ RENT) is said in the statement sentence under the card. */
+const EXOTIQ_VISIBLE = 'Drive Exotiq · charged separately';
+
+export function structureProblems(label: string, html: string, c: Case, s: Surface, protectOn = true, operatorName = OPERATOR_NAME): string[] {
   const r = readCard(html, label);
-  if (!r.card || !r.op || !r.ex) return r.problems;
-  const p: string[] = [];
-  const groups = elements(r.card).filter((e) => e.attrs.role === 'group');
-  if (groups.length !== 2 || groups[0] !== r.op || groups[1] !== r.ex) p.push(`${label}: groups ${groups.map((g) => g.attrs['data-money'] ?? '?').join(',')}`);
-  for (const [g, want] of [[r.op, OPERATOR_HEADER(operatorName)], [r.ex, EXOTIQ_HEADER]] as const) {
-    const id = g.attrs['aria-labelledby'];
-    const head = id ? byId(r.root, id) : undefined;
-    if (!head) p.push(`${label}: ${g.attrs['data-money']} has no label`);
-    else if (norm(textOf(head)) !== want) p.push(`${label}: ${g.attrs['data-money']} header "${norm(textOf(head))}"`);
+  if (!r.card) return r.problems;
+  const p: string[] = [...r.problems];
+  const want = layoutFor(s, protectOn);
+  if (r.layout !== want) return [...p, `${label}: a ${r.layout} card, expected ${want}`];
+  if (want === 'two-party' && r.op && r.ex) {
+    const groups = elements(r.card).filter((e) => e.attrs.role === 'group');
+    if (groups.length !== 2 || groups[0] !== r.op || groups[1] !== r.ex) p.push(`${label}: groups ${groups.map((g) => g.attrs['data-money'] ?? '?').join(',')}`);
+    for (const [g, visible, accessible] of [[r.op, OPERATOR_HEADER(operatorName), `${operatorName}, charged by the operator`], [r.ex, EXOTIQ_VISIBLE, 'Drive Exotiq, charged separately']] as const) {
+      const name = groupName(r.root, g);
+      if (!name) p.push(`${label}: ${g.attrs['data-money']} has no label`);
+      else if (name !== accessible) p.push(`${label}: ${g.attrs['data-money']} is named "${name}"`);
+      const head = g.children.find((x): x is El => typeof x !== 'string');
+      if (!head || norm(textOf(head)) !== visible) p.push(`${label}: ${g.attrs['data-money']} header "${head ? norm(textOf(head)) : ''}"`);
+    }
+    const opLines = ['rental', ...(c.taxCents > 0 ? ['operator-tax'] : [])];
+    const exLines = [...(c.protectionTotalCents > 0 ? ['protect'] : []), 'trip-fees', ...(c.processingFeeCents > 0 ? ['processing'] : [])];
+    // A subtotal closes a group of more than one line; a group of one line is its own subtotal.
+    const wantOp = [...opLines, ...(opLines.length > 1 ? ['subtotal'] : [])];
+    const wantEx = [...exLines, ...(exLines.length > 1 ? ['subtotal'] : [])];
+    const opKeys = rowsOf(r.op).map((x) => x.attrs['data-money-line']);
+    const exKeys = rowsOf(r.ex).map((x) => x.attrs['data-money-line']);
+    if (JSON.stringify(opKeys) !== JSON.stringify(wantOp)) p.push(`${label}: operator rows ${opKeys.join(',')}`);
+    if (JSON.stringify(exKeys) !== JSON.stringify(wantEx)) p.push(`${label}: Drive Exotiq rows ${exKeys.join(',')}`);
+    const opAmounts = rowsOf(r.op).map(amountOf);
+    for (const v of rowsOf(r.ex).map(amountOf)) if (opAmounts.includes(v)) p.push(`${label}: Drive Exotiq amount ${v} inside the operator group`);
+    if (norm(textOf(r.op)).includes('Exotiq Protect')) p.push(`${label}: Exotiq Protect inside the operator group`);
+  } else if (want === 'simple') {
+    const keys = rowsOf(r.card).map((x) => x.attrs['data-money-line']);
+    const wantKeys = expectedSimple(c, s).map((x) => x.line);
+    if (JSON.stringify(keys) !== JSON.stringify(wantKeys)) p.push(`${label}: rows ${keys.join(',')}, expected ${wantKeys.join(',')}`);
   }
-  const opKeys = rowsOf(r.op).map((x) => x.attrs['data-money-line']);
-  const exKeys = rowsOf(r.ex).map((x) => x.attrs['data-money-line']);
-  const wantOp = ['rental', ...(c.taxCents > 0 ? ['operator-tax'] : []), 'subtotal'];
-  const wantEx = [...(c.protectionTotalCents > 0 ? ['protect'] : []), 'trip-fees', ...(c.processingFeeCents > 0 ? ['processing'] : []), 'subtotal'];
-  if (JSON.stringify(opKeys) !== JSON.stringify(wantOp)) p.push(`${label}: operator rows ${opKeys.join(',')}`);
-  if (JSON.stringify(exKeys) !== JSON.stringify(wantEx)) p.push(`${label}: Drive Exotiq rows ${exKeys.join(',')}`);
-  const opAmounts = rowsOf(r.op).map(amountOf);
-  const exAmounts = rowsOf(r.ex).map(amountOf);
-  for (const v of exAmounts) if (opAmounts.includes(v)) p.push(`${label}: Drive Exotiq amount ${v} inside the operator group`);
-  if (norm(textOf(r.op)).includes('Exotiq Protect')) p.push(`${label}: Exotiq Protect inside the operator group`);
+  // The statement sentence names both charges, Drive Exotiq's by its statement name.
+  const statement = statementOf(s, c, protectOn);
+  if (!paragraphs(r.root).includes(statement)) p.push(`${label}: no statement sentence "${statement}"`);
+  // "Exotiq total" was a row LABEL (PayStep's subtotal row, the mock block's): matched as an element's whole text.
   const text = norm(textOf(r.root));
-  // "Exotiq total" was a row LABEL (PayStep's subtotal row, the mock block's); the amended AC9 deposit
-  // sentence says "your Exotiq total" in prose, so that one is matched as a label: an element whose
-  // whole text it is. Every other old string is matched anywhere.
   for (const old of OLD_STRINGS) {
     if (old === 'Exotiq total') {
       if (elements(r.root).some((e) => norm(textOf(e)) === old)) p.push(`${label}: old label "${old}"`);
@@ -243,7 +231,17 @@ export function structureProblems(label: string, html: string, c: Case, operator
 
 // ---- AC4: the disclosure -------------------------------------------------------------------------
 
-export function disclosureProblems(label: string, html: string, o: { open: boolean; percent: boolean; stateFee: number; stateLabel?: string }): string[] {
+/**
+ * A fee that folds parts shows them behind a real button: Trip fees on the two-party card, the
+ * Service fee on Review's one-list card (2026-12-02). The pay card, the receipt and the demo price
+ * details show the Service fee as one line, the Terms' "separate line item", with no disclosure.
+ */
+type Disclosure = { open: boolean; percent: boolean; stateFee: number; stateLabel?: string; kind?: 'trip-fees' | 'service-fee'; processing?: number };
+/** A display utility on a region would beat `hidden`. */
+const DISPLAY = /^(?:[a-z0-9[\]-]+:)*(?:block|flex|grid|inline|inline-block|inline-flex|inline-grid|table|contents|flow-root|list-item)$/;
+export function disclosureProblems(label: string, html: string, o: Disclosure): string[] {
+  const kind = o.kind ?? 'trip-fees';
+  const [toggleKey, regionKey, lineKey, name] = kind === 'trip-fees' ? ['trip-fees-toggle', 'trip-fees-detail', 'trip-fees', 'Trip fees'] : ['service-fee-toggle', 'service-fee-parts', 'service-fee', 'Service fee'];
   const root = parseHtml(html);
   const p: string[] = [];
   const ids = elements(root).map((e) => e.attrs.id).filter(Boolean);
@@ -253,11 +251,11 @@ export function disclosureProblems(label: string, html: string, o: { open: boole
   if (!cards.length) p.push(`${label}: no money card`);
   for (const cardEl of cards) {
     if (elements(cardEl).some((e) => 'title' in e.attrs)) p.push(`${label}: a title attribute in the card`);
-    const toggles = byAttr(cardEl, 'data-money', 'trip-fees-toggle');
-    if (toggles.length !== 1) { p.push(`${label}: ${toggles.length} trip-fees toggles`); continue; }
+    const toggles = byAttr(cardEl, 'data-money', toggleKey);
+    if (toggles.length !== 1) { p.push(`${label}: ${toggles.length} ${lineKey} toggles`); continue; }
     const [t] = toggles;
     if (t.tag !== 'button' || t.attrs.type !== 'button') p.push(`${label}: the toggle is <${t.tag} type=${t.attrs.type}>`);
-    if (norm(textOf(t)) !== 'Trip fees') p.push(`${label}: toggle text "${norm(textOf(t))}"`);
+    if (norm(textOf(t)) !== name) p.push(`${label}: toggle text "${norm(textOf(t))}"`);
     const icon = elements(t).find((e) => e.tag === 'svg');
     if (!icon || icon.attrs['aria-hidden'] !== 'true') p.push(`${label}: the toggle has no aria-hidden icon`);
     if (t.attrs['aria-expanded'] !== String(o.open)) p.push(`${label}: aria-expanded ${t.attrs['aria-expanded']}, expected ${o.open}`);
@@ -265,12 +263,14 @@ export function disclosureProblems(label: string, html: string, o: { open: boole
     const region = target ? byId(root, target) : undefined;
     if (!target) { p.push(`${label}: the toggle has no aria-controls`); continue; }
     if (!region) { p.push(`${label}: aria-controls "${target}" points at no element`); continue; }
-    if (region.attrs['data-money'] !== 'trip-fees-detail' || !contains(cardEl, region)) p.push(`${label}: aria-controls points outside this card's detail`);
+    if (region.attrs['data-money'] !== regionKey || !contains(cardEl, region)) p.push(`${label}: aria-controls points outside this card's detail`);
     if (('hidden' in region.attrs) === o.open) p.push(`${label}: region ${o.open ? 'hidden while open' : 'visible while collapsed'}`);
-    if (region.attrs.class) p.push(`${label}: the region carries classes "${region.attrs.class}" (a display utility beats hidden)`);
+    // Trip fees' region carries no class at all (MP-26); the parts region's own classes hold no display utility.
+    if (kind === 'trip-fees' && region.attrs.class) p.push(`${label}: the region carries classes "${region.attrs.class}" (a display utility beats hidden)`);
+    if (kind === 'service-fee') for (const k of classes(region)) if (DISPLAY.test(k)) p.push(`${label}: the region carries the display utility "${k}" (it beats hidden)`);
     const rows = byAttr(region, 'data-money-line');
     const keys = rows.map((x) => x.attrs['data-money-line']);
-    const want = ['platform-fee', ...(o.stateFee > 0 ? ['state-fee'] : [])];
+    const want = ['platform-fee', ...(o.stateFee > 0 ? ['state-fee'] : []), ...(kind === 'service-fee' && (o.processing ?? 0) > 0 ? ['processing'] : [])];
     if (JSON.stringify(keys) !== JSON.stringify(want)) p.push(`${label}: detail rows ${keys.join(',')}`);
     const platform = rows.find((x) => x.attrs['data-money-line'] === 'platform-fee');
     if (platform && !norm(textOf(platform)).startsWith('Platform fee')) p.push(`${label}: platform row "${norm(textOf(platform))}"`);
@@ -279,11 +279,19 @@ export function disclosureProblems(label: string, html: string, o: { open: boole
     const state = rows.find((x) => x.attrs['data-money-line'] === 'state-fee');
     if (state && !norm(textOf(state)).startsWith(o.stateLabel ?? 'State rental fee')) p.push(`${label}: state row "${norm(textOf(state))}"`);
     const detailSum = rows.reduce((a, x) => a + (parseMoney(textOf(elements(x).find((e) => classes(e).includes('tabular-nums')) ?? x)) || 0), 0);
-    const tripRow = byAttr(cardEl, 'data-money-line', 'trip-fees')[0];
-    if (!tripRow || amountOf(tripRow) !== detailSum) p.push(`${label}: detail sums ${detailSum}, Trip fees ${tripRow ? amountOf(tripRow) : '?'}`);
+    const lineRow = byAttr(cardEl, 'data-money-line', lineKey)[0];
+    if (!lineRow || amountOf(lineRow) !== detailSum) p.push(`${label}: detail sums ${detailSum}, ${name} ${lineRow ? amountOf(lineRow) : '?'}`);
   }
   return p;
 }
+/** A card that shows its fee as one line has no disclosure at all (nothing half-hidden on a receipt). */
+const noDisclosureProblems = (label: string, html: string): string[] => {
+  const root = parseHtml(html);
+  const p: string[] = [];
+  for (const key of ['trip-fees-toggle', 'trip-fees-detail', 'service-fee-toggle', 'service-fee-parts']) if (byAttr(root, 'data-money', key).length) p.push(`${label}: a ${key}`);
+  for (const cardEl of byAttr(root, 'data-money', 'card')) if (elements(cardEl).some((e) => 'title' in e.attrs)) p.push(`${label}: a title attribute in the card`);
+  return p;
+};
 /** Hover-only reveals in a source file (AC4: nothing reveals on hover). */
 export const hoverReveals = (text: string) => text.split(/[\s'"`{}]+/).filter((t) => /(^|:)(group-|peer-)?hover:(block|flex|grid|inline|visible|opacity-100|h-auto|max-h-|not-sr-only)/.test(t));
 
@@ -291,46 +299,78 @@ export const hoverReveals = (text: string) => text.split(/[\s'"`{}]+/).filter((t
 
 export function protectProblems(label: string, html: string, c: Case, golden?: string): string[] {
   const r = readCard(html, label);
-  if (!r.card || !r.op || !r.ex) return r.problems;
+  if (!r.card || r.problems.length) return r.problems;
   const p: string[] = [];
-  const protect = rowsOf(r.ex).filter((x) => x.attrs['data-money-line'] === 'protect');
-  const trip = rowsOf(r.ex).find((x) => x.attrs['data-money-line'] === 'trip-fees');
-  if (trip && amountOf(trip) !== c.platformFeeCents + c.stateFeeCents) p.push(`${label}: Trip fees ${amountOf(trip)} != platform + state ${c.platformFeeCents + c.stateFeeCents}`);
-  if (c.protect) {
-    if (protect.length !== 1 || amountOf(protect[0]) !== c.protectionTotalCents) p.push(`${label}: Protect row ${protect.length ? amountOf(protect[0]) : 'missing'}`);
-  } else {
-    if (protect.length) p.push(`${label}: a Protect row under a declined cart`);
-    if (norm(textOf(r.ex)).includes('Exotiq Protect')) p.push(`${label}: "Exotiq Protect" inside the Drive Exotiq group`);
-    if (/\$0(?:\.00)?(?![\d.,])/.test(norm(textOf(r.ex)))) p.push(`${label}: a $0 figure in the Drive Exotiq group`);
-  }
-  if (golden !== undefined) {
-    const sw = switchBlockEl(r.root);
-    if (!sw) p.push(`${label}: no Protect switch`);
-    else {
-      if (outer(html, sw) !== golden) p.push(`${label}: the switch differs from the base golden`);
-      if (!(orderOf(r.root, r.op) < orderOf(r.root, sw) && orderOf(r.root, sw) < orderOf(r.root, r.ex)) || contains(r.op, sw) || contains(r.ex, sw)) p.push(`${label}: the switch is not between the two groups`);
-      if (!contains(r.card, sw)) p.push(`${label}: the switch is outside the card`);
+  if (r.layout === 'two-party' && r.op && r.ex) {
+    const protect = rowsOf(r.ex).filter((x) => x.attrs['data-money-line'] === 'protect');
+    const trip = rowsOf(r.ex).find((x) => x.attrs['data-money-line'] === 'trip-fees');
+    if (trip && amountOf(trip) !== c.platformFeeCents + c.stateFeeCents) p.push(`${label}: Trip fees ${amountOf(trip)} != platform + state ${c.platformFeeCents + c.stateFeeCents}`);
+    if (c.protect) {
+      if (protect.length !== 1 || amountOf(protect[0]) !== c.protectionTotalCents) p.push(`${label}: Protect row ${protect.length ? amountOf(protect[0]) : 'missing'}`);
+    } else {
+      if (protect.length) p.push(`${label}: a Protect row under a declined cart`);
+      if (norm(textOf(r.ex)).includes('Exotiq Protect')) p.push(`${label}: "Exotiq Protect" inside the Drive Exotiq group`);
+      if (/\$0(?:\.00)?(?![\d.,])/.test(norm(textOf(r.ex)))) p.push(`${label}: a $0 figure in the Drive Exotiq group`);
     }
+    if (golden !== undefined) {
+      const sw = switchBlockEl(r.root);
+      if (!sw) p.push(`${label}: no Protect switch`);
+      else {
+        if (outer(html, sw) !== golden) p.push(`${label}: the switch differs from the base golden`);
+        if (!(orderOf(r.root, r.op) < orderOf(r.root, sw) && orderOf(r.root, sw) < orderOf(r.root, r.ex)) || contains(r.op, sw) || contains(r.ex, sw)) p.push(`${label}: the switch is not between the two groups`);
+        if (!contains(r.card, sw)) p.push(`${label}: the switch is outside the card`);
+      }
+    }
+    return p;
   }
+  // One list: Exotiq Protect is an optional product, never inside the Service fee (Terms 8.1). A
+  // booking that carries a Protect charge shows it on its own line; a declined one shows no trace.
+  const rows = rowsOf(r.card);
+  const protect = rows.filter((x) => x.attrs['data-money-line'] === 'protect');
+  const fee = rows.find((x) => x.attrs['data-money-line'] === 'service-fee');
+  const serviceFee = c.platformFeeCents + c.stateFeeCents + c.processingFeeCents;
+  if (!fee || amountOf(fee) !== serviceFee) p.push(`${label}: Service fee ${fee ? amountOf(fee) : 'missing'} != platform + state + processing ${serviceFee}`);
+  if (c.protectionTotalCents > 0) {
+    const name = protect[0]?.children.find((x): x is El => typeof x !== 'string');
+    if (protect.length !== 1 || amountOf(protect[0]) !== c.protectionTotalCents) p.push(`${label}: Protect row ${protect.length ? amountOf(protect[0]) : 'missing'}`);
+    else if (!name || norm(textOf(name)) !== 'Exotiq Protect') p.push(`${label}: the Protect row reads "${name ? norm(textOf(name)) : ''}"`);
+  } else {
+    if (protect.length) p.push(`${label}: a Protect row under a declined booking`);
+    if (norm(textOf(r.card)).includes('Exotiq Protect')) p.push(`${label}: "Exotiq Protect" on a declined card`);
+    if (/\$0(?:\.00)?(?![\d.,])/.test(norm(textOf(r.card)))) p.push(`${label}: a $0 figure on the card`);
+  }
+  if (switchBlockEl(r.root)) p.push(`${label}: a Protect switch on a one-list card`);
   return p;
 }
 
 // ---- AC6: hierarchy and restraint ---------------------------------------------------------------
 
+/**
+ * Two-party card: each group opens on its header, the headers carry no gold, the groups are set
+ * apart by spacing and neither is a box. Retired 2026-12-02: "the name is font-semibold text-ink, the
+ * descriptor muted, the Drive Exotiq group set off by a hairline", the TwoPartyBreakdown header; the
+ * gold look's GoldBreakdown heads each group with one muted label line. One-list card: the lines
+ * carry no gold and no box (the total is the card's one gold figure, MP-16).
+ */
 export function hierarchyProblems(label: string, html: string): string[] {
   const r = readCard(html, label);
-  if (!r.op || !r.ex) return r.problems;
+  if (!r.card || r.problems.length) return r.problems;
   const p: string[] = [];
-  for (const g of [r.op, r.ex]) {
-    const head = byId(r.root, g.attrs['aria-labelledby'] ?? '');
-    const parts = head ? head.children.filter((x): x is El => typeof x !== 'string') : [];
-    const [name, desc] = parts;
-    if (!name || !classes(name).includes('font-semibold') || !classes(name).includes('text-ink')) p.push(`${label}: ${g.attrs['data-money']} name lacks font-semibold text-ink`);
-    if (!desc || !(classes(desc).includes('text-muted') || classes(desc).includes('text-faint')) || classes(desc).includes('font-semibold')) p.push(`${label}: ${g.attrs['data-money']} descriptor "${desc?.attrs.class}"`);
-    if (head && goldCount(outer(html, head))) p.push(`${label}: gold in a header`);
+  if (r.layout === 'two-party' && r.op && r.ex) {
+    for (const g of [r.op, r.ex]) {
+      const head = g.children.find((x): x is El => typeof x !== 'string');
+      if (!head || 'data-money-line' in head.attrs) p.push(`${label}: ${g.attrs['data-money']} does not open on a header`);
+      else if (goldCount(outer(html, head))) p.push(`${label}: gold in a header`);
+      if (isBox(g.attrs.class ?? '')) p.push(`${label}: ${g.attrs['data-money']} is a box`);
+    }
+    const parent = r.op.parent;
+    if (!parent || parent !== r.ex.parent || !classes(parent).some((k) => /^space-y-(?:[4-9]|1\d)$/.test(k))) p.push(`${label}: the two groups are not set apart by spacing ("${parent?.attrs.class}")`);
+    return p;
   }
-  const ex = classes(r.ex);
-  if (!ex.includes('border-t') || !ex.includes('border-line') || !(ex.includes('mt-4') || ex.includes('pt-4'))) p.push(`${label}: the Drive Exotiq group is not set off by a hairline and spacing ("${r.ex.attrs.class}")`);
+  for (const row of rowsOf(r.card)) {
+    if (goldCount(outer(html, row))) p.push(`${label}: gold on the ${row.attrs['data-money-line']} line`);
+    if (isBox(row.attrs.class ?? '')) p.push(`${label}: the ${row.attrs['data-money-line']} line is a box`);
+  }
   return p;
 }
 const NAMED_STEPS = new Set(['micro', 'label', 'body-sm', 'body', 'body-lg', 'title-sm', 'title', 'heading', 'display', 'display-lg', 'display-xl']);
@@ -359,36 +399,52 @@ export function sourceRestraintProblems(rel: string, text: string): string[] {
 const REMOVED = ['Proceed to payment', 'Total due today', 'Reserve your dates.', 'Review your details before payment.', 'Free cancellation up to 72 hours before pickup.', 'Separate from the total you pay Exotiq today.', 'EXOTIQ.RENT'];
 const stickyOf = (root: El) => byAttr(root, 'data-chrome', 'pinned-bar')[0];
 const findText = (root: El, tag: string, text: string) => elements(root).find((e) => e.tag === tag && norm(textOf(e)) === text);
-const PAYLINK = `${OPERATOR_NAME} reviews your request, then we email you a secure payment link. Your card is only charged when you pay from that link.`;
 const STATEMENT = `Two charges: ${OPERATOR_NAME}, and EXOTIQ RENT for Trip fees and protection.`;
-const DEPOSIT = `${OPERATOR_NAME} collects a refundable deposit at pickup. Amount and accepted methods vary by operator. Separate from your Exotiq total — collected by the operator at pickup.`;
+/**
+ * The notes under the card (2026-12-02, owner: "too many words"): a heading and one line each, the
+ * full wording one tap away. Nothing is removed: nothing is charged before the emailed link, the
+ * deposit is not part of the total, and the cancellation schedule the Terms promise is shown.
+ */
+const NOTES: [string, string][] = [
+  ['Nothing is charged yet', 'You pay from a secure link once your request is approved.'],
+  ['Deposit at pickup', 'Not part of this total. The rental company sets the amount.'],
+  ['Cancellation & coverage', 'Free until 72 hours before pickup.'],
+];
+const DEPOSIT_DETAIL = `${OPERATOR_NAME} collects a refundable damage deposit at pickup. The amount and accepted payment methods vary by rental company.`;
+const CANCEL_DETAIL = 'Free cancellation until 72 hours before your scheduled pickup, with everything refunded in full. Within 72 hours of pickup, the booking total is non-refundable.';
+/** A step's eyebrow: the element right before its h1 (StepHeader and the gold header alike). */
+const eyebrowOf = (root: El): El | undefined => {
+  const h1 = elements(root).find((e) => e.tag === 'h1');
+  const sibs = h1?.parent?.children.filter((x): x is El => typeof x !== 'string') ?? [];
+  const at = h1 ? sibs.indexOf(h1) : -1;
+  return at > 0 ? sibs[at - 1] : undefined;
+};
 
 export function mergedOrderProblems(html: string): string[] {
   // One tree for every anchor: element positions are only comparable within one parse.
   const r = readCard(html, 'merged');
   const root = r.root;
   const p: string[] = [];
-  const header = elements(root).find((e) => e.tag === 'div' && classes(e).join(' ') === 'mb-4');
-  const hEls = header ? header.children.filter((x): x is El => typeof x !== 'string') : [];
   const sticky = stickyOf(root);
   const buttons = sticky ? elements(sticky).filter((e) => e.tag === 'button') : [];
+  const eyebrow = eyebrowOf(root);
+  const h1 = elements(root).find((e) => e.tag === 'h1');
+  const note = (title: string) => elements(root).find((e) => e.tag === 'div' && norm(textOf(e)) === title && e.children.every((c) => typeof c === 'string'));
   const anchors: [string, El | undefined][] = [
-    ['eyebrow "Step 3 of 3"', hEls[0] && norm(textOf(hEls[0])) === 'Step 3 of 3' ? hEls[0] : undefined],
-    // 2026-12-01 (owner decision): one total up front, the two-party breakdown and the statement
-    // note behind "View price details" under it; the step is titled for what it is now.
-    ['h1 "Review your request"', hEls[1] && hEls[1].tag === 'h1' && norm(textOf(hEls[1])) === 'Review your request' ? hEls[1] : undefined],
-    ['sub "Nothing is charged yet."', hEls[2] && norm(textOf(hEls[2])) === 'Nothing is charged yet.' ? hEls[2] : undefined],
-    ['summary grid', elements(root).find((e) => classes(e).includes('grid') && classes(e).includes('grid-cols-3'))],
-    ['total "Total once approved"', byAttr(root, 'data-money', 'total').find((e) => norm(textOf(e)).startsWith('Total once approved'))],
+    ['eyebrow "Step 3 of 3"', eyebrow && norm(textOf(eyebrow)) === 'Step 3 of 3' ? eyebrow : undefined],
+    ['h1 "Review your request"', h1 && norm(textOf(h1)) === 'Review your request' ? h1 : undefined],
+    // What is being requested (2026-12-01): the car, the trip and where the confirmation goes.
+    ['the car', elements(root).find((e) => e.tag === 'div' && norm(textOf(e)) === VEHICLE.name && e.children.every((c) => typeof c === 'string'))],
+    ['trip dates', elements(root).find((e) => e.tag === 'div' && norm(textOf(e)) === 'Trip dates')],
+    ['confirmation email', byAttr(root, 'data-review', 'email')[0]],
+    ['money card', r.card],
+    ['price details toggle', byAttr(root, 'data-money', 'details-toggle')[0]],
     ['group-operator', r.op],
     ['Protect switch', switchBlockEl(root)],
     ['group-exotiq', r.ex],
-    ['statement heading', elements(root).find((e) => e.tag === 'div' && norm(textOf(e)) === "What you'll see on your statement")],
     ['statement line', findText(root, 'p', STATEMENT)],
-    ['payment-link sentence', findText(root, 'p', PAYLINK)],
-    ['deposit disclosure', elements(root).find((e) => e.tag === 'div' && norm(textOf(e)) === 'Damage deposit at pickup')],
-    ['deposit sentence', findText(root, 'p', DEPOSIT)],
-    ['Cancellation & coverage', findText(root, 'summary', 'Cancellation & coverage')],
+    ['total "Total"', byAttr(root, 'data-money', 'total').find((e) => norm(textOf(e)).startsWith('Total'))],
+    ...NOTES.flatMap(([title, line]): [string, El | undefined][] => [[`note "${title}"`, note(title)], [`note line "${line}"`, findText(root, 'p', line)]]),
     ['terms checkbox', elements(root).find((e) => e.tag === 'label' && norm(textOf(e)) === 'I agree to the Rental Terms & Conditions.')],
     ['MP-14 opt-in', elements(root).find((e) => e.tag === 'label' && norm(textOf(e)) === CONSENT_TEXT.booking.text)],
     ['request error banner', sticky ? elements(sticky).find((e) => classes(e).includes('border-danger/45') && classes(e).includes('bg-danger/10')) : undefined],
@@ -401,10 +457,11 @@ export function mergedOrderProblems(html: string): string[] {
     if (at <= last) p.push(`out of order: ${name}`);
     last = Math.max(last, at);
   }
-  const golds = elements(root).filter((e) => classes(e).includes('text-gold') && elements(e).some((x) => classes(x).includes('tabular-nums')));
-  const totalRow = byAttr(root, 'data-money', 'total')[0];
-  if (golds.length !== 1) p.push(`${golds.length} text-gold figures on the step`);
-  else if (!totalRow || !contains(totalRow, golds[0])) p.push('the gold figure is not the total');
+  // The full wording stays one tap away.
+  if (!findText(root, 'p', DEPOSIT_DETAIL)) p.push('missing: the deposit details');
+  if (!elements(root).some((e) => e.tag === 'p' && norm(textOf(e)).startsWith(CANCEL_DETAIL))) p.push('missing: the cancellation schedule');
+  // Retired 2026-12-02: "the step's one gold figure is the total". In the gold look the price card's
+  // line amounts are gold and the total is ink (with Protect off nothing on the card is gold).
   for (const s of REMOVED) if (norm(textOf(root)).includes(s)) p.push(`removed string on the step: ${s}`);
   return p;
 }
@@ -505,7 +562,7 @@ export function handlerGuardProblems(reviewSrc: string, flowSrc: string): string
 
 // ---- the tests -----------------------------------------------------------------------------------
 
-describe('MP-26 two-party money card on every surface', () => {
+describe('MP-26 money card on every surface', () => {
   it('rendered amounts equal the charged cents on every surface', async () => {
     const problems: string[] = [];
     const evidence: { surface: string; case: string; rendered: Record<string, string>; source: Record<string, number> }[] = [];
@@ -528,15 +585,39 @@ describe('MP-26 two-party money card on every surface', () => {
         }
       }
     }
+    // Review as production runs it (Protect off, 2026-12-02 one-list card): every declined fixture
+    // and every declined case of the grid sample, the only carts Review can hold with Protect off.
+    for (const c of declinedCases()) {
+      problems.push(...parityProblems(`${NAME.review} (Protect off) ${c.id}`, await renderOff(c), c, 'review'));
+      count++;
+    }
 
-    // Planted: each unhappy shape is caught and named.
+    // Planted: each unhappy shape is caught and named, on both cards.
     const fx = fixture('FX-T1S1P1');
+    const review = await render('review', fx);
+    if (!problems.some((x) => x.startsWith(NAME.review))) {
+      expect(parityProblems('review FX-T1S1P1', review, fx, 'review')).toEqual([]);
+      expect(parityProblems('review FX-T1S1P1', review.replace('$1,223.37', '$1,223.38'), fx, 'review').join()).toContain('review FX-T1S1P1: Drive Exotiq');
+      expect(parityProblems('review FX-T1S1P1', review.replace('$1,223.37', '$1,182'), fx, 'review').join()).toContain('subtotal');
+      expect(parityProblems('review FX-T1S1P1', review.replace('$4,448.37', '$4,448'), fx, 'review').join()).toContain('total 444800');
+    }
     const good = await render('payment', fx);
     if (!problems.some((x) => x.startsWith('payment link'))) {
       expect(parityProblems('payment link FX-T1S1P1', good, fx, 'payment')).toEqual([]);
-      expect(parityProblems('payment link FX-T1S1P1', good.replace('$1,223.37', '$1,223.38'), fx, 'payment').join()).toContain('payment link FX-T1S1P1: Drive Exotiq');
-      expect(parityProblems('payment link FX-T1S1P1', good.replace('$1,223.37', '$1,182'), fx, 'payment').join()).toContain('subtotal');
+      // The service fee a cent off; the Protect line folded into the service fee; the total short.
+      expect(parityProblems('payment link FX-T1S1P1', good.replace('$356.37', '$356.38'), fx, 'payment').join()).toContain('payment link FX-T1S1P1: lines');
+      const row = byAttr(parseHtml(good), 'data-money-line', 'protect')[0];
+      expect(parityProblems('payment link FX-T1S1P1', good.slice(0, row.start) + good.slice(row.end).replace('$356.37', '$1,223.37'), fx, 'payment').join()).toContain('lines');
       expect(parityProblems('payment link FX-T1S1P1', good.replace('$4,448.37', '$4,448'), fx, 'payment').join()).toContain('total 444800');
+      // A figure on the card that is neither a line nor the total (the pay button's amount).
+      expect(parityProblems('payment link FX-T1S1P1', good.replace('Pay <span class="tabular-nums">$4,448.37</span> securely', 'Pay <span class="tabular-nums">$4,449</span> securely'), fx, 'payment').join()).toContain('neither a line nor the total');
+    }
+    const off = fixture('FX-T1S1P0');
+    const offHtml = await renderOff(off);
+    if (!problems.some((x) => x.includes('(Protect off)'))) {
+      expect(parityProblems('off', offHtml, off, 'review')).toEqual([]);
+      // A service-fee part a cent off is named.
+      expect(parityProblems('off', offHtml.replace('<span class="tabular-nums">$300</span>', '<span class="tabular-nums">$300.01</span>'), off, 'review').join()).toContain('service-fee parts');
     }
     expect(() => assertCanary({ ...fx, exotiqTotalCents: fx.exotiqTotalCents - fx.processingFeeCents })).toThrow(/canary exotiq/);
     expect(() => assertCanary({ ...fx, grandTotalCents: fx.grandTotalCents + 1 })).toThrow(/canary grand/);
@@ -545,14 +626,15 @@ describe('MP-26 two-party money card on every surface', () => {
 
     if (EVIDENCE) {
       mkdirSync(EVIDENCE, { recursive: true });
-      writeFileSync(join(EVIDENCE, 'AC2-parity-grid.json'), JSON.stringify({ test: 'tests/fees/fees.surfaces.test.tsx "rendered amounts equal the charged cents on every surface"', count, surfaces: SURFACES.map((s) => NAME[s]), fixtures: SURFACES.map((s) => ({ surface: NAME[s], cases: casesFor(s).map((c) => c.id) })), gridSample: { size: sample64().length, rule: 'every 34th case of the 2,160-case grid from index 0', perSurface: true, mockNote: 'the mock block shows its own cart (tax 0, no state fee, no processing): the sample keeps each case\'s days, rate and Protect' }, mismatches: problems.length, firstCases: evidence }, null, 1));
+      writeFileSync(join(EVIDENCE, 'AC2-parity-grid.json'), JSON.stringify({ test: 'tests/fees/fees.surfaces.test.tsx "rendered amounts equal the charged cents on every surface"', count, surfaces: SURFACES.map((s) => NAME[s]), fixtures: SURFACES.map((s) => ({ surface: NAME[s], cases: casesFor(s).map((c) => c.id) })), gridSample: { size: sample64().length, rule: 'every 34th case of the 2,160-case grid from index 0', perSurface: true, mockNote: 'the mock block shows its own cart (tax 0, no state fee, no processing): the sample keeps each case\'s days, rate and Protect' }, reviewProtectOff: declinedCases().map((c) => c.id), mismatches: problems.length, firstCases: evidence }, null, 1));
     }
     expect(problems).toEqual([]);
   });
 
-  it('every surface renders the operator group then the Drive Exotiq group', async () => {
+  it('every surface renders its money card: two charges on Review with Protect on, one list elsewhere', async () => {
     const problems: string[] = [];
-    for (const s of SURFACES) for (const c of casesFor(s)) problems.push(...structureProblems(`${NAME[s]} ${c.id}`, await render(s, c), c));
+    for (const s of SURFACES) for (const c of casesFor(s)) problems.push(...structureProblems(`${NAME[s]} ${c.id}`, await render(s, c), c, s));
+    for (const id of ['FX-T0S0P0', 'FX-T1S1P0'] as const) problems.push(...structureProblems(`${NAME.review} (Protect off) ${id}`, await renderOff(fixture(id)), fixture(id), 'review', false));
 
     // The pre-approval "Operator rental total" block shows one leg and no card (O1 not taken).
     svc.confirmation = { ...confirmationOf(fixture('FX-T1S1P1'), 'paid'), live: { ...liveOf(fixture('FX-T1S1P1'), 'paid'), status: 'requested', paidAt: undefined } };
@@ -560,30 +642,44 @@ describe('MP-26 two-party money card on every surface', () => {
     if (!pre.includes('Operator rental total')) problems.push('pre-approval: the Operator rental total block is gone');
     if (pre.includes('data-money="card"')) problems.push('pre-approval: renders a money card');
 
-    // Planted: swapped groups, a third group, an unlabelled group, a tax row at tax 0.
+    // Planted, two-party: swapped groups, a third group, an unlabelled group, a tax row at tax 0, old names.
     const fx = fixture('FX-T0S1P1');
-    const good = await render('payment', fx);
+    const review = await render('review', fx);
+    if (!problems.some((x) => x.startsWith(NAME.review))) {
+      expect(structureProblems('p', review, fx, 'review')).toEqual([]);
+      const swapped = review.replace('data-money="group-operator"', 'data-money="tmp"').replace('data-money="group-exotiq"', 'data-money="group-operator"').replace('data-money="tmp"', 'data-money="group-exotiq"');
+      expect(structureProblems('p', swapped, fx, 'review').length).toBeGreaterThan(0);
+      expect(structureProblems('p', review.replace('data-money="group-exotiq"', 'data-money="group-exotiq"><div role="group"></div'), fx, 'review').join()).toContain('groups');
+      expect(structureProblems('p', review.replace(/(data-money="group-operator"[^>]*?) aria-label="[^"]*"/, '$1').replace(/aria-label="([^"]*)"( data-money="group-operator")/, '$2'), fx, 'review').join()).toContain('no label');
+      expect(structureProblems('p', review.replace('data-money-line="rental"', 'data-money-line="operator-tax"'), fx, 'review').join()).toContain('operator rows');
+      expect(structureProblems('p', review.replace('Drive Exotiq', 'Exotiq.Rent'), fx, 'review').join()).toContain('Exotiq.Rent');
+      expect(structureProblems('p', review.replace('<span>Subtotal</span>', '<span>Exotiq total</span>'), fx, 'review').join()).toContain('old label "Exotiq total"');
+    }
+    // Planted, one list: a group sneaking in, a missing Protect line, the statement without EXOTIQ RENT.
+    const pay = await render('payment', fixture('FX-T1S1P1'));
     if (!problems.some((x) => x.startsWith('payment link'))) {
-      expect(structureProblems('p', good, fx)).toEqual([]);
-      const swapped = good.replace('data-money="group-operator"', 'data-money="tmp"').replace('data-money="group-exotiq"', 'data-money="group-operator"').replace('data-money="tmp"', 'data-money="group-exotiq"');
-      expect(structureProblems('p', swapped, fx).length).toBeGreaterThan(0);
-      expect(structureProblems('p', good.replace('data-money="group-exotiq"', 'data-money="group-exotiq"><div role="group"></div'), fx).join()).toContain('groups');
-      expect(structureProblems('p', good.replace(/(data-money="group-operator"[^>]*?)aria-labelledby="[^"]*"/, '$1'), fx).join() + structureProblems('p', good.replace(/aria-labelledby="([^"]*)"([^>]*data-money="group-operator")/, '$2'), fx).join()).toContain('no label');
-      expect(structureProblems('p', good.replace('data-money-line="rental"', 'data-money-line="operator-tax"'), fx).join()).toContain('operator rows');
-      expect(structureProblems('p', good.replace('Drive Exotiq', 'Exotiq.Rent'), fx).join()).toContain('Exotiq.Rent');
-      expect(structureProblems('p', good.replace('<span>Subtotal</span>', '<span>Exotiq total</span>'), fx).join()).toContain('old label "Exotiq total"');
+      expect(structureProblems('p', pay, fixture('FX-T1S1P1'), 'payment')).toEqual([]);
+      expect(structureProblems('p', pay.replace('data-money-line="rental"', 'role="group" data-money="group-operator" data-money-line="rental"'), fixture('FX-T1S1P1'), 'payment').join()).toContain('a two-party card');
+      expect(structureProblems('p', pay.replace('data-money-line="protect"', 'data-x="y"'), fixture('FX-T1S1P1'), 'payment').join()).toContain('rows rental,service-fee');
+      expect(structureProblems('p', pay.replace('and EXOTIQ RENT for', 'and Drive Exotiq for'), fixture('FX-T1S1P1'), 'payment').join()).toContain('no statement sentence');
     }
     expect(problems).toEqual([]);
   });
 
-  it('Trip fees detail is a button disclosure with per-component amounts', async () => {
+  it('a fee that folds parts shows them behind a button disclosure with per-component amounts', async () => {
     const problems: string[] = [];
     for (const s of SURFACES) {
       for (const c of casesFor(s)) {
-        const known = s === 'review' || s === 'mock';
-        problems.push(...disclosureProblems(`${NAME[s]} ${c.id}`, await render(s, c), { open: false, percent: known, stateFee: c.stateFeeCents, stateLabel: known ? c.stateFeeLabel : undefined }));
+        const html = await render(s, c);
+        // Review: Trip fees on the two-party card. The pay card, the receipt and the demo price
+        // details show the Service fee as one line (2026-12-02): no disclosure, nothing half-hidden.
+        if (s === 'review') problems.push(...disclosureProblems(`${NAME[s]} ${c.id}`, html, { open: false, percent: true, stateFee: c.stateFeeCents, stateLabel: c.stateFeeLabel }));
+        else problems.push(...noDisclosureProblems(`${NAME[s]} ${c.id}`, html));
       }
     }
+    // Review with Protect off: the Service fee's parts.
+    for (const c of fixtures().filter((x) => !x.protect)) problems.push(...disclosureProblems(`${NAME.review} (Protect off) ${c.id}`, await renderOff(c), { kind: 'service-fee', open: false, percent: true, stateFee: c.stateFeeCents, stateLabel: c.stateFeeLabel, processing: c.processingFeeCents }));
+    for (const t of hoverReveals(prepare(REVIEW, read(REVIEW)))) problems.push(`${REVIEW}: hover reveal ${t}`);
     const k = await card();
     const f = await fold();
     if (!k || !f) problems.push('FeeCard.tsx / feeGroups.ts missing');
@@ -615,10 +711,20 @@ describe('MP-26 two-party money card on every surface', () => {
       expect(disclosureProblems('p', good, { ...o, stateFee: 0 }).join()).toContain('detail rows');
       expect(hoverReveals('group-hover:block hover:text-ink')).toEqual(['group-hover:block']);
     }
+    // Planted, the Service fee: a display utility on its region, a missing part, a disclosure on a receipt.
+    const off = fixture('FX-T1S1P0');
+    const offHtml = await renderOff(off);
+    const oo = { kind: 'service-fee' as const, open: false, percent: true, stateFee: off.stateFeeCents, stateLabel: off.stateFeeLabel, processing: off.processingFeeCents };
+    if (!problems.some((x) => x.includes('(Protect off)'))) {
+      expect(disclosureProblems('p', offHtml, oo)).toEqual([]);
+      expect(disclosureProblems('p', offHtml.replace('data-money="service-fee-parts" hidden="" class="', 'data-money="service-fee-parts" hidden="" class="flex '), oo).join()).toContain('display utility "flex"');
+      expect(disclosureProblems('p', offHtml, { ...oo, processing: 0 }).join()).toContain('detail rows');
+    }
+    expect(noDisclosureProblems('p', offHtml).join()).toContain('service-fee-toggle');
     expect(problems).toEqual([]);
   });
 
-  it('Protect is its own line when on, absent when declined, and the switch is unchanged', async () => {
+  it('Protect is its own line when charged, absent when declined, and the switch is unchanged', async () => {
     const problems: string[] = [];
     for (const s of SURFACES) {
       for (const c of casesFor(s)) {
@@ -643,13 +749,22 @@ describe('MP-26 two-party money card on every surface', () => {
       const moved = goodOn.replace(sw, '').replace('data-money="total"', `data-money="total">${sw}<div x=""`);
       expect(protectProblems('p', moved, on, readGolden('protect-switch-on.html')).join()).toContain('between');
     }
+    // Planted, one list: the Protect line folded into the Service fee, and a Protect line on a declined booking.
+    const pay = await render('payment', on);
+    if (!problems.some((x) => x.startsWith('payment link'))) {
+      const row = byAttr(parseHtml(pay), 'data-money-line', 'protect')[0];
+      expect(protectProblems('p', pay.slice(0, row.start) + pay.slice(row.end).replace('$356.37', '$1,223.37'), on).join()).toContain('Service fee');
+      const payOff = await render('payment', off);
+      expect(protectProblems('p', payOff.replace('data-money-line="service-fee"', 'data-money-line="protect"><span>Exotiq Protect</span><span class="tabular-nums">$0</span></div><div data-money-line="service-fee"'), off).join()).toContain('declined');
+    }
     expect(problems).toEqual([]);
   });
 
-  it('group headers get weight and spacing, never gold or a box', async () => {
+  it('group headers and lines carry no gold and no box', async () => {
     const problems: string[] = [];
     for (const s of SURFACES) problems.push(...hierarchyProblems(`${NAME[s]}`, await render(s, casesFor(s)[casesFor(s).length - 1])));
-    for (const rel of [FEECARD, FEEGROUPS]) {
+    problems.push(...hierarchyProblems(`${NAME.review} (Protect off)`, await renderOff(fixture('FX-T1S1P0'))));
+    for (const rel of [FEECARD, FEEGROUPS, CHARGELINES]) {
       if (!existsSync(join(REPO, rel))) { problems.push(`${rel} missing`); continue; }
       problems.push(...sourceRestraintProblems(rel, read(rel)));
     }
@@ -657,66 +772,69 @@ describe('MP-26 two-party money card on every surface', () => {
     expect(sourceRestraintProblems('x.tsx', 'const a = "text-gold";')).toHaveLength(1);
     expect(sourceRestraintProblems('x.tsx', 'const a = "rounded-xl border border-line bg-surface p-4";')).toHaveLength(1);
     expect(sourceRestraintProblems('x.tsx', "const a = 'text-sm'; const b = '#C8A664';").length).toBeGreaterThanOrEqual(2);
-    expect(hierarchyProblems('p', '<div data-money="card"><div role="group" data-money="group-operator" aria-labelledby="a"><div id="a"><span class="font-medium text-ink">X</span><span class="text-muted"> · y</span></div></div><div role="group" data-money="group-exotiq" aria-labelledby="b"><div id="b"><span class="font-semibold text-gold">D</span><span class="text-muted">z</span></div></div></div>').length).toBeGreaterThanOrEqual(3);
+    expect(hierarchyProblems('p', '<div data-money="card"><div class="space-y-5"><div role="group" data-money="group-operator" aria-label="a"><div class="text-gold">X</div></div><div role="group" data-money="group-exotiq" aria-label="b"><div data-money-line="trip-fees">D</div></div></div></div>').length).toBeGreaterThanOrEqual(2);
+    expect(hierarchyProblems('p', '<div data-money="card"><div data-money-line="rental" class="text-gold"><span class="tabular-nums">$1</span></div></div>').join()).toContain('gold on the rental line');
     expect(problems).toEqual([]);
   });
 
-  it('the merged step carries breakdown, switch, total, terms and the request button in order', async () => {
+  it('the merged step carries the request, the card, the total, the notes, terms and the request button in order', async () => {
     const problems: string[] = [];
     const fx = fixture('FX-T1S1P1');
     const html = await render('review', fx, { requestError: 'That car was just booked for those dates.' });
     problems.push(...mergedOrderProblems(html));
     const plain = parseHtml(await render('review', fx));
     if (byAttr(plain, 'class').some((e) => classes(e).includes('border-danger/45') && contains(stickyOf(plain) ?? plain, e))) problems.push('the request error banner renders with no requestError');
-    // The blocked branch keeps its shape with the merged sub-line.
+    // The blocked branch keeps its shape with the merged sub-line, and shows no total.
     const blocked = parseHtml(renderToStaticMarkup(<Review cart={reviewCartOf(fx)} goTo={noop} onRequest={noop} quote={null} blocked quotePending />));
     if (!findText(blocked, 'p', 'Nothing is charged yet.')) problems.push('blocked branch: sub is not "Nothing is charged yet."');
-    if (norm(textOf(blocked)).includes('Total once approved')) problems.push('blocked branch: shows a total');
+    if (byAttr(blocked, 'data-money', 'total').length || byAttr(blocked, 'data-money', 'card').length) problems.push('blocked branch: shows a total');
     // None of the removed strings anywhere under components/drive-exotiq/ (comments included).
     const { readdirSync } = await import('node:fs');
     const walk = (dir: string): string[] => readdirSync(join(REPO, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.tsx?$/.test(e.name) ? [`${dir}/${e.name}`] : []));
     for (const rel of walk('components/drive-exotiq')) for (const s of REMOVED) if (read(rel).includes(s)) problems.push(`${rel}: still says "${s}"`);
-    // "Total once approved" is the step's one gold figure and its first occurrence carries it (MP-16's frame).
+    // The total is the server quote's grand total whenever there is a quote (the client engine is mock mode's fallback).
     const review = stripComments(read(REVIEW));
-    if (!/Total once approved[\s\S]{0,200}<span className="text-gold"><Money cents=\{m\.grandTotalCents\} large \/><\/span>/.test(review)) problems.push('ReviewStep: the total figure is not <span className="text-gold"><Money cents={m.grandTotalCents} large /></span>');
-    if (!review.includes('<LockKeyhole size={16} className="mt-0.5 shrink-0 text-muted" />')) problems.push('ReviewStep: the statement block lost its muted lock icon');
+    if (!review.includes('const m = quote ?? cart.totals;')) problems.push('ReviewStep: the money no longer comes from the quote first');
+    if (!/data-money="total"[\s\S]{0,400}<Money cents=\{m\.grandTotalCents\} \/>/.test(review)) problems.push('ReviewStep: the total row does not render <Money cents={m.grandTotalCents} />');
+    if (!review.includes('<LockKeyhole size={14} aria-hidden className="mt-0.5 shrink-0" />')) problems.push('ReviewStep: the statement block lost its lock icon');
     if (/-warn(?![A-Za-z0-9])/.test(review)) problems.push('ReviewStep: a warn utility');
 
     if (EVIDENCE) {
       mkdirSync(EVIDENCE, { recursive: true });
       writeFileSync(join(EVIDENCE, 'AC9-merged-step-markup.html'), `<!-- MP-26 AC9: react-dom/server markup of ReviewStep (Review & Request) with FX-T1S1P1 and a requestError, from tests/fees/fees.surfaces.test.tsx -->\n${html}\n`);
     }
-    // Planted: the old total label back, two gold figures, the terms before the details.
+    // Planted: the old title, the dotted descriptor, the old deposit tail, the switch gone.
     if (!problems.length) {
-      expect(mergedOrderProblems(html.replace('Total once approved', 'Total due today')).join()).toContain('Total once approved');
-      expect(mergedOrderProblems(html.replace('<span class="text-gold"><span class="text-heading', '<span class="text-heading')).join()).toContain('text-gold');
-      // Amended AC9: the old deposit tail and the dotted descriptor are each caught (the statement span, not the card header).
-      const oldDeposit = mergedOrderProblems(html.replace('Separate from your Exotiq total — collected by the operator at pickup.', 'Separate from the total you pay Exotiq today.')).join();
-      expect(oldDeposit).toContain('deposit sentence');
-      expect(oldDeposit).toContain('Separate from the total you pay Exotiq today.');
+      expect(mergedOrderProblems(html.replace('>Review your request<', '>Review &amp; pay<')).join()).toContain('h1');
       const dotted = mergedOrderProblems(html.replace('and <span class="text-ink">EXOTIQ RENT</span>', 'and <span class="text-ink">EXOTIQ.RENT</span>')).join();
       expect(dotted).toContain('statement line');
       expect(dotted).toContain('EXOTIQ.RENT');
+      const oldDeposit = mergedOrderProblems(html.replace('Not part of this total. The rental company sets the amount.', 'Separate from the total you pay Exotiq today.')).join();
+      expect(oldDeposit).toContain('note line "Not part of this total.');
+      expect(oldDeposit).toContain('Separate from the total you pay Exotiq today.');
+      expect(mergedOrderProblems(html.replace(switchBlock(html), '')).join()).toContain('missing: Protect switch');
     }
     expect(problems).toEqual([]);
   });
 
   it('the total row keeps a gap so its label never touches the figure', async () => {
     // Review B1 (320px: "Total once approved" touched "$4,448.37"); driver ruling: the paid receipt's
-    // "Total paid" row gets the same gap. The payment link's "Total due" row already has it (control).
+    // "Total paid" row gets the same gap. 2026-12-02: gap-3 or wider (the pay card and receipt use gap-4).
     const problems: string[] = [];
     const fx = fixture('FX-T1S1P1');
     const rowOf = (html: string) => byAttr(parseHtml(html), 'data-money', 'total')[0];
-    for (const s of ['review', 'payment', 'paid'] as const) {
-      const row = rowOf(await render(s, fx));
-      if (!row || !classes(row).includes('gap-3')) problems.push(`${NAME[s]}: the total row "${row?.attrs.class}" has no gap-3`);
+    const gapped = (row: El | undefined) => Boolean(row && classes(row).some((k) => /^gap-(?:[3-9]|1\d)$/.test(k)));
+    for (const [s, html] of [['review', await render('review', fx)], ['payment', await render('payment', fx)], ['paid', await render('paid', fx)], ['review (Protect off)', await renderOff(fixture('FX-T1S1P0'))]] as const) {
+      const row = rowOf(html);
+      if (!gapped(row)) problems.push(`${s}: the total row "${row?.attrs.class}" has no gap of 3 or more`);
     }
     // Planted: the Review row without its gap is named.
     const review = await render('review', fx);
     const row = rowOf(review);
-    if (row && classes(row).includes('gap-3')) {
-      const planted = review.replace(outer(review, row).slice(0, row.innerStart - row.start), outer(review, row).slice(0, row.innerStart - row.start).replace(' gap-3', ''));
-      expect(classes(rowOf(planted)!)).not.toContain('gap-3');
+    if (row && gapped(row)) {
+      const head = outer(review, row).slice(0, row.innerStart - row.start);
+      const planted = review.replace(head, head.replace(/ gap-\d+/, ''));
+      expect(gapped(rowOf(planted))).toBe(false);
     }
     expect(problems).toEqual([]);
   });
@@ -758,88 +876,93 @@ describe('MP-26 two-party money card on every surface', () => {
     expect(problems).toEqual([]);
   });
 
-  it('the payment link shows the two-party structure and keeps its states', async () => {
+  it('the payment link shows its charges and keeps its states', async () => {
     const problems: string[] = [];
     const pc = stripComments(read(PAYCARD));
-    // Props unchanged: ConfirmationScreen passes the same eleven.
+    // Props: MP-26's eleven, plus the demo's paid-stage link (2026-12-02, mock mode only, below).
     const params = /export function PaymentCard\(\{([\s\S]*?)\}: \{/.exec(pc)?.[1].split(',').map((x) => x.trim()).filter(Boolean);
-    if (JSON.stringify(params) !== JSON.stringify(['bookingRef', 'accessToken', 'dueAtIso', 'rentalCents', 'platformFeeCents', 'protectionTotalCents', 'stateFeeCents = 0', 'processingFeeCents = 0', 'operatorTaxCents = 0', 'operatorTaxLabel', 'operatorName'])) problems.push(`PaymentCard props ${JSON.stringify(params)}`);
+    if (JSON.stringify(params) !== JSON.stringify(['bookingRef', 'accessToken', 'dueAtIso', 'rentalCents', 'platformFeeCents', 'protectionTotalCents', 'stateFeeCents = 0', 'processingFeeCents = 0', 'operatorTaxCents = 0', 'operatorTaxLabel', 'operatorName', 'demoPaidHref'])) problems.push(`PaymentCard props ${JSON.stringify(params)}`);
+    // The demo link never reaches a live booking: only a mock confirmation carries `demo`, and the
+    // pay button goes to Stripe whenever the link is absent.
+    if (!pc.includes('if (demoPaidHref) {\n      router.push(demoPaidHref);\n      return;\n    }\n    try {\n      const { url } = await postRenterCheckout(bookingRef, accessToken);')) problems.push('PaymentCard: the demo link is not a mock-only detour before the Stripe checkout');
+    const conf = stripComments(read(CONF));
+    if (!conf.includes('demoPaidHref={demoHref(\'paid\')}') || !/const demoHref = \(state: string\) =>\s*demoInfo \?/.test(conf) || !conf.includes('const demoInfo = confirmation.demo;')) problems.push('ConfirmationScreen: the demo link is not gated on the mock confirmation\'s demo info');
     if (!pc.includes('const exotiqCents = platformFeeCents + protectionTotalCents + stateFeeCents + processingFeeCents;')) problems.push('PaymentCard: exotiqCents is no longer the four-component sum');
-    if (!/<span>Total due<\/span><span className="text-gold"><Money cents=\{rentalCents \+ exotiqCents\} large \/><\/span>/.test(pc)) problems.push('PaymentCard: the Total due row changed');
+    if (!pc.includes('const totalCents = rentalCents + exotiqCents;')) problems.push('PaymentCard: totalCents is no longer rentalCents + exotiqCents');
+    if (!/data-money="total"[\s\S]{0,400}<Money cents=\{totalCents\} \/>/.test(pc)) problems.push('PaymentCard: the Total due row does not render totalCents');
+    if (!pc.includes('<>Pay <Money cents={totalCents} /> securely</>')) problems.push('PaymentCard: the pay button does not name totalCents');
+    if (!pc.includes('serviceFeeCents={platformFeeCents + stateFeeCents + processingFeeCents}')) problems.push('PaymentCard: the Service fee is not platform + state + processing');
     for (const c of fixtures()) {
       const root = parseHtml(await render('payment', c));
       const total = byAttr(root, 'data-money', 'total')[0];
+      const all = c.operatorTotalCents + c.platformFeeCents + c.protectionTotalCents + c.stateFeeCents + c.processingFeeCents;
       if (!total || !norm(textOf(total)).startsWith('Total due')) problems.push(`${c.id}: no "Total due" row`);
       const gold = total ? elements(total).find((e) => classes(e).includes('text-gold')) : undefined;
-      if (!gold || parseMoney(norm(textOf(gold))) !== c.operatorTotalCents + c.platformFeeCents + c.protectionTotalCents + c.stateFeeCents + c.processingFeeCents) problems.push(`${c.id}: Total due is not rentalCents + the four components in gold`);
-      const statement = elements(root).find((e) => e.tag === 'p' && norm(textOf(e)).startsWith('Two charges on your statement'));
-      if (!statement || norm(textOf(statement)) !== "Two charges on your statement: the operator's rental, and an EXOTIQ RENT charge covering Trip fees, protection, the state rental fee and card processing. One card entry.") problems.push(`${c.id}: statement paragraph "${statement ? norm(textOf(statement)) : ''}"`);
-      if (!elements(root).some((e) => e.tag === 'button' && norm(textOf(e)) === 'Complete payment')) problems.push(`${c.id}: no Complete payment button`);
+      if (!gold || parseMoney(norm(textOf(gold))) !== all) problems.push(`${c.id}: Total due is not rentalCents + the four components in gold`);
+      if (!paragraphs(root).includes(statementOf('payment', c))) problems.push(`${c.id}: statement ${JSON.stringify(paragraphs(root).filter((t) => t.includes('EXOTIQ RENT')))}`);
+      if (!elements(root).some((e) => e.tag === 'button' && norm(textOf(e)) === `Pay ${moneyText(all)} securely`)) problems.push(`${c.id}: no "Pay ${moneyText(all)} securely" button`);
     }
     if (!/<button\s+type="button"\s+onClick=\{pay\}/.test(pc)) problems.push('PaymentCard: the pay button lost onClick={pay}');
     // The expired window renders no card.
     const expired = renderToStaticMarkup(<PaymentCard {...paymentPropsOf(fixture('FX-T1S1P1'))} dueAtIso="2026-10-30T00:00:00.000Z" />);
-    if (!expired.includes('Payment window closed') || expired.includes('data-money')) problems.push('expired: still renders the card');
-    // The finalizing, expired and notice states are unchanged (always-on pins; byte-compared with MP26_BASE_REF).
-    for (const pin of ['Payment received — finalizing', 'Payment window closed', "notice.kind === 'danger' ? 'border-danger/45 bg-danger/10' : 'border-warn/45 bg-warn/10'", "windowState === 'urgent' ? 'bg-warn/15 text-warn' : 'bg-surface2 text-ink'"]) if (!pc.includes(pin)) problems.push(`PaymentCard: missing ${pin}`);
-    if (BASE) {
-      const { execFileSync } = await import('node:child_process');
-      const before = stripComments(execFileSync('git', ['show', `${BASE}:${PAYCARD}`], { cwd: REPO, encoding: 'utf8' }));
-      const blockOf = (t: string, from: string, to: string) => t.slice(t.indexOf(from), t.indexOf(to, t.indexOf(from)));
-      for (const [from, to] of [['if (finalizing) {', "if (windowState === 'expired') {"], ["if (windowState === 'expired') {", 'return (\n    <div className="mt-4 rounded-xl border border-line bg-surface p-4">\n      <div className="flex items-start'], ['{notice && <p className={`mt-3 rounded-xl', '</div>\n  );\n}']]) {
-        if (blockOf(before, from, to) !== blockOf(pc, from, to)) problems.push(`PaymentCard: the block from "${from.slice(0, 30)}" changed`);
-      }
-    }
-    // Planted: a percent in the live detail, the lump back, a total short by processing.
+    if (!expired.includes('The payment window has closed') || expired.includes('data-money')) problems.push('expired: still renders the card');
+    // The finalizing, expired and notice states keep their shape (2026-12-02 wording). Retired: the
+    // byte comparison of those blocks with MP26_BASE_REF; the look redesigned all three on purpose.
+    for (const pin of ['Payment received. Confirming your booking.', 'The payment window has closed', "notice.kind === 'danger' ? 'border-danger/45 bg-danger/10' : 'border-warn/45 bg-warn/10'", "windowState === 'urgent' ? 'bg-warn/15 text-warn' : 'bg-surface2 text-ink'"]) if (!pc.includes(pin)) problems.push(`PaymentCard: missing ${pin}`);
+    // Planted: a disclosure on the pay card, an old name, a total short.
     const fx = fixture('FX-T1S1P1');
     const good = await render('payment', fx);
     if (!problems.length) {
-      expect(disclosureProblems('p', good.replace('Platform fee', 'Platform fee 10%'), { open: false, percent: false, stateFee: fx.stateFeeCents }).join()).toContain('percent');
-      expect(structureProblems('p', good.replace('>Trip fees<svg', '>Protection &amp; fees<svg'), fx).join()).toContain('Protection');
+      expect(noDisclosureProblems('p', good.replace('data-money-line="service-fee"', 'data-money="trip-fees-toggle" data-money-line="service-fee"')).join()).toContain('trip-fees-toggle');
+      expect(structureProblems('p', good.replace('Service fee', 'Protection &amp; fees'), fx, 'payment').join()).toContain('Protection');
       expect(parityProblems('p', good.replace('$4,448.37', '$4,407'), fx, 'payment').join()).toContain('total');
     }
     expect(problems).toEqual([]);
   });
 
-  it('the paid receipt and the mock charges use the two-party structure with their statement notes', async () => {
+  it('the paid receipt and the mock charges list the charges with their statement sentence', async () => {
     const problems: string[] = [];
     for (const c of fixtures()) {
       const html = await render('paid', c);
       const r = readCard(html, `paid ${c.id}`);
       problems.push(...r.problems);
-      if (!r.op) continue;
-      const note = c.taxCents > 0 ? `Statement shows ${OPERATOR_NAME} — one charge including tax` : `Appears as ${OPERATOR_NAME} on your statement`;
-      const noteEl = elements(r.op).find((e) => norm(textOf(e)) === note && e.children.every((x) => typeof x === 'string'));
-      const sub = rowsOf(r.op).find((x) => x.attrs['data-money-line'] === 'subtotal');
-      if (!noteEl || !sub || orderOf(r.root, noteEl) < orderOf(r.root, sub) || !classes(noteEl).includes('text-label') || !classes(noteEl).includes('text-faint')) problems.push(`paid ${c.id}: the statement note "${note}" is not under the operator subtotal in text-label text-faint`);
+      if (!r.card) continue;
+      // The operator's charge is one statement entry: the Rental line says what it includes.
+      const rental = rowsOf(r.card).find((x) => x.attrs['data-money-line'] === 'rental');
+      const rentalLabel = rental ? norm(textOf(rental.children.find((x): x is El => typeof x !== 'string') ?? rental)) : '';
+      const includes = /incl\. (.+)$/.exec(rentalLabel)?.[1];
+      if (!rentalLabel.startsWith('Rental') || includes !== (c.taxCents > 0 ? c.taxLabel : undefined)) problems.push(`paid ${c.id}: the rental line reads "${rentalLabel}"`);
+      if (!paragraphs(r.root).includes(statementOf('paid', c))) problems.push(`paid ${c.id}: no statement sentence "${statementOf('paid', c)}"`);
       const total = byAttr(r.root, 'data-money', 'total')[0];
       if (!total || !norm(textOf(total)).startsWith('Total paid') || totalOf(r.root, 'paid') !== c.operatorTotalCents + c.platformFeeCents + c.protectionTotalCents + c.stateFeeCents + c.processingFeeCents) problems.push(`paid ${c.id}: Total paid is not live.totalCents + the four components`);
-      if (total && elements(total).some((e) => goldCount(e.attrs.class ?? ''))) problems.push(`paid ${c.id}: Total paid is gold`);
-      if (!norm(textOf(r.root)).includes('Paid — your receipt')) problems.push(`paid ${c.id}: lost its heading`);
+      // Retired 2026-12-02: "Total paid is not gold". In the new look the receipt's total is its one gold figure.
+      if (!elements(r.card).some((e) => e.tag === 'div' && norm(textOf(e)) === 'Receipt')) problems.push(`paid ${c.id}: lost its heading`);
     }
     for (const protect of [true, false]) {
       const c = mockCase(protect);
       const html = await render('mock', c);
       const r = readCard(html, `mock ${c.id}`);
       problems.push(...r.problems);
-      const detail = byAttr(r.root, 'data-money-line', 'platform-fee')[0];
-      if (!detail || !norm(textOf(detail)).includes('10% of the rental')) problems.push(`mock ${c.id}: the detail lost "10% of the rental"`);
-      if (!norm(textOf(r.root)).includes('Charges')) problems.push(`mock ${c.id}: lost its Charges heading`);
+      // The demo price details: the rental as days × the car's rate (the platform percent left with the two-party card).
+      const rental = r.card ? rowsOf(r.card).find((x) => x.attrs['data-money-line'] === 'rental') : undefined;
+      if (!rental || !norm(textOf(rental)).startsWith(`Rental ${c.days} × ${moneyText(c.dailyRateCents)}`)) problems.push(`mock ${c.id}: the rental line lost its days × rate`);
+      if (!elements(r.root).some((e) => e.tag === 'summary' && norm(textOf(e)) === 'Price details')) problems.push(`mock ${c.id}: lost its Price details summary`);
+      if (!paragraphs(r.root).includes(statementOf('mock', c))) problems.push(`mock ${c.id}: no statement sentence "${statementOf('mock', c)}"`);
     }
     const conf = read(CONF);
     if (conf.includes('Trip Fees')) problems.push('ConfirmationScreen.tsx still says "Trip Fees"');
-    if (goldCount(prepare(CONF, conf).replace(/\banimate-gold-sheen\b/, ''))) problems.push('ConfirmationScreen carries gold beyond the sheen');
+    // Retired 2026-12-02: "ConfirmationScreen carries gold beyond the sheen". The Request sent page's
+    // timeline, booking pill and totals are gold on purpose; tests/restraint/restraint.gold.test.ts budgets them.
     if (!stripComments(conf).includes('(live.platformFeeCents ?? 0) + (live.protectionTotalCents ?? 0) + (live.stateFeeCents ?? 0) + (live.processingFeeCents ?? 0)')) problems.push('ConfirmationScreen: exotiqLegCents is no longer the one four-component sum');
-    // Planted: a receipt without its note, a two-component "Total paid", the mock block without its percent.
+    if (!stripComments(conf).includes('serviceFeeCents={exotiqLegCents - (live.protectionTotalCents ?? 0)}')) problems.push('ConfirmationScreen: the receipt\'s Service fee is not the Exotiq leg without Protect');
+    // Planted: a receipt without its statement sentence, a two-component "Total paid", the mock rate gone.
     const fx = fixture('FX-T1S1P1');
     const good = await render('paid', fx);
     if (!problems.length) {
-      const root = parseHtml(good.replace(`Statement shows ${OPERATOR_NAME} — one charge including tax`, ''));
-      const op = byAttr(root, 'data-money', 'group-operator')[0];
-      expect(elements(op).some((e) => norm(textOf(e)) === `Statement shows ${OPERATOR_NAME} — one charge including tax`)).toBe(false);
-      expect(parityProblems('p', good.replace('<span>Total paid</span><span class="tabular-nums">$4,448.37', `<span>Total paid</span><span class="tabular-nums">${moneyText(fx.operatorTotalCents + fx.platformFeeCents + fx.protectionTotalCents)}`), fx, 'paid').join()).toContain('total');
+      expect(paragraphs(parseHtml(good.replace('On your statement:', 'On your card:')))).not.toContain(statementOf('paid', fx));
+      expect(parityProblems('p', good.replace(/(<div class="text-title font-semibold tabular-nums text-gold"><span class="tabular-nums">)\$4,448\.37/, `$1${moneyText(fx.operatorTotalCents + fx.platformFeeCents + fx.protectionTotalCents)}`), fx, 'paid').join()).toContain('total');
       const mock = await render('mock', mockCase(true));
-      expect(norm(textOf(parseHtml(mock.replace('10% of the rental', ''))))).not.toContain('10% of the rental');
+      expect(norm(textOf(parseHtml(mock.replace(/ × <span class="tabular-nums">[^<]*<\/span>/, ''))))).not.toContain(' × ');
     }
     expect(problems).toEqual([]);
   });

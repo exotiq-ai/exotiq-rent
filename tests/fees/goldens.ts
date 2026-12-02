@@ -40,16 +40,25 @@ export function cutInner(html: string, cuts: [El | undefined, string][]): string
   return out;
 }
 
-/** StepHeader's eyebrow: the first element child of the `mb-4` header block. */
+/**
+ * A step's eyebrow: the element right before the step's h1 in its header block. StepHeader's `mb-4`
+ * block until 2026-12-01; the gold look's GoldTitle (`mb-5`) since, with the same eyebrow-then-title order.
+ */
 export const eyebrowEl = (root: El): El | undefined => {
-  const header = elements(root).find((e) => e.tag === 'div' && classes(e).join(' ') === 'mb-4');
-  return header?.children.find((c): c is El => typeof c !== 'string');
+  const h1 = elements(root).find((e) => e.tag === 'h1');
+  const siblings = h1?.parent?.children.filter((c): c is El => typeof c !== 'string') ?? [];
+  const at = h1 ? siblings.indexOf(h1) : -1;
+  return at > 0 ? siblings[at - 1] : undefined;
 };
-/** The identity sentence under "ID check comes after booking". */
+/**
+ * The identity sentence under "ID check comes after booking": the heading's sibling `p` until
+ * 2026-12-01, the gold look's detail row (the heading and the sentence are its label and value) since.
+ */
 export const identitySentenceEl = (root: El): El | undefined => {
-  const heading = elements(root).find((e) => e.tag === 'div' && norm(textOf(e)) === 'ID check comes after booking');
+  const heading = elements(root).find((e) => (e.tag === 'div' || e.tag === 'span') && norm(textOf(e)) === 'ID check comes after booking');
   const box = heading?.parent;
-  return box?.children.find((c): c is El => typeof c !== 'string' && c.tag === 'p');
+  const sibling = box?.children.find((c): c is El => typeof c !== 'string' && c !== heading && (c.tag === 'p' || c.tag === 'span'));
+  return sibling;
 };
 
 /** The Dates calendar (MP-25): navigation row, weekday row and month pager, everything between the step header and the hint line. */

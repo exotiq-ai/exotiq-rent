@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { driveFontClassName } from '@/components/drive-exotiq/fonts';
 import { SiteBar } from './SiteBar';
 import { groundClassName } from './tokens';
+import { SiteFooter } from './SiteFooter';
 
 /**
  * The plain page frame (MP-17) for pages that are not a booking step: the two 404s and the
@@ -15,6 +16,7 @@ export function PageFrame({ homeHref, children }: { homeHref: string; children: 
     <div data-chrome="page-frame" className={`${driveFontClassName} flex min-h-dvh flex-col ${groundClassName} text-ink font-[var(--font-drive-inter)]`}>
       <SiteBar homeHref={homeHref} />
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 py-10 sm:px-6">{children}</main>
+      <div className="mx-auto w-full max-w-[1120px] px-5 sm:px-6 lg:px-8"><SiteFooter /></div>
     </div>
   );
 }

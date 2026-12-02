@@ -1,13 +1,12 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { IdCard } from 'lucide-react';
-import { microLabelClassName } from '@/components/browse/tokens';
+import { IdCard, UserCheck } from 'lucide-react';
+import { DetailRow, GoldPill, GoldTitle, goldFieldClassName } from './gold';
 import { caretAfterDigits, digitsBefore, displayFromIso, maskDob } from '@/domain/booking/dob';
 import { attemptContinue, driverMissing, fieldMessages, missingSummary, withAgeBlock } from '@/domain/booking/driverValidation';
-import { PrimaryButton } from '../BookingChrome';
 import type { BookingCart, Driver } from '@/domain/booking/types';
-import { BarSummary, PinnedRow, ScreenShell, StepHeader, Sticky } from './shared';
+import { BarSummary, PinnedRow, ScreenShell, Sticky } from './shared';
 import { formatRangeLabel } from '@/domain/booking/dates';
 import { PLATFORM_MIN_DRIVER_AGE, SUPPORT_EMAIL, minimumDriverAge } from '@/domain/booking/eligibility';
 import { stepEyebrow } from './steps';
@@ -98,21 +97,25 @@ export function DriverStep({
       ({ name: nameInput, dob: dobInput, phone: phoneInput, email: emailInput })[missing[0].field].current?.focus();
     });
 
-  // Placeholder was #3D4250 (~1.6:1 on the field): the four boxes read as empty. #848A9A clears 4.5:1 (MP-11).
-  const fieldClass = 'mt-1 w-full rounded-lg border border-line bg-field px-3 py-2.5 text-body-lg text-ink outline-none transition placeholder:text-faint/[.85] hover:border-line2 focus:border-gold/70 focus-visible:ring-2 focus-visible:ring-gold/60 aria-[invalid=true]:border-danger/70 [color-scheme:dark]';
-  const label = `${microLabelClassName} text-faint`;
+  // GOLD MOCK: the Figma "Create account" field (52px, card grey, gold edge on focus) and its
+  // sentence-case label above. The four fields stack, as in that frame, so each error line sits
+  // directly under its own field.
+  const fieldClass = goldFieldClassName;
+  const label = 'text-body-sm text-faint';
 
   return (
     <>
       <ScreenShell>
-        <StepHeader eyebrow={stepEyebrow(2)} title="Who's driving?" sub="Takes about a minute." />
-        <div className="rounded-xl border border-line bg-surface p-4">
+        <GoldTitle eyebrow={stepEyebrow(2)} title="Who's driving?" sub="Takes about a minute." />
+        <div className="space-y-4">
+          <div>
           <label className="block">
             <span className={label}>Full name</span>
             <input ref={nameInput} type="text" value={cart.driver.name} onChange={(event) => setDriver({ name: event.target.value })} placeholder="Name as it appears on your license" autoComplete="name" aria-invalid={msgs.name ? true : undefined} aria-describedby={msgs.name ? 'driver-name-error' : undefined} className={fieldClass} />
           </label>
           {msgs.name && <p id="driver-name-error" className="mt-1.5 text-body-sm leading-5 text-danger">{msgs.name}</p>}
-          <div className="mt-3 grid grid-cols-2 gap-3">
+          </div>
+          <div>
             <label className="block">
               <span className={label}>Date of birth</span>
               <input
@@ -139,46 +142,54 @@ export function DriverStep({
                 className={fieldClass}
               />
             </label>
+            <p id="dob-hint" className="sr-only">Type the digits of your date of birth: month, day, year.</p>
+            {/* Always mounted and polite: a live region that appears already populated is skipped by VoiceOver, and an assertive alert mid-typing talks over the digit just pressed. */}
+            <p id="dob-error" role="status" aria-live="polite" className={dobMessage ? 'mt-1.5 text-body-sm leading-5 text-danger' : 'sr-only'}>{dobMessage}</p>
+          </div>
+          <div>
             <label className="block">
               <span className={label}>Phone</span>
               <input ref={phoneInput} type="tel" value={cart.driver.phone} onChange={(event) => setDriver({ phone: event.target.value })} placeholder="555-555-0100" autoComplete="tel" aria-invalid={msgs.phone ? true : undefined} aria-describedby={msgs.phone ? 'driver-phone-error' : undefined} className={fieldClass} />
             </label>
-            {msgs.phone && <p id="driver-phone-error" className="col-start-2 text-body-sm leading-5 text-danger">{msgs.phone}</p>}
+            {msgs.phone && <p id="driver-phone-error" className="mt-1.5 text-body-sm leading-5 text-danger">{msgs.phone}</p>}
           </div>
-          <p id="dob-hint" className="sr-only">Type the digits of your date of birth: month, day, year.</p>
-          {/* Always mounted and polite: a live region that appears already populated is skipped by VoiceOver, and an assertive alert mid-typing talks over the digit just pressed. */}
-          <p id="dob-error" role="status" aria-live="polite" className={dobMessage ? 'mt-2 text-body-sm leading-5 text-danger' : 'sr-only'}>{dobMessage}</p>
-          <label className="mt-3 block">
+          <div>
+          <label className="block">
             <span className={label}>Email</span>
             <input ref={emailInput} type="email" value={cart.driver.email ?? ''} onChange={(event) => setDriver({ email: event.target.value })} placeholder="Where we send your confirmation" autoComplete="email" aria-invalid={msgs.email ? true : undefined} aria-describedby={msgs.email ? 'driver-email-error' : undefined} className={fieldClass} />
           </label>
           {msgs.email && <p id="driver-email-error" className="mt-1.5 text-body-sm leading-5 text-danger">{msgs.email}</p>}
+          </div>
         </div>
-        {tooYoung ? (
-          <div className="mt-3 rounded-xl border border-danger/45 bg-danger/10 p-3 text-body-sm leading-5 text-ink">
-            <p>{ageMessage}</p>
-            <p className="mt-2 text-muted">
-              Younger driver? Email Drive Exotiq at{' '}
-              <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Booking request: ${cart.vehicle.name}`)}`} className="text-ink underline decoration-faint underline-offset-2">{SUPPORT_EMAIL}</a>{' '}
-              and we&apos;ll talk it through.
-            </p>
-          </div>
-        ) : (
-          <p className="mt-3 px-1 text-label leading-5 text-faint">
-            Drivers must be {minAge}+ on the pickup date. {cart.operator.name} confirms license requirements before pickup.
-          </p>
-        )}
-        <div className="mt-4 flex items-start gap-3 border-t border-line px-1 pt-4">
-          <IdCard size={16} className="mt-0.5 shrink-0 text-muted" />
-          <div>
-            <div className="text-body font-medium text-ink">ID check comes after booking</div>
-            <p className="mt-1 text-body-sm leading-5 text-muted">You&apos;ll verify your identity right after you request the booking — takes about two minutes, have your license ready.</p>
-          </div>
+        <div className="mt-6 space-y-5">
+          {tooYoung ? (
+            <div className="rounded-3xl border border-danger/45 bg-danger/10 p-4 text-body-sm leading-5 text-ink">
+              <p>{ageMessage}</p>
+              <p className="mt-2 text-muted">
+                Younger driver? Email Drive Exotiq at{' '}
+                <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Booking request: ${cart.vehicle.name}`)}`} className="text-ink underline decoration-faint underline-offset-2">{SUPPORT_EMAIL}</a>{' '}
+                and we&apos;ll talk it through.
+              </p>
+            </div>
+          ) : (
+            <DetailRow
+              icon={UserCheck}
+              top
+              label={<span className="text-body text-ink">Drivers must be {minAge}+ on the pickup date.</span>}
+              value={<span className="mt-1 block text-body-sm leading-5 text-faint">{cart.operator.name} confirms license requirements before pickup.</span>}
+            />
+          )}
+          <DetailRow
+            icon={IdCard}
+            top
+            label={<span className="text-body text-ink">ID check comes after booking</span>}
+            value={<span className="mt-1 block text-body-sm leading-5 text-faint">You&apos;ll verify your identity right after you request the booking — takes about two minutes, have your license ready.</span>}
+          />
         </div>
       </ScreenShell>
       <Sticky>
         <PinnedRow summary={<BarSummary amountCents={total?.amountCents} pending={total?.pending} title={rangeLine} caption={total?.amountCents != null || total?.pending ? rangeLine : undefined} />}>
-          <PrimaryButton onClick={onContinue} softDisabled={blockers.length > 0}>Continue</PrimaryButton>
+          <GoldPill onClick={onContinue} softDisabled={blockers.length > 0}>Continue</GoldPill>
         </PinnedRow>
       </Sticky>
     </>

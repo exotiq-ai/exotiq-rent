@@ -61,14 +61,21 @@ export const BOX_BUDGET: Record<string, number> = {
   // picker's floating panel is the one box RangeCalendar holds. Total 28 -> 27.
   [SF]: 0,
   'components/browse/RangeCalendar.tsx': 1,
-  [VEP]: 4,
+  // 2026-12-02: 4 -> 5, the phone's "Rental details" card (was the flat "Booking preview" section).
+  [VEP]: 5,
+  // The Review step's cards are gold.tsx's goldCard (one literal there), so Review itself holds none.
   [REVIEW]: 0,
   [SHARED]: 1,
-  [CONF]: 2,
+  // 2026-12-02 (Request sent): 2 -> 5. The trip card, the closed booking's "Book again" card, the
+  // receipt card and the operator card, beside ReturnNotice (the old hero card is gone).
+  [CONF]: 5,
   [IDV]: 2,
   [PAYCARD]: 2,
   [DRIVER]: 1,
-  [DATES]: 1,
+  // 2026-12-02: 1 -> 2, the pickup-time chips (a bordered surface chip per time) that replaced the select.
+  [DATES]: 2,
+  // 2026-12-01/02 (the gold look): the steps' shared card (goldCard) and the sign-up field.
+  'components/drive-exotiq/flow/gold.tsx': 2,
   [FILTERBAR]: 1,
   [FLOW]: 1,
   [CANCEL]: 1,
@@ -80,7 +87,10 @@ export const BOX_BUDGET: Record<string, number> = {
   [PREVIEW]: 1,
   [VERIFY]: 1,
 };
-export const BOX_TOTAL_CEILING = 27;
+// 27 -> 33 (2026-12-02): the rows above that the next-generation look raised or added, plus the
+// rounded-3xl cards the census now counts (isBox): BookingFlow's rail and the cancel card were
+// already in budget at 1 each.
+export const BOX_TOTAL_CEILING = 33;
 
 export function boxBudgetProblems(byFile: Record<string, number>): string[] {
   const problems: string[] = [];
@@ -97,7 +107,12 @@ export function boxBudgetProblems(byFile: Record<string, number>): string[] {
  * Elevation budget (spec): every resting or hover shadow string allowed in the renter tree,
  * by file. The CookieControls popover is in the frozen analytics zone, outside this scan.
  */
+/** Gold glows the next-generation look added on purpose (2026-12-02); every other shadow stays neutral. */
+export const GOLD_SHADOW_ALLOWLIST = [
+  `${PAYCARD} shadow-[0_24px_60px_-28px_rgba(200,166,100,.35)]`, // the pay card's glow (its one gold-edged card)
+];
 export const SHADOW_ALLOWLIST = [
+  ...GOLD_SHADOW_ALLOWLIST,
   `${TOKENS} hover:shadow-[0_18px_40px_-18px_rgba(0,0,0,.75)]`, // cardShellClassName, hover only
   `${TOKENS} after:shadow-[inset_0_0_0_1px_rgba(255,255,255,.05)]`, // photoFrameClassName inset hairline
   `${TOKENS} shadow-[0_-24px_42px_rgba(13,15,20,.96)]`, // stickyBarClassName
@@ -118,38 +133,26 @@ export function shadowSites(): string[] {
 }
 
 describe('MP-16 de-box and elevation (AC6-AC9)', () => {
-  it('storefront sidebar sections are hairlines not boxes', () => {
+  it('storefront sections are hairlines not boxes', () => {
     const problems: string[] = [];
     const page = src(SF);
-    for (const name of ['AboutCard', 'PolicyCard', 'WhyCard']) {
-      const body = sliceFunction(page, name);
-      const boxes = literals(body).filter(isBox);
-      if (boxes.length) problems.push(`${name}: box literal(s) ${boxes.map((b) => `"${b}"`).join(', ')}`);
-      problems.push(...present(name, body, 'bg-surface2'), ...missing(name, body, 'border-t border-line'));
-      if (goldCount(body)) problems.push(`${name}: gold`);
-    }
-    const about = sliceFunction(page, 'AboutCard');
-    problems.push(...missing('AboutCard', about, 'divide-x divide-line'));
-    const figures = literals(about).filter((s) => s.includes('font-medium leading-none tabular-nums'));
-    if (figures.length !== 3 || figures.some((s) => !s.includes('text-ink'))) problems.push(`AboutCard: ink figures ${figures.filter((s) => s.includes('text-ink')).length}/3`);
-    if (literals(about).filter((s) => s.includes('mt-1.5 text-faint')).length !== 3) problems.push('AboutCard: three text-faint captions expected');
-    for (const name of ['PolicyCard', 'WhyCard']) {
-      const heading = literals(sliceFunction(page, name)).filter((s) => s.includes('mb-3 flex items-center gap-2'));
-      if (heading.length !== 1 || !heading[0].includes('text-ink')) problems.push(`${name}: heading is not text-ink`);
-      const icon = openTags(sliceFunction(page, name), name === 'PolicyCard' ? 'FileCheck2' : 'ShieldCheck').map(classOf);
-      if (icon.length !== 1 || !icon[0].includes('text-muted')) problems.push(`${name}: heading icon is not text-muted`);
-    }
-    // Both render sites still exist: the phone column (lg:hidden) and the desktop aside.
-    for (const name of ['AboutCard', 'PolicyCard', 'WhyCard']) {
-      const sites = openTags(page, name);
-      if (sites.length !== 2) problems.push(`<${name}>: ${sites.length} render sites, expected 2`);
-      if (sites.filter((t) => t.includes('lg:hidden')).length !== 1) problems.push(`<${name}>: the phone instance lost lg:hidden`);
-    }
+    // 2026-12-02 (cars first): the About and Why columns and their phone/desktop render sites are
+    // gone; the rental policies are one section after the cars. It keeps the de-box rule: a hairline
+    // above, no box, no tile, no gold, an ink heading and muted icon wells.
+    for (const name of ['AboutCard', 'PolicyCard', 'WhyCard']) if (new RegExp(`function ${name}\\b`).test(page)) problems.push(`${name} is back: re-pin it as a hairline section`);
+    const body = sliceFunction(page, 'PolicySection');
+    const boxes = literals(body).filter(isBox);
+    if (boxes.length) problems.push(`PolicySection: box literal(s) ${boxes.map((b) => `"${b}"`).join(', ')}`);
+    problems.push(...present('PolicySection', body, 'bg-surface2'), ...missing('PolicySection', body, 'border-t border-line', 'text-title-sm text-ink'));
+    if (goldCount(body)) problems.push('PolicySection: gold');
+    const wells = literals(body).filter((s) => s.includes('rounded-full'));
+    if (wells.length !== 1 || !wells[0].includes('text-muted')) problems.push('PolicySection: the icon well is not text-muted');
+    if (openTags(page, 'PolicySection').length !== 1) problems.push('<PolicySection>: one render site expected');
     // No Call link on the storefront (the sidebar one and the empty-fleet one left on 2026-12-01: operator
     // contact is shared after payment, owner decision).
     if (/\btel:/.test(src(SF))) problems.push(`${SF}: links a phone number`);
     const n = boxesByFile()[SF] ?? 0;
-    if (n > 2) problems.push(`${SF}: ${n} boxes, ceiling 2`);
+    if (n > BOX_BUDGET[SF]) problems.push(`${SF}: ${n} boxes, ceiling ${BOX_BUDGET[SF]}`);
     expect(problems).toEqual([]);
   });
 
@@ -159,16 +162,17 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
     if (tiles !== 0) problems.push(`${tiles} stat tile(s) (${STAT_TILE}) left in the renter tree`);
     const page = src(VEP);
     const n = boxesByFile()[VEP] ?? 0;
-    if (n > 4) problems.push(`${VEP}: ${n} boxes, ceiling 4`);
+    if (n > BOX_BUDGET[VEP]) problems.push(`${VEP}: ${n} boxes, ceiling ${BOX_BUDGET[VEP]}`);
 
-    // The phone Booking preview: a hairline section, one divided three-up row, ink figures.
-    const wrapper = wrapperOf(page, 'Booking preview');
-    if (isBox(wrapper)) problems.push(`Booking preview wrapper is still a box: "${wrapper}"`);
-    problems.push(...missing('Booking preview wrapper', wrapper, 'border-t border-line', 'lg:hidden'));
-    const preview = between(page, 'Booking preview', 'Pickup');
-    problems.push(...missing('Booking preview', preview, 'divide-x divide-line'), ...present('Booking preview', preview, 'bg-surface2'));
+    // The phone facts ("Booking preview", "Rental details" since 2026-12-02): one divided
+    // three-up row of ink figures, no tiles. Retired: the flat wrapper. The redesign puts the
+    // facts in a card (VEP budget row); its figures stay flat inside it.
+    const wrapper = wrapperOf(page, 'Rental details');
+    problems.push(...missing('Rental details wrapper', wrapper, 'lg:hidden'));
+    const preview = between(page, 'Rental details', 'specs.length');
+    problems.push(...missing('Rental details', preview, 'divide-x divide-line'), ...present('Rental details', preview, 'bg-surface2'));
     const figures = literals(preview).filter((s) => s.includes('font-medium leading-none'));
-    if (figures.length !== 3 || figures.some((s) => !s.includes('text-ink'))) problems.push(`Booking preview: ink figures ${figures.filter((s) => s.includes('text-ink')).length}/3`);
+    if (figures.length !== 3 || figures.some((s) => !s.includes('text-ink'))) problems.push(`Rental details: ink figures ${figures.filter((s) => s.includes('text-ink')).length}/3`);
     if (!/<span className="text-faint">0\{index \+ 1\}<\/span>/.test(page)) problems.push('How it works numerals are not text-faint');
 
     // D10: the spec tiles, Pickup, How it works and the desktop aside keep their boxes.
@@ -192,36 +196,44 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
     for (const rel of [REVIEW, FEE]) problems.push(...hair(rel, src(rel)));
     // Summary grids take a top rule only: the hairline section that follows supplies the one
     // below (a border-y there drew a double rule 16px apart, seen in the S06 and S08 captures).
+    // 2026-12-02: Review's summary grid became a list of detail rows (no grid left to rule), and the
+    // confirmation's detail grid is the trip card's Pickup / Return pair.
     const review = src(REVIEW);
+    if (literals(review).some((x) => x.includes('grid grid-cols-3'))) problems.push('ReviewStep: a summary grid is back: re-pin its rule');
     const grids: [string, string[]][] = [
-      ['ReviewStep summary grid', literals(review).filter((x) => x.includes('grid grid-cols-3'))],
-      ['ConfirmationScreen detail grid', literals(src(CONF)).filter((x) => x.includes('grid grid-cols-2 gap-3'))],
+      ['ConfirmationScreen detail grid', literals(src(CONF)).filter((x) => x.startsWith('grid grid-cols-2'))],
     ];
     for (const [label, found] of grids) {
       if (found.length !== 1) problems.push(`${label}: ${found.length} literal(s)`);
       for (const s of found) problems.push(...missing(label, s, 'border-t border-line'), ...present(label, s, 'border-y', 'border-b'));
     }
-    // The verification row is the hairline section that opens just before the ID icon. Attempt 2
-    // (review N6): the separate "Verification" micro-label above it is gone (it floated over the rule).
+    // The verification row: not boxed, and no separate "Verification" micro-label (Attempt 2, review
+    // N6). Retired 2026-12-01: its hairline. In the gold look it is a detail row (a round icon well
+    // and two lines) spaced from the age row, not ruled from it.
     const driver = src(DRIVER);
-    const idAt = driver.indexOf('<IdCard');
-    const verification = idAt < 0 ? '' : driver.slice(driver.lastIndexOf('<div', idAt), idAt);
-    problems.push(...hair('DriverStep verification row', verification), ...present('DriverStep', driver, '>Verification<'));
+    const idAt = driver.indexOf('icon={IdCard}');
+    const verification = idAt < 0 ? '' : driver.slice(driver.lastIndexOf('<DetailRow', idAt), driver.indexOf('/>', idAt));
+    if (!verification) problems.push('DriverStep verification row: not found');
+    problems.push(...present('DriverStep', driver, '>Verification<'));
     if (literals(verification).some(isBox)) problems.push('DriverStep verification row: still boxed');
 
-    // No tinted icon tile is left in Driver or Confirmation.
+    // No tinted icon tile is left in Driver or Confirmation. (Confirmation's one gold wash is the
+    // mock-only demo stage switcher's selected pill, not an icon tile.)
     for (const rel of [DRIVER, CONF]) {
-      problems.push(...present(rel, src(rel), 'bg-gold/10'));
-      for (const s of literals(src(rel))) if (/(^|\s)h-10 w-10(\s|$)/.test(s) && /rounded-lg/.test(s)) problems.push(`${rel}: icon tile "${s}"`);
+      for (const s of literals(src(rel))) {
+        if (/(^|\s)h-10 w-10(\s|$)/.test(s) && /rounded-lg/.test(s)) problems.push(`${rel}: icon tile "${s}"`);
+        if (/\bbg-gold\/10\b/.test(s) && /(^|\s)(h|w)-\d|place-items-center/.test(s)) problems.push(`${rel}: tinted icon tile "${s}"`);
+      }
     }
+    if (literals(src(CONF)).filter((s) => /\bbg-gold\/10\b/.test(s)).some((s) => !s.includes("demoInfo.state === state") && !s.startsWith("'border-gold/60 bg-gold/10"))) problems.push(`${CONF}: a gold wash outside the demo stage switcher`);
 
-    // Confirmation keeps exactly the hero card and ReturnNotice as boxes.
+    // Confirmation's boxes (2026-12-02): the trip card, the closed booking's "Book again" card, the
+    // receipt, the operator card and ReturnNotice; nothing else.
     const conf = src(CONF);
     const confBoxes = literals(conf).filter(isBox);
-    const hero = confBoxes.filter((s) => s.includes('relative overflow-hidden rounded-2xl'));
     const notice = literals(sliceFunction(conf, 'ReturnNotice')).filter(isBox);
-    if (confBoxes.length !== 2 || hero.length !== 1 || notice.length !== 1) problems.push(`ConfirmationScreen boxes: ${confBoxes.map((s) => `"${s}"`).join(', ')}`);
-    for (const label of ['Charges', 'What happens next', 'Paid — your receipt', 'Operator rental total']) {
+    if (confBoxes.length !== BOX_BUDGET[CONF] || notice.length !== 1) problems.push(`ConfirmationScreen boxes: ${confBoxes.map((s) => `"${s}"`).join(', ')}`);
+    for (const label of ['Price details', 'Operator rental total']) {
       const at = conf.indexOf(label);
       if (at < 0) problems.push(`ConfirmationScreen: ${label} not found`);
       else problems.push(...hair(`ConfirmationScreen ${label}`, conf.slice(Math.max(0, conf.lastIndexOf('<div', conf.lastIndexOf('<div', at) - 1)), at)));
@@ -240,7 +252,7 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
     const sites = shadowSites();
     for (const site of sites) {
       if (!SHADOW_ALLOWLIST.includes(site)) problems.push(`shadow not in the Elevation budget: ${site}`);
-      if (goldCount(site)) problems.push(`gold in a shadow: ${site}`);
+      if (goldCount(site) && !GOLD_SHADOW_ALLOWLIST.includes(site)) problems.push(`gold in a shadow: ${site}`);
     }
     for (const allowed of SHADOW_ALLOWLIST) if (!sites.includes(allowed)) problems.push(`allowlisted shadow missing: ${allowed}`);
 
@@ -291,6 +303,8 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
     // Planted: a gold glow is caught twice (not allowlisted, gold).
     const planted = `x.tsx shadow-[0_0_24px_rgba(${[200, 166, 100].join(',')},.1)]`;
     expect(SHADOW_ALLOWLIST.includes(planted)).toBe(false);
+    expect(GOLD_SHADOW_ALLOWLIST.includes(planted)).toBe(false);
+    expect(GOLD_SHADOW_ALLOWLIST).toHaveLength(1);
     expect(goldCount(planted)).toBe(1);
 
     expect(problems).toEqual([]);

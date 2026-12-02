@@ -29,6 +29,7 @@ const CONFIRM = 'app/renters/confirm/page.tsx';
 const UNSUB = 'app/renters/unsubscribe/page.tsx';
 const SHARE = 'app/share/[operatorSlug]/[vehicleSlug]/page.tsx';
 const VERIFY = 'app/verify/page.tsx';
+const GOLD = 'components/drive-exotiq/flow/gold.tsx';
 
 /** A site: file, the JSX tag, and a substring that picks the one opening tag. */
 type Site = [label: string, rel: string, tag: string, anchor: string];
@@ -39,14 +40,19 @@ type Site = [label: string, rel: string, tag: string, anchor: string];
  */
 const CTA_SITES: Site[] = [
   ['VEP Book links (desktop aside + phone bar)', VEP, 'Link', 'bookHref'],
-  ['PaymentCard Complete payment', PAYCARD, 'button', 'onClick={pay}'],
+  // 2026-12-02: the pay card's button reads "Pay $X securely".
+  ['PaymentCard Pay securely', PAYCARD, 'button', 'onClick={pay}'],
+  // 2026-12-01/02: the booking steps' Continue and Request buttons (the gold look's pill), and a
+  // closed booking's "Book again".
+  ['GoldPill (Dates, Driver, Review)', GOLD, 'button', 'onClick={onClick}'],
+  ['ConfirmationScreen Book again', CONF, 'a', '/${cart.operator.slug}/${cart.vehicle.slug}'],
   ['Identity Verify identity', IDV, 'button', 'disabled={status'],
   ['Identity Continue to secure verification', IDV, 'a', 'href={hostedUrl}'],
   ['CancelBookingCard Keep booking', CANCEL, 'button', 'setConfirming(false)'],
   ['EmptyState Show all / Clear filters', EMPTY, 'Link', 'href={clearHref}'],
   ['SavedList Browse the fleet', SAVEDLIST, 'Link', 'href="/browse"'],
   ['not-found home', NOTFOUND, 'Link', 'href={home.href}'],
-  ['booking not-found home', BNOTFOUND, 'Link', 'NEXT_PUBLIC_DEFAULT_TEAM_SLUG'],
+  ['booking not-found home', BNOTFOUND, 'Link', 'defaultTeamSlug()'],
   ['/renters/confirmed Browse the fleet', CONFIRMED, 'Link', 'href="/browse"'],
   ['/renters/confirm submit', CONFIRM, 'button', 'type="submit"'],
   ['/share See this car', SHARE, 'Link', 'params.vehicleSlug'],
@@ -140,7 +146,20 @@ describe('MP-16 one CTA recipe, one primary per state (AC10-AC11)', () => {
       if (n) fills[rel] = n;
     }
     // RangeCalendar (2026-12-01): the storefront's copy of the flow calendar, with the same chosen disc.
-    const keep: Record<string, number> = { 'components/drive-exotiq/flow/DatesStep.tsx': 1, 'components/drive-exotiq/flow/ReviewStep.tsx': 1, 'components/browse/RangeCalendar.tsx': 1 };
+    // 2026-12-02, status marks, never buttons: the Filters & sort count badge, the pay card's
+    // finalizing dot, and on the Request sent page the booking pill's pulse dot and the timeline's
+    // done disc and current-step centre.
+    const keep: Record<string, number> = {
+      'components/drive-exotiq/flow/DatesStep.tsx': 1,
+      'components/drive-exotiq/flow/ReviewStep.tsx': 1,
+      'components/browse/RangeCalendar.tsx': 1,
+      [FILTERBAR]: 1,
+      [PAYCARD]: 1,
+      [CONF]: 3,
+    };
+    for (const rel of [FILTERBAR, PAYCARD, CONF]) {
+      for (const t of openTags(src(rel), 'button').concat(openTags(src(rel), 'a'), openTags(src(rel), 'Link'))) if (/\bbg-gold(?![A-Za-z0-9/-])/.test(classOf(t))) problems.push(`${rel}: a private gold-filled control ("${classOf(t)}")`);
+    }
     for (const [rel, n] of Object.entries(fills)) if (keep[rel] !== n) problems.push(`${rel}: ${n} private gold fill(s)`);
     for (const [rel, n] of Object.entries(keep)) if (fills[rel] !== n) problems.push(`${rel}: the kept gold fill is gone (${fills[rel] ?? 0}/${n})`);
 
@@ -185,8 +204,9 @@ describe('MP-16 one CTA recipe, one primary per state (AC10-AC11)', () => {
       const site = CTA_SITES.find((s) => s[0] === label)!;
       for (const c of siteClasses(site)) if (!/primary \? ctaClassName : ctaOutlineClassName/.test(c)) problems.push(`${label}: does not pick by primary ("${c}")`);
     }
+    // 2026-12-02: the same rule through the page's own name for that status (approved = pending_payment).
     const call = openTags(src(CONF), 'IdentityVerificationCard');
-    if (call.length !== 1 || !call[0].includes("primary={live?.status !== 'pending_payment'}")) problems.push('ConfirmationScreen: does not pass primary from the booking status');
+    if (call.length !== 1 || !(call[0].includes("primary={live?.status !== 'pending_payment'}") || (call[0].includes('primary={!approved}') && src(CONF).includes("const approved = live?.status === 'pending_payment';")))) problems.push('ConfirmationScreen: does not pass primary from the booking status');
     const verifyCall = openTags(src(VERIFY), 'IdentityVerificationCard');
     if (verifyCall.length !== 1 || verifyCall[0].includes('primary=')) problems.push('/verify: its IdentityVerificationCard call changed (it keeps the default)');
 

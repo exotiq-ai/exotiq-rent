@@ -80,3 +80,8 @@ export function tzTimeLabel(instantIso: string, timeZone: string): string {
     return '';
   }
 }
+
+/** "Mon, Dec 14" for a calendar day (YYYY-MM-DD), read at noon UTC so no time zone moves it. */
+export function formatWeekdayDate(iso: string): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+}

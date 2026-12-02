@@ -30,8 +30,10 @@ const SENTENCE: Record<WindowState, string> = {
   free: 'Free cancellation — full refund until Nov 8 (72h before pickup).',
   passed: 'The free cancellation window has passed.',
 };
-const GOOD = 'mt-1 text-label text-faint';
-const REQUIRED = ['text-faint', 'mt-1', 'text-label'];
+// 2026-12-02: the sentence grew from the 11px label step to 13px body-sm (one size for notes
+// site-wide); the faint token, the point of MP-21, is unchanged.
+const GOOD = 'mt-1 text-body-sm leading-5 text-faint';
+const REQUIRED = ['text-faint', 'mt-1', 'text-body-sm'];
 const FORBIDDEN = ['text-dim', 'text-dim2'];
 
 beforeAll(() => {
@@ -62,12 +64,12 @@ export function sentenceProblems(html: string, state: WindowState): string[] {
 
 const para = (cls: string, text: string) => `<div class="mt-5 text-center"><button type="button">Cancel this booking</button><p class="${cls}">${text}</p></div>`;
 const PLANTED: { why: string; state: WindowState; html: string; names: string }[] = [
-  { why: 'text-dim left in place', state: 'passed', html: para('mt-1 text-label text-dim', SENTENCE.passed), names: 'text-dim present' },
-  { why: 'text-dim2 substituted', state: 'free', html: para('mt-1 text-label text-dim2', SENTENCE.free), names: 'text-dim2 present' },
-  { why: 'another token substituted', state: 'free', html: para('mt-1 text-label text-muted', SENTENCE.free), names: 'text-faint missing' },
-  { why: 'text-faint added while text-dim stays', state: 'passed', html: para('mt-1 text-label text-faint text-dim', SENTENCE.passed), names: 'text-dim present' },
-  { why: 'mt-1 dropped', state: 'free', html: para('text-label text-faint', SENTENCE.free), names: 'mt-1 missing' },
-  { why: 'text-label dropped', state: 'passed', html: para('mt-1 text-faint', SENTENCE.passed), names: 'text-label missing' },
+  { why: 'text-dim left in place', state: 'passed', html: para('mt-1 text-body-sm text-dim', SENTENCE.passed), names: 'text-dim present' },
+  { why: 'text-dim2 substituted', state: 'free', html: para('mt-1 text-body-sm text-dim2', SENTENCE.free), names: 'text-dim2 present' },
+  { why: 'another token substituted', state: 'free', html: para('mt-1 text-body-sm text-muted', SENTENCE.free), names: 'text-faint missing' },
+  { why: 'text-faint added while text-dim stays', state: 'passed', html: para('mt-1 text-body-sm text-faint text-dim', SENTENCE.passed), names: 'text-dim present' },
+  { why: 'mt-1 dropped', state: 'free', html: para('text-body-sm text-faint', SENTENCE.free), names: 'mt-1 missing' },
+  { why: 'text-body-sm dropped', state: 'passed', html: para('mt-1 text-faint', SENTENCE.passed), names: 'text-body-sm missing' },
   { why: 'free sentence reworded', state: 'free', html: para(GOOD, 'Free cancellation until Nov 8.'), names: 'sentence reads' },
   { why: 'passed sentence reworded', state: 'passed', html: para(GOOD, 'The window has passed.'), names: 'sentence reads' },
   { why: 'paragraph gone', state: 'free', html: '<div class="mt-5 text-center"><button type="button">Cancel this booking</button></div>', names: 'found 0' },

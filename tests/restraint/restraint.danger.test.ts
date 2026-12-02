@@ -30,7 +30,9 @@ const count = (text: string, re: RegExp): number => (text.match(re) ?? []).lengt
 type Row = { label: string; text: () => string; must: string[]; mustNot?: RegExp[] };
 
 const ERROR_ROWS: Row[] = [
-  { label: 'DriverStep invalid field, DOB error, under-age banner', text: () => src(DRIVER), must: ['aria-[invalid=true]:border-danger/70', "'mt-2 text-body-sm leading-5 text-danger'", 'border-danger/45 bg-danger/10'], mustNot: [WARN] },
+  // 2026-12-01/02 (the gold look): the fields wear gold.tsx's goldFieldClassName (the invalid edge
+  // travels with it) and the DOB error sits 6px under its field like the other field errors.
+  { label: 'DriverStep invalid field, DOB error, under-age banner', text: () => `${src(DRIVER)}\n${between(src('components/drive-exotiq/flow/gold.tsx'), 'export const goldFieldClassName', ';')}`, must: ['const fieldClass = goldFieldClassName;', 'aria-[invalid=true]:border-danger/70', "'mt-1.5 text-body-sm leading-5 text-danger'", 'border-danger/45 bg-danger/10'], mustNot: [WARN] },
   // MP-26: the request button and its error banner moved from the deleted PayStep into the merged Review & Request step.
   { label: 'ReviewStep payError', text: () => src(REVIEW), must: ['border-danger/45 bg-danger/10'], mustNot: [WARN] },
   { label: 'QuoteNotice failure banner, title, retry', text: () => sliceFunction(src(SHARED), 'QuoteNotice'), must: ['border-danger/45 bg-danger/10', 'text-danger', 'rounded-lg border border-danger/45'], mustNot: [WARN] },

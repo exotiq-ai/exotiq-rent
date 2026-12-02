@@ -23,6 +23,8 @@ vi.mock('@/components/analytics/PostHogInit', () => ({
 vi.mock('@/components/drive-exotiq/fonts', () => ({ driveFontClassName: 'font-vars' }));
 
 import { BookingChrome, PhoneViewport } from '@/components/drive-exotiq/BookingChrome';
+import { SiteBar } from '@/components/browse/SiteBar';
+import config from '../../tailwind.config';
 import { FLOW_STEPS } from '@/components/drive-exotiq/flow/steps';
 import { stripComments } from '../design/lib/scan.mjs';
 import { type El, byAttr, classes, elements, hasClass, norm, outer, parseHtml, textOf } from '../fees/fixtures';
@@ -123,6 +125,34 @@ export function splitProgress(html: string): { without: string; cut: string } {
 
 type Golden = { baseSha: string; recordedAt: string; recordedOn: string; cases: Record<string, { without: string }>; cutAtBase: Record<string, string> };
 
+/**
+ * The laptop layout's deliberate edits to the panel frame (2026-12-02), applied to the base golden
+ * as exact substitutions so everything else is still compared byte for byte. Every one is scoped to
+ * lg and up (the site bar is `hidden lg:block`, the rail is `hidden` below lg), so the phone frame is
+ * the base frame unchanged:
+ *  1. the site bar above the panel, linking to the panel's close target;
+ *  2. a narrower centred column (1040px), wider gaps, less vertical padding;
+ *  3. a wider rail that clears the site bar when sticky, rising in on load;
+ *  4. a narrower, slightly shorter panel with the 24px radius;
+ *  5. the panel's own lockup hidden at lg (the site bar carries the brand there).
+ * (The golden's recorder is base-only and never overwrites, so the edits are named here instead.)
+ */
+export function withLaptopEdits(baseWithout: string, closeHref?: string): string {
+  const edits: [string, string][] = [
+    ['<div class="lg:mx-auto lg:flex lg:w-full lg:max-w-[1200px] lg:items-start lg:justify-center lg:gap-10 lg:px-8 lg:py-10">', `${renderToStaticMarkup(createElement(SiteBar, { homeHref: closeHref ?? '/', className: 'hidden lg:block' }))}<div class="lg:mx-auto lg:flex lg:w-full lg:max-w-[1040px] lg:items-start lg:justify-center lg:gap-12 lg:px-8 lg:py-8">`],
+    ['<aside class="hidden lg:sticky lg:top-10 lg:block lg:w-80 lg:shrink-0">', '<aside class="hidden animate-rise-in lg:sticky lg:top-24 lg:block lg:w-[380px] lg:shrink-0 xl:w-[420px]">'],
+    ['lg:mx-0 lg:h-[min(900px,calc(100dvh-5rem))] lg:rounded-2xl lg:border lg:border-line', 'lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'],
+    ['<div class="flex items-center justify-center">', '<div class="flex items-center justify-center lg:invisible">'],
+  ];
+  let out = baseWithout;
+  for (const [from, to] of edits) {
+    if (from.startsWith('<aside') && !out.includes(from)) continue; // only the case with a rail has one
+    if (out.split(from).length !== 2) throw new Error(`laptop edit anchor not found exactly once: ${from.slice(0, 60)}`);
+    out = out.replace(from, to);
+  }
+  return out;
+}
+
 describe('MP-17 AC14 golden (recorded from the base)', () => {
   it.skipIf(!process.env.MP17_RECORD_GOLDEN)('records the panel-frame golden before any source edit (MP17_RECORD_GOLDEN, never overwrites)', () => {
     const committed = lines(git('diff', '--name-only', BASE_SHA, 'HEAD')).filter(isSource);
@@ -156,9 +186,11 @@ describe('MP-17 frame', () => {
       else try { git('merge-base', '--is-ancestor', goldenCommit, firstSource); } catch { problems.push(`golden commit ${goldenCommit.slice(0, 7)} is not an ancestor of the first source commit ${firstSource.slice(0, 7)}`); }
     }
 
-    // Re-render with today's props and compare byte for byte, naming where it moved.
+    // Re-render with today's props and compare byte for byte, naming where it moved, after the
+    // laptop layout's named edits (withLaptopEdits).
     for (const [name, c] of Object.entries(CASES)) {
-      const want = golden.cases[name]?.without;
+      const base = golden.cases[name]?.without;
+      const want = base === undefined ? undefined : withLaptopEdits(base, c.now.closeHref as string | undefined);
       if (want === undefined) { problems.push(`${name}: no golden`); continue; }
       const { without, cut } = splitProgress(renderFrame(c.now, child));
       if (without !== want) {
@@ -170,9 +202,17 @@ describe('MP-17 frame', () => {
       if (c.stepped && cut.length === 0) problems.push(`${name}: nothing between the header row and the wrapper (the cut found no indicator)`);
     }
 
-    // Planted: one class added to the header row is caught by the same comparison.
+    // Planted: one class added to the header row is caught by the same comparison, and the laptop
+    // edits leave every class below lg as it was.
     const planted = golden.cases['step2-plain'].without.replace('grid flex-shrink-0', 'grid gap-1 flex-shrink-0');
     expect(planted).not.toBe(golden.cases['step2-plain'].without);
+    expect(withLaptopEdits(planted, '/exotiq')).not.toBe(withLaptopEdits(golden.cases['step2-plain'].without, '/exotiq'));
+    const baseTokens = new Set(golden.cases['step3-back-rail'].without.match(/class="[^"]*"/g)!.flatMap((c) => c.slice(7, -1).split(/\s+/)));
+    const edited = withLaptopEdits(golden.cases['step3-back-rail'].without);
+    const bar = edited.slice(edited.indexOf('<header'), edited.indexOf('</header>'));
+    const added = edited.replace(bar, '').match(/class="[^"]*"/g)!.flatMap((c) => c.slice(7, -1).split(/\s+/)).filter((t) => !baseTokens.has(t));
+    expect(added.filter((t) => !/^(lg|xl):/.test(t) && t !== 'animate-rise-in')).toEqual([]);
+    expect(bar).toContain('hidden lg:block');
 
     expect(problems).toEqual([]);
   });
@@ -348,10 +388,22 @@ describe('MP-17 frame', () => {
         for (const t of tokensOf(el)) if (FIXED.test(t)) problems.push(`step=${n}: fixed width ${t} on <${el.tag}>`);
       }
       for (const el of elements(p.nav)) if (tokensOf(el).some((t) => /(^|:)whitespace-nowrap$/.test(t))) problems.push(`step=${n}: whitespace-nowrap on <${el.tag}>`);
+      // 2026-12-02: the labels are 13px (body-sm, no small capitals) instead of the 11px micro step.
+      // They must still fit: at 320px the nav (px-4) leaves 288px for three flex-1 items with two
+      // 8px gaps, and each label, at a generous 0.65em per character, fits its item; truncate stays
+      // as the backstop.
+      const sizes = (config.theme?.extend?.fontSize ?? {}) as Record<string, [string, unknown]>;
+      const itemPx = (320 - 2 * 16 - 2 * 8) / 3;
+      if (!tokensOf(p.nav).includes('px-4') || !tokensOf(lists[0]).includes('gap-2')) problems.push(`step=${n}: the nav padding or the item gap changed; re-derive the 320px budget`);
       p.items.forEach((li, i) => {
         for (const t of ['min-w-0', 'flex-1']) if (!tokensOf(li).includes(t)) problems.push(`step=${n}: item ${i + 1} lacks ${t}`);
         const label = p.labels[i];
-        for (const t of ['truncate', 'text-micro']) if (!tokensOf(label).includes(t)) problems.push(`step=${n}: label ${i + 1} lacks ${t}`);
+        if (!tokensOf(label).includes('truncate')) problems.push(`step=${n}: label ${i + 1} lacks truncate`);
+        const step = tokensOf(label).map((t) => /^text-(micro|label|body-sm|body)$/.exec(t)?.[1]).find(Boolean);
+        if (!step) { problems.push(`step=${n}: label ${i + 1} has no size step of 15px or under`); return; }
+        const px = Number.parseFloat(sizes[step][0]) * 16;
+        const width = norm(textOf(label!)).length * 0.65 * px;
+        if (width > itemPx) problems.push(`step=${n}: label ${i + 1} needs ~${width.toFixed(0)}px of ${itemPx.toFixed(0)}px at 320px`);
       });
     }
     expect(problems).toEqual([]);

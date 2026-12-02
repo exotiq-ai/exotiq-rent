@@ -74,6 +74,8 @@ describe('MP-18 error boundary (AC11)', () => {
   it('error boundary shows title, try again and the home link', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_MODE', 'booking');
     vi.stubEnv('NEXT_PUBLIC_DEFAULT_TEAM_SLUG', undefined);
+    // A live deploy: no slug falls back to the Exotiq tenant (the mock demo's own fallback is pinned in homeLink.test.ts).
+    vi.stubEnv('NEXT_PUBLIC_EXOTIQ_RENT_DATA_MODE', 'supabase');
     const root = await render();
     const h1 = elements(root).filter((e) => e.tag === 'h1');
     expect(h1.map((e) => norm(textOf(e)))).toEqual(["That didn't go to plan."]);

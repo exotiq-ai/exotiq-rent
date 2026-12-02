@@ -78,26 +78,44 @@ const lits = (rel: string, needle: string): string[] => literals(src(rel)).filte
 export const GOLD_BUDGET: Record<string, number> = {
   [TOKENS]: 9,
   [CSS]: 6,
-  [CONF]: 1,
+  // 2026-12-02 (the next-generation look, "Request sent" + a timeline): 1 -> 14. The sheen, the
+  // booking pill's gold edge and pulse dot, the demo stage switcher's selected pill (edge + wash,
+  // mock only), the "Price details" disclosure label, the trip total and the receipt total, and the
+  // timeline: the done line, the done disc and its halo, the current step's ring and centre, "Now".
+  [CONF]: 14,
   [DATES]: 7,
-  [REVIEW]: 3,
-  [DRIVER]: 2,
+  // 2026-12-02: 3 -> 2. The total is ink in the gold checkout look; the Protect switch keeps its ON
+  // fill and focus ring. (The price lines' gold comes through gold.tsx's goldText.)
+  [REVIEW]: 2,
+  // 2026-12-01: DriverStep's two field-focus references moved into gold.tsx (goldFieldClassName); its row is 0.
   [EMAIL]: 2,
   [SHARED]: 1,
-  [PAYCARD]: 1,
+  // 2026-12-02 (pay card redesign): 1 -> 4. The total figure, the card's gold edge and gold glow, and
+  // the finalizing dot.
+  [PAYCARD]: 4,
   [VEP]: 1,
   [GALLERY]: 1,
   // 2026-12-01 (owner decision: the storefront gets the booking flow's gold calendar): the dates
   // button takes the shared focus ring, and the calendar sheet carries the flow calendar's chosen
   // disc, its three wash layers and its day focus ring.
-  [FILTERBAR]: 2,
+  // 2026-12-02 (Filters & sort): 2 -> 4, the Clear-dates button's focus ring and the active-filter
+  // count badge on the Filters & sort button.
+  [FILTERBAR]: 4,
   'components/browse/RangeCalendar.tsx': 5,
+  // 2026-12-01/02 (the gold look shared by the three booking steps): the gold text recipe and the
+  // field's focus edge and ring (DriverStep's two, moved here). The gold pill takes ctaClassName.
+  'components/drive-exotiq/flow/gold.tsx': 3,
+  // 2026-12-02 (laptop layout): the booking rail's trip total, the same gold figure as the phone's pinned bar.
+  [FLOW]: 1,
+  // 2026-12-02: the verified state's check badge.
+  [IDV]: 1,
 };
 export const GOLD_UNTOUCHED: Record<string, number> = {
   'app/share/[operatorSlug]/[vehicleSlug]/opengraph-image.tsx': 4,
   'app/preview/page.tsx': 4,
 };
-export const GOLD_TOTAL_CEILING = 49;
+// 49 -> 69 (2026-12-02): the rows above that the next-generation look raised or added, each named there.
+export const GOLD_TOTAL_CEILING = 69;
 
 /** Budget findings for a census map: unlisted files, files over their row, untouched files moved, the total. */
 export function goldBudgetProblems(byFile: Record<string, number>): string[] {
@@ -115,29 +133,36 @@ export function goldBudgetProblems(byFile: Record<string, number>): string[] {
   return problems;
 }
 
-/** Icon list (AC2e): file, JSX tag, the class every classed occurrence must carry. */
+/**
+ * Icon list (AC2e): file, JSX tag, the class every classed occurrence must carry; INHERIT means
+ * the icon names no colour of its own and takes its line's neutral text colour.
+ * 2026-12-02: ConfirmationScreen's Sparkles and DatesStep's select chevron are gone with their
+ * elements (the lock on ConfirmationScreen is the circle-wrapped one below). Icons that now sit in a
+ * round well (storefront policies, the booking steps' detail rows, Review's notes) take the well's
+ * colour: WELLS pins those. The identity card's verified check is gold by design (its GOLD_BUDGET row).
+ */
+const INHERIT = '(inherit)';
 const ICONS: [string, string, string][] = [
   [VEP, 'spec.icon', 'text-muted'],
   [VEP, 'CalendarDays', 'text-muted'],
   [VEP, 'MapPin', 'text-muted'],
   [VEP, 'ShieldCheck', 'text-muted'],
   [GALLERY, 'MapPin', 'text-muted'],
-  [CONF, 'LockKeyhole', 'text-muted'],
-  [CONF, 'Sparkles', 'text-muted'],
   [ACTIONS, 'CalendarPlus', 'text-muted'],
-  [DATES, 'ChevronDown', 'text-muted'],
   [FILTERBAR, 'CalendarDays', 'text-muted'],
   [FILTERBAR, 'SlidersHorizontal', 'text-muted'],
   [FILTERFORM, 'CalendarDays', 'text-muted'],
   [FILTERFORM, 'ChevronDown', 'text-muted'],
   [BROWSE, 'SlidersHorizontal', 'text-muted'],
-  [SF, 'FileCheck2', 'text-muted'],
-  [SF, 'ShieldCheck', 'text-muted'],
-  [REVIEW, 'LockKeyhole', 'text-muted'],
-  [DRIVER, 'IdCard', 'text-muted'],
-  [IDV, 'BadgeCheck', 'text-ink'],
+  [REVIEW, 'LockKeyhole', INHERIT],
   [IDV, 'ShieldCheck', 'text-muted'],
   [SHARED, 'CheckCircle2', 'text-verified'],
+];
+/** Round icon wells (2026-12-02): file, the well's opening classes, the neutral colour its icon takes. */
+const WELLS: [string, string, string][] = [
+  [SF, 'grid h-10 w-10 shrink-0 place-items-center rounded-full', 'text-muted'],
+  ['components/drive-exotiq/flow/gold.tsx', 'grid h-11 w-11 shrink-0 place-items-center rounded-full', 'text-ink'],
+  [REVIEW, 'grid h-10 w-10 shrink-0 place-items-center rounded-full', 'text-ink'],
 ];
 /** Circle wrappers (`grid h-14 w-14 …`) whose icon has no class of its own. */
 const CIRCLE_FILES = [CONF, EMPTY, SAVEDLIST, NOTFOUND, BNOTFOUND, SF];
@@ -148,7 +173,9 @@ export function iconProblems(label: string, text: string, tag: string, expected:
   if (classed.length === 0) return [`${label} <${tag}>: no classed occurrence`];
   return classed.flatMap((c) => [
     ...(goldCount(c) ? [`${label} <${tag}>: gold in "${c}"`] : []),
-    ...(c.includes(expected) ? [] : [`${label} <${tag}>: "${c}" lacks ${expected}`]),
+    ...(expected === INHERIT
+      ? (/(^|\s)text-(?!body|label|micro|title|heading|display)[a-z]/.test(c) ? [`${label} <${tag}>: "${c}" names its own colour`] : [])
+      : c.includes(expected) ? [] : [`${label} <${tag}>: "${c}" lacks ${expected}`]),
   ]);
 }
 
@@ -182,8 +209,9 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
     expect(planted).toContain('components/x/Planted.tsx: 2 gold reference(s), file is not in the budget (must be 0)');
     expect(planted).toContain(`${TOKENS}: 10 gold reference(s), ceiling 9`);
     expect(planted).toContain(`total: ${GOLD_TOTAL_CEILING + 3} gold references, ceiling ${GOLD_TOTAL_CEILING}`);
-    // The sheen element is the one reference ConfirmationScreen keeps (AC13b), and nothing else there is gold.
-    expect(goldCount(prepare(CONF, read(CONF)).replace(/\banimate-gold-sheen\b/, ''))).toBe(0);
+    // Retired 2026-12-02: "the sheen is the only gold on ConfirmationScreen". The Request sent page's
+    // timeline and totals are gold by design (its budget row names each); the sheen element itself
+    // is still required exactly once (restraint.preserve AC13b).
 
     expect(goldBudgetProblems(byFile)).toEqual([]);
   });
@@ -198,24 +226,21 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
       }
     }
 
-    // (b) the min-rental chip is ink on line2; Verified is the only coloured chip on a card.
-    const chip = lits(CARD, 'absolute left-3 top-3');
-    if (chip.length !== 1) problems.push(`(b) min-rental chip literal count ${chip.length}`);
-    for (const s of chip) problems.push(...missing('(b) min-rental chip', s, 'border-line2', 'text-ink'), ...(goldCount(s) ? [`(b) min-rental chip: gold in "${s}"`] : []));
+    // (b) Verified is the only coloured chip on a card. (Retired 2026-12-02: the min-rental chip's
+    // pin. The chip left the photo; a minimum is stated on the car page and enforced at the dates step.)
+    if (lits(CARD, 'absolute left-3 top-3').length !== 0) problems.push('(b) a chip is back in the photo\'s top-left corner: re-pin it ink on line2');
     const verified = lits(CARD, 'border-verified/35');
     if (verified.length !== 1 || !verified[0].includes('text-verified')) problems.push('(b) the Verified chip lost text-verified');
 
-    // (c) stat figures are ink, never tiles: storefront About and the vehicle phone preview.
-    const about = sliceFunction(src(SF), 'AboutCard');
-    const aboutFigures = literals(about).filter((s) => s.includes('font-medium leading-none tabular-nums'));
-    if (aboutFigures.length !== 3) problems.push(`(c) AboutCard: ${aboutFigures.length} figure literals, expected 3`);
-    for (const s of aboutFigures) if (!s.includes('text-ink') || goldCount(s)) problems.push(`(c) AboutCard figure: "${s}"`);
-    problems.push(...present('(c) AboutCard', about, 'bg-surface2'));
-    const preview = between(src(VEP), 'Booking preview', 'Pickup');
+    // (c) stat figures are ink, never tiles: the vehicle page's phone facts ("Booking preview",
+    // renamed "Rental details" on 2026-12-02). The storefront About card and its figures are gone
+    // with the cars-first storefront (no About or Why column), so they have no pin left.
+    if (/function AboutCard\b/.test(src(SF))) problems.push('(c) the storefront About card is back: re-pin its figures ink');
+    const preview = between(src(VEP), 'Rental details', 'specs.length');
     const previewFigures = literals(preview).filter((s) => s.includes('font-medium leading-none'));
-    if (previewFigures.length !== 3) problems.push(`(c) Booking preview: ${previewFigures.length} figure literals, expected 3`);
-    for (const s of previewFigures) if (!s.includes('text-ink') || goldCount(s)) problems.push(`(c) Booking preview figure: "${s}"`);
-    problems.push(...present('(c) Booking preview', preview, 'bg-surface2'));
+    if (previewFigures.length !== 3) problems.push(`(c) Rental details: ${previewFigures.length} figure literals, expected 3`);
+    for (const s of previewFigures) if (!s.includes('text-ink') || goldCount(s)) problems.push(`(c) Rental details figure: "${s}"`);
+    problems.push(...present('(c) Rental details', preview, 'bg-surface2'));
     // ...and no stat tile is left anywhere in the renter tree.
     const tiles = statTileCount();
     if (tiles !== 0) problems.push(`(c) ${tiles} stat tile(s) left (${STAT_TILE})`);
@@ -227,6 +252,12 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
 
     // (e) icons in the Icon list, and the circle wrappers of icons with no class of their own.
     for (const [rel, tag, expected] of ICONS) problems.push(...iconProblems(`(e) ${rel}`, src(rel), tag, expected));
+    for (const [rel, needle, colour] of WELLS) {
+      const wells = lits(rel, needle);
+      if (wells.length === 0) problems.push(`(e) ${rel}: no icon well "${needle}"`);
+      for (const s of wells) problems.push(...missing(`(e) ${rel} icon well`, s, colour), ...(goldCount(s) ? [`(e) ${rel} icon well: gold`] : []));
+    }
+    if (lits(IDV, 'shrink-0 text-gold').length !== 1) problems.push('(e) the identity card\'s verified check is not the one budgeted gold icon');
     for (const rel of CIRCLE_FILES) {
       const circles = lits(rel, 'h-14 w-14');
       if (circles.length === 0) problems.push(`(e) ${rel}: no circle wrapper found`);
@@ -239,6 +270,8 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
 
     // Planted: a gold icon and a stat tile are caught by the same functions.
     expect(iconProblems('planted', '<Heart className="text-gold" />', 'Heart', 'text-muted')).toHaveLength(2);
+    expect(iconProblems('planted', '<Lock className="mt-0.5 text-gold" />', 'Lock', INHERIT)).toHaveLength(2);
+    expect(iconProblems('planted', '<Lock className="mt-0.5 shrink-0" />', 'Lock', INHERIT)).toEqual([]);
     expect(literals('<div className="rounded-lg bg-surface2 p-3">x</div>').filter((s) => s.includes(STAT_TILE))).toHaveLength(1);
 
     expect(problems).toEqual([]);
@@ -289,12 +322,21 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
       if (pending.length !== 1) problems.push(`${rel} pending hairline literal count ${pending.length}`);
       for (const s of pending) problems.push(...missing(`${rel} pending hairline`, s, 'bg-ink', 'motion-reduce:animate-none'), ...(goldCount(s) ? [`${rel} pending hairline: gold`] : []));
     }
-    for (const s of lits(FILTERBAR, 'px-1.5 py-0.5')) problems.push(...missing('FilterBar active-count badge', s, 'bg-surface2', 'text-ink'), ...(goldCount(s) ? ['FilterBar badge: gold'] : []));
+    // 2026-12-02: the active-filter count sits on the Filters & sort button as a gold badge (its
+    // FILTERBAR budget row), dark goldInk figures on the fill; the button itself selects in ink.
+    const badges = lits(FILTERBAR, 'px-1.5 py-0.5');
+    if (badges.length !== 1) problems.push(`FilterBar active-count badge literal count ${badges.length}`);
+    for (const s of badges) problems.push(...missing('FilterBar active-count badge', s, 'bg-gold', 'text-goldInk'));
+    for (const s of lits(FILTERBAR, 'inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border')) problems.push(...missing('FilterBar Filters & sort button', s, "'border-ink bg-surface2 text-ink'"), ...(goldCount(s) ? ['FilterBar Filters & sort button: gold'] : []));
 
-    // Gallery thumbnail: an ink ring, no glow.
-    const thumb = between(src(GALLERY), 'style={{', '}}');
-    problems.push(...missing('VehicleGallery thumbnail', thumb, '1.5px solid ${tone.ink}'), ...present('VehicleGallery thumbnail', thumb, 'boxShadow'));
-    if (goldCount(thumb)) problems.push('VehicleGallery thumbnail: gold');
+    // Gallery thumbnail: an ink edge, no glow. (2026-12-02: the desktop thumbnail strip marks the
+    // shown photo with an ink border class instead of an inline 1.5px ink outline.)
+    const thumbs = lits(GALLERY, 'relative h-20 w-32 shrink-0 overflow-hidden rounded-xl border');
+    if (thumbs.length !== 1) problems.push(`VehicleGallery thumbnail literal count ${thumbs.length}`);
+    for (const thumb of thumbs) {
+      problems.push(...missing('VehicleGallery thumbnail', thumb, "'border-ink'"), ...present('VehicleGallery thumbnail', thumb, 'shadow'));
+      if (goldCount(thumb)) problems.push('VehicleGallery thumbnail: gold');
+    }
 
     // Hearts: saved is an ink fill, unsaved muted.
     const heart = between(src(SAVEBTN), 'const heart =', '\n');
@@ -310,18 +352,22 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
     if (goldCount(control)) problems.push('.control-check/.control-radio: gold');
     problems.push(...missing('.control-check:checked tick', between(css, '.control-check:checked {', '}'), `%23${tone.goldInk.slice(1)}`));
 
-    // Status dots are faint.
-    for (const [rel, needle] of [[SF, 'h-1.5 w-1.5 shrink-0 rounded-full'], [BROWSE, 'h-1.5 w-1.5 shrink-0 rounded-full'], [EMAIL, 'h-1.5 w-1.5 shrink-0 rounded-full'], [DATES, 'h-1.5 w-1.5 -translate-x-1/2']] as const) {
+    // Status dots are faint. (The storefront's dot left with its hero, 2026-12-02.)
+    if (lits(SF, 'h-1.5 w-1.5 shrink-0 rounded-full').length !== 0) problems.push(`${SF}: a status dot is back: re-pin it faint`);
+    for (const [rel, needle] of [[BROWSE, 'h-1.5 w-1.5 shrink-0 rounded-full'], [EMAIL, 'h-1.5 w-1.5 shrink-0 rounded-full'], [DATES, 'h-1.5 w-1.5 -translate-x-1/2']] as const) {
       const dots = lits(rel, needle);
       if (dots.length !== 1) problems.push(`${rel} status dot literal count ${dots.length}`);
       for (const s of dots) problems.push(...missing(`${rel} status dot`, s, 'bg-faint'), ...(goldCount(s) ? [`${rel} status dot: gold`] : []));
     }
 
-    // Reserved chip and its pulse dot; the terminal badge unchanged; the share chip dot.
+    // The booking pill over the car photo and its pulse dot; the share chip dot. 2026-12-02: a live
+    // booking's pill has a gold edge and a gold pulse (the Request sent look, CONF budget row); a
+    // closed booking's stays neutral. The timeline's current-step centre pulses gold too.
     const reserved = lits(CONF, 'animate-reserve-pop');
-    if (reserved.length !== 1) problems.push(`Reserved chip literal count ${reserved.length}`);
-    for (const s of reserved) problems.push(...missing('Reserved chip', s, "'bg-line/60 text-muted'", 'bg-panel', 'border-line2', 'text-ink'), ...(goldCount(s) ? ['Reserved chip: gold'] : []));
-    for (const rel of [CONF, SHARE]) for (const s of lits(rel, 'animate-pulse rounded-full')) problems.push(...missing(`${rel} pulse dot`, s, 'bg-ink'));
+    if (reserved.length !== 1) problems.push(`Booking pill literal count ${reserved.length}`);
+    for (const s of reserved) problems.push(...missing('Booking pill', s, "'border-line2 bg-panel/80 text-muted'", "'border-gold/40 bg-panel/75 text-ink'", 'backdrop-blur'));
+    for (const s of lits(CONF, 'animate-pulse rounded-full')) problems.push(...missing(`${CONF} pulse dot`, s, 'bg-gold'));
+    for (const s of lits(SHARE, 'animate-pulse rounded-full')) problems.push(...missing(`${SHARE} pulse dot`, s, 'bg-ink'));
 
     // ReturnNotice: neutral good tone, warn tone unchanged.
     const notice = sliceFunction(src(CONF), 'ReturnNotice');
@@ -329,15 +375,19 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
     if (goldCount(notice)) problems.push('ReturnNotice: gold');
 
     // Action cards: neutral, no tiles, no glow; the countdown pill neutral, urgent warn.
-    for (const rel of [IDV, PAYCARD]) problems.push(...present(rel, src(rel), 'border-gold', 'bg-goldWash', 'bg-gold/10', 'shadow-['));
-    const pill = lits(PAYCARD, 'flex shrink-0 items-center gap-1 rounded-full');
+    // 2026-12-02: the pay card is the one action card with a gold edge and glow, and its finalizing
+    // dot pulses gold (PAYCARD budget row); the identity card stays neutral, and neither gets a tile.
+    problems.push(...present(IDV, src(IDV), 'border-gold', 'bg-goldWash', 'bg-gold/10', 'shadow-['));
+    problems.push(...present(PAYCARD, src(PAYCARD), 'bg-goldWash', 'bg-gold/10'));
+    const pill = lits(PAYCARD, 'flex shrink-0 items-center gap-1.5 rounded-full');
     if (pill.length !== 1) problems.push(`PaymentCard pill literal count ${pill.length}`);
     for (const s of pill) problems.push(...missing('PaymentCard pill', s, "'bg-warn/15 text-warn'", "'bg-surface2 text-ink'"));
-    for (const s of lits(PAYCARD, 'animate-pulse rounded-full')) problems.push(...missing('PaymentCard finalizing dot', s, 'bg-ink'));
+    for (const s of lits(PAYCARD, 'animate-pulse rounded-full')) problems.push(...missing('PaymentCard finalizing dot', s, 'bg-gold'));
 
     // The two selected states the contract keeps gold.
     const dates = src(DATES);
-    if ((dates.match(/\bbg-gold\/10\b/g) ?? []).length !== 3) problems.push('DatesStep: the range tint must stay gold (3)');
+    // 2026-12-02: the gold look's range wash is 15% (was 10%).
+    if ((dates.match(/\bbg-gold\/15\b/g) ?? []).length !== 3) problems.push('DatesStep: the range tint must stay gold (3)');
     if ((dates.match(/\bbg-gold(?![A-Za-z0-9/-])/g) ?? []).length !== 1) problems.push('DatesStep: the selected disc must stay gold (1)');
     if (!/protectionOn \? 'bg-gold' : 'bg-line'/.test(src(REVIEW))) problems.push('ReviewStep: the Protect switch ON must stay gold');
 
@@ -355,10 +405,10 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
     // Over photos (the icon variant) the unsaved heart takes the photo chips' ink; the labelled pill on a solid surface stays muted.
     if (!/saved \? 'fill-ink text-ink' : variant === 'pill' \? 'text-muted' : 'text-ink'/.test(heart)) problems.push(`SaveButton heart: ${heart.trim()}`);
     if (goldCount(heart)) problems.push('SaveButton heart: gold');
-    // Its backing is the same translucent pill the min-rental chip uses on the photo.
+    // Its backing is the photo chips' translucent pill (the min-rental chip that shared it left the
+    // photo on 2026-12-02; the backing is pinned on the button itself).
     const pill = lits(SAVEBTN, 'grid h-9 w-9 place-items-center rounded-full');
-    const chip = lits(CARD, 'absolute left-3 top-3');
-    for (const [label, s] of [['icon button', pill[0] ?? ''], ['min-rental chip', chip[0] ?? '']] as const) problems.push(...missing(label, s, 'border-line2', 'bg-panel/70', 'text-ink', 'backdrop-blur'));
+    problems.push(...missing('icon button', pill[0] ?? '', 'border-line2', 'bg-panel/70', 'text-ink', 'backdrop-blur'));
     // Worst case: the 70% panel over pure white (a sky, white paint).
     const backdrop = mix(tone.panel, '#ffffff', 0.7);
     const ink = contrast(tone.ink, backdrop);
@@ -370,7 +420,7 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
 
   it('price and total figures are gold on neutral frames', () => {
     const problems: string[] = [];
-    if (priceClassName !== 'shrink-0 text-title-sm font-medium leading-none text-gold') problems.push(`priceClassName changed: ${priceClassName}`);
+    if (priceClassName !== 'shrink-0 text-title-sm font-semibold leading-none tabular-nums text-gold') problems.push(`priceClassName changed: ${priceClassName}`);
 
     // Vehicle page: aside rate gold; the hero eyebrow faint with only the price span gold.
     const rate = lits(VEP, 'mt-3 flex items-baseline gap-2');
@@ -378,28 +428,37 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
     for (const s of lits(GALLERY, '${eyebrowClassName}')) {
       if (!s.includes('text-faint') || goldCount(s)) problems.push(`VehicleGallery eyebrow: "${s}"`);
     }
-    if (!/<span className="text-gold">From <Money cents=\{dailyRateCents\} \/>\/day<\/span>/.test(src(GALLERY))) problems.push('VehicleGallery: the price span is not text-gold');
+    if (!/<span className="text-gold">from <Money cents=\{dailyRateCents\} \/>\/day<\/span>/.test(src(GALLERY))) problems.push('VehicleGallery: the price span is not text-gold');
 
     // The headline totals: gold figure, neutral frame (MP-26: Review & Request carries the flow's one total).
+    // 2026-12-02: Review's total row is ink in the gold checkout look (its price lines carry the gold
+    // with Protect on, nothing with it off), so only its neutral frame is pinned there; the pay
+    // card's total is the card's gold figure.
     const frames: [string, string, RegExp][] = [
       // The pinned bar's total (BarSummary, 2026-12-01): 22px so it fits beside the button on a 320px phone.
-      ['BarSummary', sliceFunction(src(SHARED), 'BarSummary'), /<span className="text-title font-medium text-gold"><Money cents=\{amountCents\} \/><\/span>/],
-      ['ReviewStep Total once approved', around(src(REVIEW), 'Total once approved', 260), /className="text-gold"><Money cents=\{m\.grandTotalCents\} large \/>/],
-      ['PaymentCard Total due', around(src(PAYCARD), '<span>Total due</span>', 200), /<span className="text-gold"><Money cents=\{rentalCents \+ exotiqCents\} large \/><\/span>/],
+      ['BarSummary', sliceFunction(src(SHARED), 'BarSummary'), /<span className="text-title font-semibold text-gold"><Money cents=\{amountCents\} \/><\/span>/],
+      ['PaymentCard Total due', around(src(PAYCARD), 'Total due', 200), /className="text-title font-semibold tabular-nums text-gold"><Money cents=\{totalCents\} \/>/],
     ];
     for (const [label, text, figure] of frames) {
       if (!figure.test(text)) problems.push(`${label}: the figure is not text-gold`);
       problems.push(...present(label, text, 'border-gold', 'bg-goldWash', 'tone.goldWash', 'shadow-['));
     }
+    const reviewTotal = around(src(REVIEW), 'data-money="total"', 300);
+    if (!/<Money cents=\{m\.grandTotalCents\} \/>/.test(reviewTotal)) problems.push('ReviewStep total: the figure is not m.grandTotalCents');
+    problems.push(...present('ReviewStep total', reviewTotal, 'border-gold', 'bg-goldWash', 'tone.goldWash', 'shadow-['));
     problems.push(...present('BarSummary', sliceFunction(src(SHARED), 'BarSummary'), 'accent'));
 
     // Line items, subtotals, receipts, the rail rate and the D5 stat figures stay ink.
     for (const rel of [FEE, FEEGROUPS]) if (goldCount(src(rel))) problems.push(`${rel} (the two-party money card) carries gold`);
-    if (goldCount(src(CONF).replace(/\banimate-gold-sheen\b/, ''))) problems.push('ConfirmationScreen (receipt rows, totals) carries gold beyond the sheen');
+    // ConfirmationScreen (2026-12-02): gold beyond the sheen is budgeted (timeline, pill), but of its
+    // figures only the two totals (the trip's and the receipt's) are gold; every line stays ink.
+    const confFigures = literals(src(CONF)).filter((s) => /(^|\s)tabular-nums(\s|$)/.test(s));
+    const goldFigures = confFigures.filter((s) => goldCount(s));
+    if (goldFigures.length !== 2) problems.push(`ConfirmationScreen: ${goldFigures.length} gold figure literal(s), expected the 2 totals`);
+    for (const s of goldFigures) if (!s.includes('text-title font-semibold')) problems.push(`ConfirmationScreen gold figure is not a total: "${s}"`);
     const rail = between(src(FLOW), 'Daily rate', '</div>');
     if (goldCount(rail) || !rail.includes('text-ink')) problems.push('BookingFlow rail Daily rate is not ink');
-    if (goldCount(sliceFunction(src(SF), 'AboutCard'))) problems.push('AboutCard (Lowest rate) carries gold');
-    if (goldCount(between(src(VEP), 'Booking preview', 'Pickup'))) problems.push('Booking preview (Per day) carries gold');
+    if (goldCount(between(src(VEP), 'Rental details', 'specs.length'))) problems.push('Rental details (Per day) carries gold');
 
     // Money's formatting is untouched (statement parity).
     if (sliceFunction(read(CHROME), 'Money').trimEnd() !== MONEY_BASE) problems.push('Money changed');

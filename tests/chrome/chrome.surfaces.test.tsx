@@ -145,12 +145,19 @@ describe('MP-17 surfaces', () => {
     };
     const verify = async () => renderToStaticMarkup(await VerifyRoute({ searchParams: {} }));
 
-    // Booking mode, default team.
+    // Booking mode, default team, on a live deploy (the data-mode switch names the live data).
     vi.stubEnv('NEXT_PUBLIC_SITE_MODE', 'booking');
     vi.stubEnv('NEXT_PUBLIC_DEFAULT_TEAM_SLUG', undefined);
+    vi.stubEnv('NEXT_PUBLIC_EXOTIQ_RENT_DATA_MODE', 'supabase');
     check('NotFound', renderToStaticMarkup(createElement(NotFound)), 'This page took a wrong turn.', 'Continue browsing', '/exotiq');
     check('BookingNotFound', renderToStaticMarkup(createElement(BookingNotFound)), 'This booking needs its secure link.', 'Continue browsing', '/exotiq');
     check('/verify', await verify(), 'This link is incomplete', 'Back to the booking site', '/exotiq');
+
+    // The mock demo has no `exotiq` tenant (defaultTeamSlug, 2026-12-02): all three lead to its demo storefront.
+    vi.stubEnv('NEXT_PUBLIC_EXOTIQ_RENT_DATA_MODE', 'mock');
+    check('NotFound mock', renderToStaticMarkup(createElement(NotFound)), 'This page took a wrong turn.', 'Continue browsing', '/desert-exotic-rentals');
+    check('BookingNotFound mock', renderToStaticMarkup(createElement(BookingNotFound)), 'This booking needs its secure link.', 'Continue browsing', '/desert-exotic-rentals');
+    check('/verify mock', await verify(), 'This link is incomplete', 'Back to the booking site', '/desert-exotic-rentals');
 
     // A custom default team flows into all three.
     vi.stubEnv('NEXT_PUBLIC_DEFAULT_TEAM_SLUG', 'acme');
@@ -178,8 +185,12 @@ describe('MP-17 surfaces', () => {
     if (current.length !== 1) problems.push(`${current.length} current items`);
     else if (norm(textOf(current[0])) !== 'Dates') problems.push(`current item reads "${norm(textOf(current[0]))}"`);
     if (navs[0] && current[0] && !elements(navs[0]).includes(current[0])) problems.push('the current item is not inside the progress');
-    const header = elements(root).find((e) => e.tag === 'div' && classes(e).join(' ') === 'mb-4');
-    const eyebrow = header?.children.find((c): c is El => typeof c !== 'string');
+    // The step's eyebrow is the element right before its one <h1> (StepHeader's mb-4 header until
+    // 2026-12-01; the gold look's GoldTitle since).
+    const h1s = elements(root).filter((e) => e.tag === 'h1');
+    if (h1s.length !== 1) problems.push(`${h1s.length} <h1>`);
+    const siblings = h1s[0]?.parent?.children.filter((c): c is El => typeof c !== 'string') ?? [];
+    const eyebrow = siblings[siblings.indexOf(h1s[0]) - 1];
     if (!eyebrow || norm(textOf(eyebrow)) !== 'Step 1 of 3') problems.push(`eyebrow "${eyebrow ? norm(textOf(eyebrow)) : ''}"`);
 
     // Source: the chrome gets the flow's own step, nothing added, no total.

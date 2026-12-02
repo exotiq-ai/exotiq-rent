@@ -275,19 +275,24 @@ describe('MP-30 the flag flips both ways in one process', () => {
       const on = phase === 'true';
       const label = `phase ${i + 1} (${on ? 'on' : 'off'})`;
       env(phase);
-      const surfaces: [string, string, string | null][] = [
-        ['review FX-T1S1P0', review(p0), 'review-FX-T1S1P0.html'],
-        ['review mock', review(null), 'review-mock-no-quote.html'],
-        ['payment FX-T1S1P0', payment(p0), 'payment-FX-T1S1P0.html'],
-        ['requested FX-T1S1P0', await confirmation('requested', p0), null],
-        ['mock confirmation', await confirmation('mock'), 'mock-confirmation.html'],
-        ['storefront (about)', await storefront(true), 'storefront-about.html'],
-        ['storefront (no about)', await storefront(false), 'storefront-no-about.html'],
+      // [name, render, golden, flag surface]. 2026-12-02: the pay card names Protect only for a booking
+      // that carries a Protect charge (declined here, so no word either way), and the storefront names
+      // it nowhere since its About column went: both must stay silent with the flag off and match
+      // their goldens with it on, but the flag no longer brings a Protect word to them.
+      const surfaces: [string, string, string | null, boolean][] = [
+        ['review FX-T1S1P0', review(p0), 'review-FX-T1S1P0.html', true],
+        ['review mock', review(null), 'review-mock-no-quote.html', true],
+        ['payment FX-T1S1P0', payment(p0), 'payment-FX-T1S1P0.html', false],
+        ['requested FX-T1S1P0', await confirmation('requested', p0), null, true],
+        ['mock confirmation', await confirmation('mock'), 'mock-confirmation.html', true],
+        ['storefront (about)', await storefront(true), 'storefront-about.html', false],
+        ['storefront (no about)', await storefront(false), 'storefront-no-about.html', false],
       ];
-      for (const [name, html, g] of surfaces) {
+      for (const [name, html, g, flagSurface] of surfaces) {
         const hits = censusHits(html);
         if (!on && hits.length) problems.push(`${label} ${name}: ${hits.length} Protect word(s), first ${hits[0]}`);
-        if (on && !hits.length) problems.push(`${label} ${name}: no Protect word with the flag on`);
+        if (on && flagSurface && !hits.length) problems.push(`${label} ${name}: no Protect word with the flag on`);
+        if (on && !flagSurface && hits.length) problems.push(`${label} ${name}: ${hits.length} Protect word(s) on a surface the flag does not drive, first ${hits[0]}`);
         if (on && g && html !== golden(g)) problems.push(`${label} ${name}: differs from the base golden ${g}`);
       }
       const bodies = await requestBodies(p1cart, phase);

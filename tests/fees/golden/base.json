@@ -3,10 +3,10 @@
  "recordedAt": "67c8744024391cc22421b2827864e7ef4e42ac36",
  "recordedOn": "2026-10-06T03:22:10.630Z",
  "files": {
-  "dates-step.html": "360fc93f3a83eafef5d869ce8c6f24f011d13bbd523f4c6b2f1e32d0aaca0d19",
-  "driver-step.html": "06dca89befb1acdf59405c8876be9bf355b28458e94a5b1d021d81d2ce9cd03b",
+  "dates-step.html": "ec4342535cae16216b43090fc35dc8a943dccc169d27b4d138f3ea1c24bcea0c",
+  "driver-step.html": "c3ecb98ef068b86c0a6d89ac56ef43b5a2c2b95e5f2d407c3f26e66c18b8058a",
   "sticky-footer.html": "06110e8e16a3cfc0b35cea86cae9367a7bd780c3b0a0b759c21a68146b708b7e",
-  "panel-header-row.html": "5a75df85fe49aa6c2f5aefa9e3a8de49b2c3497a8fc30546c994ccef64534f48",
+  "panel-header-row.html": "923a7797ce690d8b54708c4c641715de917f1a2175dd9b0440bae9c40be19034",
   "protect-switch-on.html": "97b55e73f02c19d14ff37290acbbb2fb10b8cb3a76411101ffc696fbb956c4f2",
   "protect-switch-off.html": "85f9ecbbf8e01b35c04b26c8b7bf4f32c3b8597ede56beb97ac499e1c49b17f4"
  },
@@ -28,6 +28,15 @@
    "files": [
     "dates-step.html",
     "driver-step.html"
+   ]
+  },
+  {
+   "why": "Next-generation look (2026-12-02): Dates and Driver in the gold look (GoldTitle header, gold pill, Driver fields and detail rows, the Dates calendar card and rate line), one 13px sentence-case label recipe; the panel's logo lockup hides on laptops where the site bar shows it.",
+   "on": "2026-12-02",
+   "files": [
+    "dates-step.html",
+    "driver-step.html",
+    "panel-header-row.html"
    ]
   }
  ]
