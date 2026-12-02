@@ -92,15 +92,6 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
     );
   }
 
-  const heroVehicle = vehicles[0];
-  // The operator's own hero when they set one in the Command Center, else the first car's photo.
-  const hero = team.storefrontHeroUrl
-    ? { src: team.storefrontHeroUrl, alt: team.name, position: 'object-center' }
-    : heroVehicle.heroImage
-      ? { src: heroVehicle.heroImage, alt: heroVehicle.name, position: 'object-[50%_52%]' }
-      : null;
-  const minRate = Math.min(...vehicles.map((vehicle) => vehicle.dailyRateCents));
-  const minDays = Math.min(...vehicles.map((vehicle) => vehicle.minRentalDays));
   // Storefront filters (MP-8): the same query language and core as /browse,
   // over this tenant's fleet only. Facets come from the whole fleet so a chip
   // always names something that exists here; paging is off — a storefront

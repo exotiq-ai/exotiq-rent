@@ -125,7 +125,7 @@ export async function ConfirmationScreen({
   const place = `${cart.operator.city}, ${cart.operator.state}`;
   const idVerified = Boolean(live?.identityVerified);
   const timeline: TimelineStep[] = [
-    { key: 'request', title: 'Request sent', note: 'Nothing has been charged.', stage: 'done' },
+    { key: 'request', title: 'Request sent', note: paid ? 'Your request reached the rental company.' : 'Nothing has been charged.', stage: 'done' },
     {
       key: 'approve',
       title: approved || paid ? `Approved by ${cart.operator.name}` : `${cart.operator.name} reviews it`,
