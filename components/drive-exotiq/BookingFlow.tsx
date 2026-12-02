@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { BookingChrome, Money } from './BookingChrome';
 import { createBookingCart, createRenterBooking } from '@/domain/booking/service';
 import { getDataMode } from '@/domain/booking/config';
+import { displayDailyRateCents, feesIncludedInDailyRate } from '@/domain/booking/displayPrice';
 import { track } from '@/components/analytics/posthog';
 import { loadQuote, quoteKey, quotingEnabled, QuoteUnavailableError, type QuoteState } from '@/domain/booking/quote';
 import { defaultProtection } from '@/domain/booking/protect';
@@ -53,9 +54,8 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
     // premium (rent-create-booking 400s only on an unknown value), so "no selection" would buy it.
     const seeded = seededDates(vehicle, initialDates) ?? base.dates;
     const base5 = recomputeBookingCart({ ...base, dates: seeded, protection: defaultProtection(), extras: [] });
-    if (getDataMode() !== 'supabase') return base5;
-    // Live mode additionally starts the driver form empty — the base cart
-    // carries a demo identity that is only correct for mock and /preview.
+    // The driver form starts empty in both modes (demo 2026-12-02, owner: "start empty"): the base
+    // cart's demo identity is for /preview only, and a demo reviewer should try the real form.
     return recomputeBookingCart({ ...base5, driver: { name: '', dob: '', phone: '', email: '' } });
   });
   const [reserving, setReserving] = useState(false);
@@ -171,7 +171,7 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
         <h2 className="mt-2 text-title leading-[1.15] text-ink" style={serifStyle}>{vehicle.name}</h2>
         <p className="mt-1 text-label text-muted">{operator.city}, {operator.state}</p>
         <dl className="mt-4 space-y-2 border-t border-line pt-4 text-body-sm">
-          <div className="flex justify-between gap-4"><dt className="text-muted">Daily rate</dt><dd className="text-ink"><Money cents={vehicle.dailyRateCents} /></dd></div>
+          <div className="flex justify-between gap-4"><dt className="text-muted">{feesIncludedInDailyRate() ? 'Per day, fees included' : 'Daily rate'}</dt><dd className="text-ink"><Money cents={displayDailyRateCents(vehicle.dailyRateCents, operator)} /></dd></div>
           {vehicle.minRentalDays > 1 && <div className="flex justify-between gap-4"><dt className="text-muted">Minimum</dt><dd className="text-ink">{vehicle.minRentalDays} days</dd></div>}
         </dl>
         <p className="mt-4 text-label leading-5 text-faint">Your dates and total are confirmed in the steps. {operator.name} reviews every request before payment.</p>

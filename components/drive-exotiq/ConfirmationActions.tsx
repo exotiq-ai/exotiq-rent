@@ -98,7 +98,7 @@ export function ConfirmationActions({
     <>
       <button type="button" onClick={share} className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-4 text-body font-semibold ${ctaOutlineClassName}`}>
         {copied ? <Check size={16} /> : <Share2 size={16} />}
-        {copied ? 'Link copied' : 'Share your Exotiq'}
+        {copied ? 'Link copied' : 'Share this trip'}
       </button>
       <button type="button" onClick={addToCalendar} className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-4 text-body font-semibold ${ctaOutlineClassName}`}>
         <CalendarPlus size={16} className="text-muted" />

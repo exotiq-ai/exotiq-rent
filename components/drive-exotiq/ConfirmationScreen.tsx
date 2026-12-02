@@ -1,8 +1,8 @@
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { LockKeyhole, Mail, Phone, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, LockKeyhole, Mail, Phone } from 'lucide-react';
 import { getBookingConfirmation, createBookingCart } from '@/domain/booking/service';
-import { formatRangeLabel, tzDate, tzTimeLabel } from '@/domain/booking/dates';
+import { tzDate, tzTimeLabel } from '@/domain/booking/dates';
 import { formatMoney } from '@/domain/booking/totals';
 import { HTitle, Money, PhoneViewport } from './BookingChrome';
 import { CancelBookingCard } from './CancelBookingCard';
@@ -12,7 +12,8 @@ import { foldFees } from './feeGroups';
 import { IdentityVerificationCard } from './IdentityVerificationCard';
 import { recomputeBookingCart } from './flow/state';
 import { PaymentCard } from './PaymentCard';
-import { microLabelClassName } from '@/components/browse/tokens';
+import { displaySerifStyle, microLabelClassName, serifStyle } from '@/components/browse/tokens';
+import { daysBetween } from '@/domain/booking/marketplaceQuery';
 // TODO(PROTECT_ENABLED): see domain/booking/protect.ts. The requested note and the cancel card name protection only when the flag is on or the booking carries a Protect charge.
 import { mentionProtect } from '@/domain/booking/protect';
 
@@ -65,9 +66,6 @@ export async function ConfirmationScreen({
   // "10:00 AM" pickup tile was mock-cart bleed while the renter's real chosen
   // time (inside start_at) was discarded.
   const tz = live?.timezone ?? cart.operator.timezone ?? 'UTC';
-  const dateLabel = live
-    ? formatRangeLabel(tzDate(live.startAt, tz), tzDate(live.endAt, tz))
-    : formatRangeLabel(cart.dates.start, cart.dates.end);
   const pickupLabel = live ? (tzTimeLabel(live.startAt, tz) || cart.pickupTime) : cart.pickupTime;
   // totalLabel is defined below, after exotiqLegCents — the headline "Total"
   // must be the renter's FULL total, and live.totalCents alone is only the
@@ -91,12 +89,6 @@ export async function ConfirmationScreen({
     : approved
       ? { badge: 'Approved', title: 'Approved. Pay to confirm.', sub: 'Pay from the secure link below before the deadline.' }
       : { badge: 'Request sent', title: 'Request sent', sub: `${cart.operator.name} is reviewing your request. Nothing has been charged yet.` };
-  const deposit = `${cart.operator.name} collects a refundable deposit at pickup.`;
-  const nextSteps = paid
-    ? [`${cart.operator.name} confirms handoff details before pickup.`, 'You get reminders before your rental starts.', deposit]
-    : approved
-      ? ['Pay from the secure link below.', 'Verify your ID if you have not yet (about 2 minutes).', `${cart.operator.name} confirms handoff details before pickup.`, deposit]
-      : [`${cart.operator.name} reviews your request.`, 'Once approved, we email you a secure payment link.', 'Verify your ID (about 2 minutes). You can do it now.', deposit];
   // The operator's email and phone appear once the booking is paid (owner decision, 2026-12-01):
   // before that the operator reaches the renter, and questions go through the confirmation email.
   const contactShared = Boolean(live?.paidAt);
@@ -118,38 +110,110 @@ export async function ConfirmationScreen({
     ['requested', 'pending_documents', 'pending_payment', 'confirmed'].includes(live.status),
   );
 
+  // Demo 2026-12-02 (owner: "make it super luxury and impressive"): the car full width, the trip
+  // at a glance, and where the booking stands as a timeline of the real steps in their real order.
+  const startIso = live ? tzDate(live.startAt, tz) : cart.dates.start;
+  const endIso = live ? tzDate(live.endAt, tz) : cart.dates.end;
+  const tripDays = Math.max(1, daysBetween(startIso, endIso));
+  const place = `${cart.operator.city}, ${cart.operator.state}`;
+  const idVerified = Boolean(live?.identityVerified);
+  const timeline: TimelineStep[] = [
+    { key: 'request', title: 'Request sent', note: 'Nothing has been charged.', stage: 'done' },
+    {
+      key: 'approve',
+      title: approved || paid ? `Approved by ${cart.operator.name}` : `${cart.operator.name} reviews it`,
+      note: approved || paid ? 'Your dates are held for you.' : 'They check the dates and your details now.',
+      stage: approved || paid ? 'done' : 'now',
+    },
+    {
+      key: 'pay',
+      title: paid ? 'Paid' : 'Pay from your secure link',
+      note: paid ? 'Paid in full.' : approved ? 'Use the payment card below before the deadline.' : 'We email the link once approved. Nothing is charged before.',
+      stage: paid ? 'done' : approved ? 'now' : 'next',
+    },
+    {
+      key: 'verify',
+      title: idVerified ? 'ID verified' : 'Verify your ID',
+      note: idVerified ? 'The rental company has been told.' : 'About 2 minutes with your driver\u2019s license. You can do it now.',
+      stage: idVerified ? 'done' : 'next',
+      action: idVerified ? undefined : 'verify',
+    },
+    {
+      key: 'pickup',
+      title: 'Pick up your car',
+      note: `${weekdayDate(startIso)} at ${pickupLabel}, ${place}. The rental company collects a refundable deposit at pickup.`,
+      stage: 'next',
+    },
+  ];
+
   return (
     <PhoneViewport className="font-[var(--font-drive-inter)]" closeHref={`/${cart.operator.slug}`} layout="panel">
-      <section className="flex-1 overflow-y-auto px-4 pb-8 pt-2 [scrollbar-width:none]">
-        {returnNotice && <ReturnNotice {...returnNotice} />}
-        <div className="relative overflow-hidden rounded-2xl border border-line bg-surface">
-          <div className="relative h-56">
-            {cart.vehicle.heroImage
-              ? <Image src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill sizes="393px" className="object-cover" />
-              : <div className="absolute inset-0 bg-gradient-to-br from-surface2 to-panel" />}
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent to-surface" />
-            {/* One-time celebration: a single champagne-gold sheen across the car. */}
-            <div aria-hidden className="animate-gold-sheen pointer-events-none absolute inset-y-0 w-1/3" />
-            <div className={`animate-reserve-pop absolute right-3 top-3 rounded-full px-3 py-1 text-label ${terminal ? 'bg-line/60 text-muted' : 'border border-line2 bg-panel/70 text-ink backdrop-blur'}`}>{!terminal && <span className="mr-2 inline-block h-2 w-2 animate-pulse rounded-full bg-ink" />}{terminal ? terminal.badge : state.badge}</div>
+      <section className="flex-1 overflow-y-auto px-4 pb-10 pt-0 [scrollbar-width:none]">
+        {returnNotice && <div className="pt-3"><ReturnNotice {...returnNotice} /></div>}
+        {/* The car, edge to edge. Nothing sits on the photo but a pill with its own backdrop; the
+            gradient settles into the page colour so the heading below reads on solid ground. */}
+        <div className="relative -mx-4 aspect-[4/3] overflow-hidden bg-surface">
+          {cart.vehicle.heroImage
+            ? <Image src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill priority sizes="(min-width: 1024px) 480px, 100vw" className="object-cover object-[50%_55%]" />
+            : <div className="absolute inset-0 bg-gradient-to-br from-surface2 to-panel" />}
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-panel" />
+          {/* One-time celebration: a single champagne-gold sheen across the car. */}
+          <div aria-hidden className="animate-gold-sheen pointer-events-none absolute inset-y-0 w-1/3" />
+          <div className={`animate-reserve-pop absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-body-sm backdrop-blur ${terminal ? 'border-line2 bg-panel/80 text-muted' : 'border-gold/40 bg-panel/75 text-ink'}`}>
+            {!terminal && <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-gold" />}
+            Booking {confirmation.bookingRef}
           </div>
-          <div className="p-4"><HTitle>{terminal ? terminal.title : state.title}</HTitle>{!terminal && <p className="mt-2 text-body leading-6 text-muted">{state.sub}</p>}<p className="mt-2 text-body-sm text-faint">Booking {confirmation.bookingRef}</p></div>
         </div>
-        {terminal && (
-          <div className="mt-4 border-t border-line pt-4 text-body leading-6 text-muted">{terminal.note}</div>
-        )}
-        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 rounded-2xl border border-line bg-surface p-4 text-body"><Detail label="Dates" value={dateLabel} /><Detail label="Pickup" value={pickupLabel} /><Detail label="Location" value={live ? (live.pickupAddress ?? `${cart.operator.city}, ${cart.operator.state}`) : cart.vehicle.pickupLocation.address} /><Detail label="Total" value={totalLabel} /></div>
-        {!terminal && (
-          // Identity state is NOT inferable from booking status: an operator
-          // approving or editing a booking moves it out of pending_documents
-          // without any verification having happened, and claiming "identity
-          // verified" then is a false assurance to the renter and the operator.
-          // The card resolves the truth from the identity endpoints instead
-          // (an already-verified email returns verified+reused on first tap).
-          // identity_verified is now ON the row (live.identityVerified, T-15) —
-          // consuming it to render verified without a tap is the card's next
-          // enhancement; the card still resolves truth from the endpoints.
-          <IdentityVerificationCard bookingRef={confirmation.bookingRef} confirmationToken={accessToken} primary={live?.status !== 'pending_payment'} />
-        )}
+
+        <div className="relative -mt-6">
+          <h1 className="text-display leading-[1.1] text-ink" style={displaySerifStyle}>{terminal ? terminal.title : state.title}</h1>
+          {!terminal && <p className="mt-2 text-body-lg leading-7 text-muted">{state.sub}</p>}
+          {terminal && <p className="mt-2 text-body leading-6 text-muted">{terminal.note}</p>}
+        </div>
+
+        {/* The trip at a glance. */}
+        <div className="mt-6 overflow-hidden rounded-3xl border border-line bg-surface">
+          <div className="flex items-center gap-4 p-5">
+            <div className="min-w-0 flex-1">
+              <div className="text-title-sm leading-6 text-ink" style={serifStyle}>{cart.vehicle.name}</div>
+              <div className="mt-1 text-body-sm text-muted">{cart.operator.name} · {place}</div>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 border-t border-line">
+            <div className="p-5">
+              <div className="text-body-sm text-faint">Pickup</div>
+              <div className="mt-1 text-body-lg text-ink">{weekdayDate(startIso)}</div>
+              <div className="text-body text-muted">{pickupLabel}</div>
+            </div>
+            <div className="border-l border-line p-5">
+              <div className="text-body-sm text-faint">Return</div>
+              <div className="mt-1 text-body-lg text-ink">{weekdayDate(endIso)}</div>
+              <div className="text-body text-muted">{tripDays} {tripDays === 1 ? 'day' : 'days'}</div>
+            </div>
+          </div>
+          <div className="flex items-end justify-between gap-4 border-t border-line bg-surface2/60 px-5 py-4">
+            <div>
+              <div className="text-body text-ink">Total</div>
+              <div className="text-body-sm text-faint">Includes all fees</div>
+            </div>
+            <div className="text-title font-semibold tabular-nums text-gold">{totalLabel}</div>
+          </div>
+          {!live && (
+            /* Native disclosure: this screen renders on the server and works without JavaScript. */
+            <details className="group border-t border-line">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-5 text-body-sm font-semibold text-gold [&::-webkit-details-marker]:hidden">
+                Price details
+                <ChevronDown size={16} aria-hidden className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <div className="space-y-2.5 px-5 pb-5 text-body">
+                <div className="flex justify-between gap-3"><span className="text-ink">Rental <span className="ml-1 text-body-sm text-faint">{cart.totals.days} × <Money cents={cart.vehicle.dailyRateCents} /></span></span><span className="tabular-nums text-ink"><Money cents={cart.totals.operatorTotalCents} /></span></div>
+                <div className="flex justify-between gap-3"><span className="text-ink">Service fee</span><span className="tabular-nums text-ink"><Money cents={cart.totals.exotiqTotalCents} /></span></div>
+                <p className="pt-1 text-body-sm leading-5 text-faint">Your card shows two charges once you pay: {cart.operator.name} for the rental and EXOTIQ RENT for the service fee.</p>
+              </div>
+            </details>
+          )}
+        </div>
+
         {/* Booking-time snapshots (T-15): instructions are operator free text —
             plain text only, never interpreted as HTML or links. */}
         {live?.pickupInstructions && (
@@ -160,24 +224,36 @@ export async function ConfirmationScreen({
             {live.mileageLimitPerDay} miles/day included{live.mileageOverageRate ? ` · then $${live.mileageOverageRate.toFixed(2)}/mile` : ''} — terms locked at booking.
           </p>
         )}
-        {!live && (
-          <>
-            {/* Demo 2026-12-02: the same three lines as the Review step's price details. */}
-            <div className="mt-4 border-t border-line pt-4">
-              <div className="mb-3 text-body font-medium">Price</div>
-              <div className="space-y-2.5 text-body">
-                <div className="flex justify-between gap-3"><span className="text-ink">Rental <span className="ml-1 text-body-sm text-faint">{cart.totals.days} × <Money cents={cart.vehicle.dailyRateCents} /></span></span><span className="tabular-nums text-ink"><Money cents={cart.totals.operatorTotalCents} /></span></div>
-                <div className="flex justify-between gap-3"><span className="text-ink">Service fee</span><span className="tabular-nums text-ink"><Money cents={cart.totals.exotiqTotalCents} /></span></div>
-                <div className="flex justify-between gap-3 border-t border-line pt-2.5 font-medium"><span className="text-ink">Total</span><span className="tabular-nums text-ink"><Money cents={cart.totals.grandTotalCents} /></span></div>
-              </div>
-              <p className="mt-3 text-body-sm leading-5 text-faint">Nothing is charged until you pay from the link. Your card then shows two charges: {cart.operator.name} for the rental and EXOTIQ RENT for the service fee.</p>
-            </div>
-            <div className="mt-4 rounded-xl border border-line bg-surface p-4">
-              <div className="flex items-center gap-2 text-body font-medium"><LockKeyhole size={16} className="text-muted" />Deposit at pickup</div>
-              <p className="mt-1 text-body leading-6 text-muted">Not part of this total. {cart.operator.name} collects a refundable deposit; the amount varies by rental company.</p>
-            </div>
-          </>
+
+        {!terminal && (
+          <section aria-labelledby="booking-progress" className="mt-8">
+            <h2 id="booking-progress" className="text-title-sm text-ink" style={serifStyle}>Where your booking stands</h2>
+            <ol className="mt-5">
+              {timeline.map((step, index) => (
+                <li key={step.key} className="relative flex gap-4 pb-7 last:pb-0">
+                  {index < timeline.length - 1 && (
+                    <span aria-hidden className={`absolute left-[15px] top-8 bottom-0 w-px ${step.stage === 'done' ? 'bg-gold/60' : 'bg-line'}`} />
+                  )}
+                  <TimelineDot stage={step.stage} />
+                  <div className="min-w-0 flex-1 pt-1">
+                    <div className={`text-body-lg leading-6 ${step.stage === 'next' ? 'text-muted' : 'text-ink'}`}>
+                      {step.title}
+                      {step.stage === 'now' && <span className="ml-2 align-middle text-body-sm text-gold">Now</span>}
+                    </div>
+                    <p className="mt-1 text-body leading-6 text-faint">{step.note}</p>
+                    {step.action === 'verify' && (
+                      // Identity state is NOT inferable from booking status (an operator approving or
+                      // editing a booking moves it on without any verification); the card resolves
+                      // the truth from the identity endpoints.
+                      <IdentityVerificationCard bare bookingRef={confirmation.bookingRef} confirmationToken={accessToken} primary={!approved} />
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
+
         {live && live.status === 'pending_payment' && live.paymentDueAt && accessToken && (
           <PaymentCard
             bookingRef={confirmation.bookingRef}
@@ -224,14 +300,10 @@ export async function ConfirmationScreen({
             <p className="text-body-sm leading-5 text-faint">{mentionProtect(live.protectionTotalCents) ? 'Trip fees and protection are itemized at payment, once the operator approves.' : 'Trip fees are itemized at payment, once the operator approves.'}</p>
           </div>
         )}
-        <div className="mt-4 border-t border-line pt-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface2 text-ink">{initialsOf(cart.operator.name)}</div><div className="flex-1"><div className="text-body font-medium">{cart.operator.name}</div><div className="text-body-sm text-muted">{terminal ? (contactShared && cart.operator.phone ? 'Questions about this booking? Call any time.' : 'Questions about this booking? Reply to your confirmation email.') : contactShared ? 'Reach out any time before pickup' : 'Will reach out before pickup'}</div></div>{contactShared && (live?.supportEmail ?? cart.operator.supportEmail) && <a href={`mailto:${live?.supportEmail ?? cart.operator.supportEmail}`} className="rounded-full border border-line2 p-2 text-muted transition hover:text-ink" aria-label="Email operator"><Mail size={16} /></a>}{contactShared && (live?.supportPhone ?? cart.operator.phone) && <a href={`tel:${live?.supportPhone ?? cart.operator.phone}`} className="rounded-full border border-line2 p-2 text-muted transition hover:text-ink" aria-label="Call operator"><Phone size={16} /></a>}</div></div>
+
+        <div className="mt-8 rounded-3xl border border-line bg-surface p-5"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface2 text-ink">{initialsOf(cart.operator.name)}</div><div className="flex-1"><div className="text-body font-medium">{cart.operator.name}</div><div className="text-body-sm text-muted">{terminal ? (contactShared && cart.operator.phone ? 'Questions about this booking? Call any time.' : 'Questions about this booking? Reply to your confirmation email.') : contactShared ? 'Reach out any time before pickup' : 'Your rental company. They contact you before pickup.'}</div></div>{contactShared && (live?.supportEmail ?? cart.operator.supportEmail) && <a href={`mailto:${live?.supportEmail ?? cart.operator.supportEmail}`} className="rounded-full border border-line2 p-2 text-muted transition hover:text-ink" aria-label="Email operator"><Mail size={16} /></a>}{contactShared && (live?.supportPhone ?? cart.operator.phone) && <a href={`tel:${live?.supportPhone ?? cart.operator.phone}`} className="rounded-full border border-line2 p-2 text-muted transition hover:text-ink" aria-label="Call operator"><Phone size={16} /></a>}</div></div>
         {!terminal && (
-          <>
-            <div className="mt-4 border-t border-line pt-4"><div className="mb-3 flex items-center gap-2 text-body font-medium"><Sparkles size={16} className="text-muted" />What happens next</div>{/* The deposit step describes an in-person handoff, not a link: Exotiq
-                takes no part in the deposit, so there is nothing for us to email and
-                no amount for us to quote. */}
-              {nextSteps.map((item, index) => <div key={item} className="flex gap-3 border-t border-line py-3 text-body text-muted"><span className="text-faint">0{index + 1}</span>{item}</div>)}</div>
-            <ConfirmationActions
+          <ConfirmationActions
               bookingRef={confirmation.bookingRef}
               vehicleName={cart.vehicle.name}
               operatorName={cart.operator.name}
@@ -242,7 +314,6 @@ export async function ConfirmationScreen({
               pickupTime={pickupLabel}
               location={live ? (live.pickupAddress ?? `${cart.operator.city}, ${cart.operator.state}`) : cart.vehicle.pickupLocation.address}
             />
-          </>
         )}
         {cancellable && live && accessToken && (
           <CancelBookingCard
@@ -257,6 +328,28 @@ export async function ConfirmationScreen({
       </section>
     </PhoneViewport>
   );
+}
+
+type TimelineStep = { key: string; title: string; note: string; stage: 'done' | 'now' | 'next'; action?: 'verify' };
+
+/** Done: a filled gold disc with a check. Now: a gold ring with a pulsing centre. Next: a quiet ring. */
+function TimelineDot({ stage }: { stage: TimelineStep['stage'] }) {
+  if (stage === 'done') {
+    return <span aria-hidden className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold text-goldInk"><Check size={16} strokeWidth={2.5} /></span>;
+  }
+  if (stage === 'now') {
+    return (
+      <span aria-hidden className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-gold bg-panel">
+        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-gold motion-reduce:animate-none" />
+      </span>
+    );
+  }
+  return <span aria-hidden className="relative z-10 h-8 w-8 shrink-0 rounded-full border-2 border-line2 bg-panel" />;
+}
+
+/** "Mon, Dec 14" for a calendar day (YYYY-MM-DD), read at noon UTC so no time zone moves it. */
+function weekdayDate(iso: string): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 }
 
 type ReturnNoticeProps = { tone: 'good' | 'warn'; title: string; body: string };
@@ -304,8 +397,4 @@ function ReturnNotice({ tone, title, body }: ReturnNoticeProps) {
       <p className="mt-1 text-body-sm leading-5 text-ink">{body}</p>
     </div>
   );
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return <div><div className={`${microLabelClassName} text-faint`}>{label}</div><div className="mt-1 text-ink">{value}</div></div>;
 }

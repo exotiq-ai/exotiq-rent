@@ -30,6 +30,7 @@ export function IdentityVerificationCard({
   confirmationToken,
   initialStatus,
   primary = true,
+  bare = false,
 }: {
   bookingRef: string;
   confirmationToken?: string;
@@ -37,6 +38,9 @@ export function IdentityVerificationCard({
   /** One gold button per state (MP-16, D3): false while payment is the renter's next step, so the
    * verify action yields to "Complete payment" and takes the quiet secondary style. Style only. */
   primary?: boolean;
+  /** Demo 2026-12-02: inside the confirmation's timeline, which already titles the step. Renders
+   * the action alone (or a one-line verified state) without the card around it. */
+  bare?: boolean;
 }) {
   const [status, setStatus] = useState<IdentityVerificationStatus | 'idle'>(initialStatus ?? 'idle');
   const [errorReason, setErrorReason] = useState<string | undefined>();
@@ -120,14 +124,22 @@ export function IdentityVerificationCard({
     }
   };
 
+  if (status === 'verified' && bare) {
+    return (
+      <div className="mt-3 flex items-center gap-2 text-body text-ink">
+        <BadgeCheck size={18} className="shrink-0 text-gold" />
+        ID verified. The rental company has been told.
+      </div>
+    );
+  }
   if (status === 'verified') {
     return (
       <div className="mt-4 rounded-xl border border-line bg-surface p-4">
         <div className="flex items-center gap-3">
           <BadgeCheck size={20} className="shrink-0 text-ink" />
           <div>
-            <div className="text-body font-medium text-ink">Identity verified — booking confirmed</div>
-            <p className="mt-1 text-body-sm leading-5 text-muted">You&apos;re all set. The operator has been notified.</p>
+            <div className="text-body font-medium text-ink">ID verified</div>
+            <p className="mt-1 text-body-sm leading-5 text-muted">The rental company has been told.</p>
           </div>
         </div>
       </div>
@@ -152,6 +164,45 @@ export function IdentityVerificationCard({
     );
   }
 
+  const action = (
+    <>
+      {missingToken ? (
+        <p className="mt-3 rounded-lg border border-line bg-field px-3 py-2.5 text-body-sm leading-5 text-muted">
+          Open the link in your confirmation email to verify — it carries the
+          secure access code for this booking.
+        </p>
+      ) : hostedUrl ? (
+        <>
+          <a
+            href={hostedUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-body font-semibold ${primary ? ctaClassName : ctaOutlineClassName}`}
+          >
+            <ShieldCheck size={16} />
+            Continue to secure verification
+          </a>
+          <p className="mt-2 text-center text-label leading-4 text-faint">
+            Opens Stripe in a new tab. Leave this page open — it updates on its own when you&apos;re done.
+          </p>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={begin}
+          disabled={status === 'processing'}
+          className={`mt-3 w-full rounded-xl px-5 py-3.5 text-body font-semibold disabled:opacity-60 ${primary ? ctaClassName : ctaOutlineClassName}`}
+        >
+          {status === 'processing' ? 'Verifying…' : 'Verify identity'}
+        </button>
+      )}
+      {status === 'processing' && slowNote && (
+        <p className="mt-2 text-center text-label text-faint">Still processing — you can close this page; the operator sees the result either way.</p>
+      )}
+    </>
+  );
+  if (bare) return <div className="mt-1">{action}</div>;
+
   return (
     <div className="mt-4 rounded-xl border border-line bg-surface p-4">
       <div className="flex items-start gap-3">
@@ -159,39 +210,7 @@ export function IdentityVerificationCard({
         <div className="flex-1">
           <div className="text-body font-medium text-ink">Verify your ID</div>
           <p className="mt-1 text-body leading-6 text-muted">About 2 minutes with your driver&apos;s license. Stripe, our verification partner, checks it. Exotiq never stores your ID.</p>
-          {missingToken ? (
-            <p className="mt-3 rounded-lg border border-line bg-field px-3 py-2.5 text-body-sm leading-5 text-muted">
-              Open the link in your confirmation email to verify — it carries the
-              secure access code for this booking.
-            </p>
-          ) : hostedUrl ? (
-            <>
-              <a
-                href={hostedUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`mt-3 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-body font-semibold ${primary ? ctaClassName : ctaOutlineClassName}`}
-              >
-                <ShieldCheck size={16} />
-                Continue to secure verification
-              </a>
-              <p className="mt-2 text-center text-label leading-4 text-faint">
-                Opens Stripe in a new tab. Leave this page open — it updates on its own when you&apos;re done.
-              </p>
-            </>
-          ) : (
-            <button
-              type="button"
-              onClick={begin}
-              disabled={status === 'processing'}
-              className={`mt-3 w-full rounded-xl px-5 py-3.5 text-body font-semibold disabled:opacity-60 ${primary ? ctaClassName : ctaOutlineClassName}`}
-            >
-              {status === 'processing' ? 'Verifying…' : 'Verify identity'}
-            </button>
-          )}
-          {status === 'processing' && slowNote && (
-            <p className="mt-2 text-center text-label text-faint">Still processing — you can close this page; the operator sees the result either way.</p>
-          )}
+          {action}
         </div>
       </div>
     </div>

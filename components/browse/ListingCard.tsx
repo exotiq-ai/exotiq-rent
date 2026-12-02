@@ -4,6 +4,7 @@ import { BadgeCheck, CarFront, Images } from 'lucide-react';
 import { Money } from '@/components/drive-exotiq/BookingChrome';
 import type { MarketplaceListing } from '@/domain/booking/publicContracts';
 import { storefrontProvenance } from '@/domain/booking/provenance';
+import { displayDailyRateCents, feesIncludedInDailyRate } from '@/domain/booking/displayPrice';
 import { SaveButton } from '@/components/renters/SaveButton';
 import { PhotoShimmer } from './photoPlaceholder';
 import { cardShellClassName, microLabelClassName, photoClassName, photoFrameClassName, priceClassName, priceUnitClassName, serifStyle } from './tokens';
@@ -60,11 +61,8 @@ export function ListingCard({
           ) : (
             <ListingPhotoPlaceholder />
           )}
-          {vehicle.minRentalDays > 1 && (
-            <div className={`absolute left-3 top-3 rounded-full border border-line2 bg-panel/70 px-2.5 py-1 ${microLabelClassName} text-ink backdrop-blur`}>
-              {vehicle.minRentalDays}-day min
-            </div>
-          )}
+          {/* Demo 2026-12-02: no minimum-days tag on the photo (owner: most operators do not set one).
+              A minimum that exists is stated on the car page and enforced at the dates step. */}
           {verified && (
             <div className={`absolute right-3 top-3 flex items-center gap-1.5 rounded-full border border-verified/35 bg-panel/70 px-2.5 py-1 ${microLabelClassName} text-verified backdrop-blur`}>
               <BadgeCheck size={11} strokeWidth={2.25} aria-hidden /> Verified
@@ -80,7 +78,7 @@ export function ListingCard({
           <div className="mt-auto flex items-baseline justify-between gap-4 pt-2">
             <div className="flex min-w-0 items-center gap-1.5 truncate text-label text-muted">
               {provenance !== null ? (
-                provenance !== '' && <span className="truncate">{provenance}</span>
+                provenance !== '' ? <span className="truncate">{provenance}</span> : feesIncludedInDailyRate() && <span className="truncate text-faint">Fees included</span>
               ) : (
                 <span className="truncate">{team.name} <span className="text-faint">· {team.city}, {team.state}</span></span>
               )}
@@ -93,8 +91,8 @@ export function ListingCard({
               )}
             </div>
             <div className={priceClassName}>
-              <Money cents={vehicle.dailyRateCents} />
-              <span className={priceUnitClassName}>per day</span>
+              <Money cents={displayDailyRateCents(vehicle.dailyRateCents, team)} />
+              <span className={priceUnitClassName}>/day</span>
             </div>
           </div>
         </div>

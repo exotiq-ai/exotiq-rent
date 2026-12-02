@@ -27,6 +27,7 @@ import { recomputeBookingCart } from './state';
 import { stepEyebrow } from './steps';
 import { SETTLE_MS, SWALLOW_MS, type PageDir, type Sample, dragOffset, lockAxis, markInert, pageDecision, prefersReducedMotion, releaseVelocity, settleTransition, swallowsClick } from './monthPager';
 import { microLabelClassName } from '@/components/browse/tokens';
+import { displayDailyRateCents, feesIncludedInDailyRate } from '@/domain/booking/displayPrice';
 
 // value is what the booking stores and what the backend casts into a
 // timestamp (`<date> <value>`), so every value MUST be a parseable time.
@@ -303,7 +304,9 @@ export function DatesStep({
   const minEndIso = startIso ? addDays(startIso, cart.vehicle.minRentalDays) : '';
   const days = cart.totals.days;
   const rangeLine = `${formatRangeLabel(cart.dates.start, cart.dates.end)} · ${days} ${days === 1 ? 'day' : 'days'}`;
-  const rateLine = `From ${formatMoney(cart.vehicle.dailyRateCents)}/day`;
+  // Demo 2026-12-02: the same fee-included daily figure the car page showed (see displayPrice).
+  const shownRate = formatMoney(displayDailyRateCents(cart.vehicle.dailyRateCents, cart.operator));
+  const rateLine = `From ${shownRate}/day${feesIncludedInDailyRate() ? ', fees included' : ''}`;
   // The pinned bar says what is still needed until both days are chosen, then shows the total.
   // With the quote failed there is no figure: the range alone, and Review offers the retry.
   const barSummary =
@@ -376,7 +379,7 @@ export function DatesStep({
   return (
     <>
       <ScreenShell>
-        <GoldTitle eyebrow={stepEyebrow(1)} title="When are you driving?" sub={cart.vehicle.minRentalDays > 1 ? `${cart.vehicle.minRentalDays}-day minimum · from ${formatMoney(cart.vehicle.dailyRateCents)}/day` : `From ${formatMoney(cart.vehicle.dailyRateCents)}/day`} />
+        <GoldTitle eyebrow={stepEyebrow(1)} title="When are you driving?" sub={cart.vehicle.minRentalDays > 1 ? `${cart.vehicle.minRentalDays}-day minimum · from ${shownRate}/day` : rateLine} />
         {/* GOLD MOCK: the Figma "Select dates" frame's two pills. They show what is chosen so far, and
             the gold edge moves to the one the next tap fills. Text only: the calendar is the control. */}
         <div className="grid grid-cols-2 gap-2.5">

@@ -33,6 +33,7 @@ export function VehicleGallery({
   photos,
   operatorName,
   dailyRateCents,
+  feesIncluded = false,
   city,
   state,
 }: {
@@ -42,6 +43,8 @@ export function VehicleGallery({
   photos: string[];
   operatorName: string;
   dailyRateCents: number;
+  /** Demo 2026-12-02: the rate shown includes the service fee. */
+  feesIncluded?: boolean;
   city: string;
   state: string;
 }) {
@@ -94,7 +97,7 @@ export function VehicleGallery({
           photo, so contrast is a property of the design rather than a property of
           whichever image a tenant uploaded. */}
       <div className="mt-4">
-        <div className={`${eyebrowClassName} text-faint`}>{operatorName} · <span className="text-gold">From <Money cents={dailyRateCents} />/day</span></div>
+        <div className={`${eyebrowClassName} text-faint`}>{operatorName} · <span className="text-gold">from <Money cents={dailyRateCents} />/day</span>{feesIncluded && ', fees included'}</div>
         <HTitle className="mt-2 max-lg:text-heading max-lg:leading-[1.12] lg:text-display lg:leading-[1.12]">{vehicleName}</HTitle>
         <p className="mt-2 flex items-center gap-2 text-body text-muted"><MapPin size={16} className="text-muted" />Pickup in {city}, {state}</p>
       </div>

@@ -5,6 +5,7 @@ import { browseEnabled } from '@/domain/booking/config';
 import { formatRangeLabel } from '@/domain/booking/dates';
 import { getPublicVehicleContext } from '@/domain/booking/service';
 import { minimumDriverAge } from '@/domain/booking/eligibility';
+import { displayDailyRateCents, feesIncludedInDailyRate } from '@/domain/booking/displayPrice';
 import { Money, PhoneViewport } from './BookingChrome';
 import { VehicleGallery } from './VehicleGallery';
 import { SaveButton } from '@/components/renters/SaveButton';
@@ -18,6 +19,9 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   const { team: operator, vehicle } = result;
   // Stated before the renter invests in the form: the age the Driver step will hold them to.
   const driverAge = minimumDriverAge(operator.policies?.minimumDriverAge);
+  // Demo 2026-12-02: the daily figure includes the service fee in the demo (see displayPrice).
+  const shownRate = displayDailyRateCents(vehicle.dailyRateCents, operator);
+  const feesNote = feesIncludedInDailyRate() ? 'Fees included' : 'Total shown once you pick dates';
   // Performance specs only, and only when we actually have them (curated data).
   // The old fallback tiles were Year / Make / Model / Daily rate — every one of
   // which the hero already states: the H1 is "2024 Bugatti Chiron Sport" and the
@@ -67,7 +71,8 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
               heroImage={vehicle.heroImage}
               photos={vehicle.photos}
               operatorName={operator.name}
-              dailyRateCents={vehicle.dailyRateCents}
+              dailyRateCents={shownRate}
+              feesIncluded={feesIncludedInDailyRate()}
               city={operator.city}
               state={operator.state}
             />
@@ -77,7 +82,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
             <div className="mt-5 rounded-2xl border border-line bg-surface p-4 lg:hidden">
               <h2 className="mb-3 flex items-center gap-2 text-body font-medium"><CalendarDays size={16} className="text-muted" />Rental details</h2>
               <div className={`grid ${vehicle.minRentalDays > 1 ? 'grid-cols-3' : 'grid-cols-2'} divide-x divide-line text-center text-label`}>
-                <div className="px-1"><div className="text-body font-medium leading-none tabular-nums text-ink min-[360px]:text-title-sm min-[360px]:leading-none"><Money cents={vehicle.dailyRateCents} /></div><div className="mt-1.5 text-faint">Per day</div></div>
+                <div className="px-1"><div className="text-body font-medium leading-none tabular-nums text-ink min-[360px]:text-title-sm min-[360px]:leading-none"><Money cents={shownRate} /></div><div className="mt-1.5 text-faint">Per day</div></div>
                 {vehicle.minRentalDays > 1 && (
                   <div className="px-1"><div className="text-body font-medium leading-none tabular-nums text-ink min-[360px]:text-title-sm min-[360px]:leading-none">{vehicle.minRentalDays}<span className="text-label font-normal text-faint"> {vehicle.minRentalDays === 1 ? 'day' : 'days'}</span></div><div className="mt-1.5 text-faint">Minimum</div></div>
                 )}
@@ -125,8 +130,8 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
             <div className={`rounded-2xl border border-line bg-surface p-6 ${elevatedClassName}`}>
               <div className={`${eyebrowClassName} text-faint`}>{operator.name}</div>
               <div className="mt-3 flex items-baseline gap-2 text-gold">
-                <Money cents={vehicle.dailyRateCents} large />
-                <span className={`${eyebrowClassName} text-faint`}>per day</span>
+                <Money cents={shownRate} large />
+                <span className={`${eyebrowClassName} text-faint`}>/day{feesIncludedInDailyRate() ? ', fees included' : ''}</span>
               </div>
               <dl className="mt-5 space-y-3 border-t border-line pt-5 text-body-sm">
                 {vehicle.minRentalDays > 1 && <div className="flex justify-between gap-4"><dt className="text-muted">Minimum rental</dt><dd className="text-ink">{vehicle.minRentalDays} days</dd></div>}
@@ -150,8 +155,8 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
         {/* The booking flow's bar: what it costs on the left, the one action on the right. */}
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <div className="flex items-baseline gap-1"><span className="text-title font-medium tabular-nums text-ink"><Money cents={vehicle.dailyRateCents} /></span><span className="text-label text-muted">/day</span></div>
-            <div className="mt-0.5 truncate text-label text-muted">{vehicle.minRentalDays > 1 ? `${vehicle.minRentalDays}-day minimum` : 'Total shown once you pick dates'}</div>
+            <div className="flex items-baseline gap-1"><span className="text-title font-medium tabular-nums text-ink"><Money cents={shownRate} /></span><span className="text-label text-muted">/day</span></div>
+            <div className="mt-0.5 truncate text-label text-muted">{vehicle.minRentalDays > 1 ? `${vehicle.minRentalDays}-day minimum` : feesNote}</div>
           </div>
           <SaveButton car={saveCar} variant="pill" className="shrink-0" />
           <Link href={bookHref} className={`block w-[48%] shrink-0 rounded-xl px-4 py-4 text-center text-body font-semibold ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>

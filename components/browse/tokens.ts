@@ -48,8 +48,10 @@ export const serifFamily = 'var(--font-drive-inter), system-ui, -apple-system, s
  * legibility pass; both medium weight, 0.08em tracking so capitals stay compact).
  * Colour is applied at the call site.
  */
-export const eyebrowClassName = 'text-label uppercase tracking-[0.08em]';
-export const microLabelClassName = 'text-micro uppercase tracking-[0.08em]';
+/* Demo 2026-12-02 (owner: no tiny capitals): both recipes are now plain 13px text in sentence
+   case, so every eyebrow, label and count site-wide reads at the same size as the notes. */
+export const eyebrowClassName = 'text-body-sm';
+export const microLabelClassName = 'text-body-sm';
 
 /**
  * The display-type recipe every headline on the booking surfaces uses, the
@@ -180,4 +182,4 @@ export const glassBarClassName =
 
 /** The daily rate on a card: one figure recipe for browse and storefront, unit beside it at a colour that still reads (5:1). */
 export const priceClassName = 'shrink-0 text-title-sm font-semibold leading-none tabular-nums text-gold';
-export const priceUnitClassName = 'ml-1.5 text-micro font-medium uppercase tracking-[0.08em] text-faint';
+export const priceUnitClassName = 'ml-0.5 text-body-sm font-normal text-faint';
