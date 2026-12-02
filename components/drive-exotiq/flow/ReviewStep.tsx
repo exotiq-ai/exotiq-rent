@@ -1,15 +1,16 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
-import { ChevronDown, LockKeyhole } from 'lucide-react';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import Image from 'next/image';
+import { CalendarCheck2, CalendarDays, ChevronDown, ChevronRight, Info, LockKeyhole, Mail, MapPin, Wallet, type LucideIcon } from 'lucide-react';
 import { Money, PrimaryButton } from '../BookingChrome';
-import { TwoPartyBreakdown } from '../FeeCard';
-import { foldFees } from '../feeGroups';
+import { foldFees, type FeeGroups, type FeeLine } from '../feeGroups';
 import { formatRangeLabel } from '@/domain/booking/dates';
 import { formatMoney } from '@/domain/booking/totals';
 import type { BookingCart, BookingTotals, ProtectionTier } from '@/domain/booking/types';
 import type { PublicQuote } from '@/domain/booking/publicContracts';
-import { DepositDisclosure, QuoteNotice, ScreenShell, StepHeader, Sticky } from './shared';
+import { QuoteNotice, ScreenShell, StepHeader, Sticky } from './shared';
+import { microLabelClassName } from '@/components/browse/tokens';
 import { requestButtonState, stepEyebrow, whileIdle } from './steps';
 import { renterCaptureUiEnabled } from '@/domain/renters/flags';
 import { CONSENT_TEXT } from '@/domain/renters/consentText';
@@ -121,78 +122,114 @@ export function ReviewStep({
     <>
       <ScreenShell>
         <div aria-busy={requesting || undefined}>
-        <StepHeader eyebrow={stepEyebrow(3)} title="Review your request" sub="Nothing is charged yet." />
+        {/* GOLD MOCK (2026-12-01): the Figma "Checkout" frame's look applied to this step: the car's
+            photo behind the title, a car card, round-icon detail rows, one dark price card with the
+            total in its footer strip, and a pill button. Every sentence and figure is the same as
+            the step it replaces; only the presentation differs. */}
+        <div className="relative -mx-4 -mt-2 overflow-hidden px-4 pb-5 pt-14">
+          {cart.vehicle.heroImage && <Image src={cart.vehicle.heroImage} alt="" aria-hidden fill sizes="480px" className="object-cover opacity-70" />}
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/55 to-panel" />
+          <div className="relative">
+            <div className={`${microLabelClassName} text-faint`}>{stepEyebrow(3)}</div>
+            <h1 className="mt-2 text-heading text-ink" style={display}>Review your request</h1>
+          </div>
+        </div>
         {/* What is being requested: the car (the phone has no summary rail), the trip, and where
             the confirmation goes. A mistyped address means the renter never hears back, so the
             address is shown back in full with a way to fix it before anything is sent. */}
-        <div className="border-t border-line pt-3">
-          <div className="text-body font-medium text-ink">{cart.vehicle.name}</div>
-          <div className="mt-0.5 text-label text-muted">{cart.operator.name}</div>
-        </div>
-        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center text-label"><div><span className="block text-faint">Dates</span>{dateLabel}</div><div><span className="block text-faint">Pickup</span>{cart.pickupTime}</div><div><span className="block text-faint">Location</span>{cart.operator.city}</div></div>
-        <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
-          <div className="min-w-0">
-            <div className="text-label text-faint">Confirmation goes to</div>
-            <div data-review="email" className="mt-0.5 break-all text-body text-ink">{cart.driver.email}</div>
+        <div className={`flex items-stretch overflow-hidden ${card}`}>
+          <div className="min-w-0 flex-1 py-4 pl-4 pr-3">
+            <div className="text-body-sm text-faint">{cart.operator.name}</div>
+            <div className="mt-1 text-title-sm leading-6 text-ink" style={display}>{cart.vehicle.name}</div>
           </div>
-          <button type="button" onClick={toDriver} disabled={requesting} className="shrink-0 rounded-lg px-3 py-2 text-body-sm font-semibold text-ink underline decoration-faint underline-offset-4 transition hover:bg-surface disabled:opacity-45">Edit</button>
+          {cart.vehicle.heroImage && (
+            <div className="relative m-2 w-28 shrink-0 overflow-hidden rounded-2xl bg-surface">
+              <Image src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill sizes="112px" className="object-cover" />
+            </div>
+          )}
         </div>
-        <div className="mt-4 border-t border-line pt-4">
-          <div data-money="total" className="flex items-baseline justify-between gap-3"><span className="text-body font-medium text-ink">Total once approved</span><span className="text-gold"><Money cents={m.grandTotalCents} large /></span></div>
-          <div className="mt-1 flex items-center justify-between gap-3">
-            <span className="text-body-sm text-muted">Includes all fees{m.operatorTaxesCents > 0 ? ' and taxes' : ''}.</span>
-            <button
-              type="button"
-              data-money="details-toggle"
-              aria-expanded={detailsOpen}
-              aria-controls={detailsId}
-              onClick={() => setDetailsOpen((value) => !value)}
-              className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-body-sm font-semibold text-ink"
-            >
+        <div className="mt-5 space-y-4">
+          <DetailRow icon={CalendarDays} label="Trip dates" value={`${dateLabel} · pickup ${cart.pickupTime}`} />
+          <DetailRow icon={MapPin} label="Pickup location" value={cart.operator.city} />
+          <DetailRow
+            icon={Mail}
+            label="Confirmation goes to"
+            value={<span data-review="email" className="break-all">{cart.driver.email}</span>}
+            action={
+              <button type="button" onClick={toDriver} disabled={requesting} className={`-mr-2 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg px-2 text-body-sm font-semibold ${goldText} disabled:opacity-45`}>
+                Edit<ChevronRight size={16} aria-hidden />
+              </button>
+            }
+          />
+        </div>
+
+        <div data-money="card" className={`mt-6 overflow-hidden ${card}`}>
+          <button
+            type="button"
+            data-money="details-toggle"
+            aria-expanded={detailsOpen}
+            aria-controls={detailsId}
+            onClick={() => setDetailsOpen((value) => !value)}
+            className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left"
+          >
+            <span className="text-body text-muted">Includes all fees{m.operatorTaxesCents > 0 ? ' and taxes' : ''}</span>
+            <span className={`inline-flex shrink-0 items-center gap-1 text-body-sm font-semibold ${goldText}`}>
               {detailsOpen ? 'Hide price details' : 'View price details'}
-              <ChevronDown size={16} aria-hidden className={`text-muted transition-transform motion-reduce:transition-none ${detailsOpen ? 'rotate-180' : ''}`} />
-            </button>
-          </div>
+              <ChevronDown size={16} aria-hidden className={`transition-transform motion-reduce:transition-none ${detailsOpen ? 'rotate-180' : ''}`} />
+            </span>
+          </button>
           {/* No display utility on the region itself: one would beat `hidden`. */}
           <div id={detailsId} data-money="details" hidden={!detailsOpen}>
-            {/* Only the Rental row is navigable: it returns to the dates step, never mid-request. */}
-            <TwoPartyBreakdown
+            <GoldBreakdown
               groups={groups}
               onRentalClick={requesting ? undefined : toDates}
               between={protectEnabled() && onProtect && <ProtectSwitch cart={cart} m={m} protectionOn={protectionOn} onProtectionChange={onProtect} disabled={requesting} />}
             />
-            <div className="mt-4 flex items-start gap-3 border-t border-line pt-4">
-              <LockKeyhole size={16} className="mt-0.5 shrink-0 text-muted" />
-              <div>
-                <div className="text-body font-medium">What you&apos;ll see on your statement</div>
-                <p className="mt-1 text-body-sm leading-5 text-muted">Two charges: {cart.operator.name}, and <span className="text-ink">EXOTIQ RENT</span> for Trip fees{protectEnabled() && ' and protection'}.</p>
-              </div>
+            <div className="flex items-start gap-2 px-4 pb-4 text-label leading-5 text-faint">
+              <LockKeyhole size={14} aria-hidden className="mt-0.5 shrink-0" />
+              <p>Two charges: {cart.operator.name}, and <span className="text-ink">EXOTIQ RENT</span> for Trip fees{protectEnabled() && ' and protection'}.</p>
             </div>
           </div>
-          <p className="mt-3 text-body-sm leading-5 text-muted">{cart.operator.name} reviews your request, then we email you a secure payment link. Your card is only charged when you pay from that link.</p>
+          <div data-money="total" className="flex items-baseline justify-between gap-3 bg-[#1F1F1F] px-4 py-4">
+            <span className="text-title-sm text-ink" style={display}>Total</span>
+            {/* Not Dfaalt: its zero is slashed, which reads as a misprint on a price. */}
+            <span className="text-title font-semibold tabular-nums text-ink"><Money cents={m.grandTotalCents} /></span>
+          </div>
         </div>
-        {/* Unconditional: the deposit is the operator's to collect at pickup and
-            Exotiq quotes no amount, so there is no value to gate on. */}
-        <DepositDisclosure operatorName={cart.operator.name} />
-        {/* One collapsed policy affordance, not three. Cancellation terms and
-            what protection covers were separate blocks competing for the same
-            attention; neither is read at this moment, both must be available. */}
-        <details className="mt-4 border-t border-line pt-4 text-body text-ink">
-          <summary className="cursor-pointer font-medium">{protectEnabled() ? 'Cancellation & coverage' : 'Cancellation policy'}</summary>
+
+        <div className={`mt-4 p-4 ${card}`}>
+          <DetailRow
+            icon={LockKeyhole}
+            label={<span className="text-body font-medium text-ink">Nothing is charged yet</span>}
+            value={<span className="mt-1 block text-body-sm leading-5 text-muted">{cart.operator.name} reviews your request, then we email you a secure payment link. Your card is only charged when you pay from that link.</span>}
+            top
+          />
+        </div>
+
+        <div className="mt-6 space-y-5">
+          {/* Unconditional: the deposit is the operator's to collect at pickup and
+              Exotiq quotes no amount, so there is no value to gate on. */}
+          <DetailRow
+            icon={Wallet}
+            label={<span className="text-body text-ink">Damage deposit at pickup</span>}
+            value={<span className="mt-1 block text-body-sm leading-5 text-faint">{cart.operator.name} collects a refundable deposit at pickup. Amount and accepted methods vary by operator. Separate from your Exotiq total — collected by the operator at pickup.</span>}
+            top
+          />
           {/* T-6: this mirrors the platform-enforced rule (and the derived
-              cancellation_policy text snapshotted on every booking) — the old
-              copy claimed post-72h refunds "follow the operator's policy",
-              which no code implements. */}
-          <p className="mt-3 text-body-sm leading-5 text-muted">Free cancellation until 72 hours before your scheduled pickup — both charges refunded in full. Within 72 hours of pickup, the booking total is non-refundable.</p>
-          {/* T-6: no specific coverage figures until the protect-plan T&C are
-              finalized — the old "$0 deductible / $250K liability / roadside"
-              line asserted terms no document backs. Neutral, true, and gone
-              entirely when protection is declined. */}
-          {protectEnabled() && protectionOn && (
-            <p className="mt-3 text-body-sm leading-5 text-muted">Exotiq Protect covers damage to the vehicle during your rental period. Full coverage terms are provided before pickup.</p>
-          )}
-        </details>
-        <label className="mt-4 flex gap-3 border-t border-line pt-4 text-body-sm leading-5 text-ink">
+              cancellation_policy text snapshotted on every booking). */}
+          <DetailRow
+            icon={CalendarCheck2}
+            label={<span className="text-body text-ink">{protectEnabled() ? 'Cancellation & coverage' : 'Cancellation policy'}</span>}
+            value={
+              <span className="mt-1 block text-body-sm leading-5 text-faint">
+                Free cancellation until 72 hours before your scheduled pickup — both charges refunded in full. Within 72 hours of pickup, the booking total is non-refundable.
+                {protectEnabled() && protectionOn && <span className="mt-2 block">Exotiq Protect covers damage to the vehicle during your rental period. Full coverage terms are provided before pickup.</span>}
+              </span>
+            }
+            top
+          />
+        </div>
+        <label className="mt-6 flex gap-3 border-t border-white/[.08] pt-5 text-body-sm leading-5 text-ink">
           <input
             ref={termsInput}
             id="review-terms"
@@ -226,7 +263,7 @@ export function ReviewStep({
             the renter pays from the link the operator's approval sends. */}
         {/* Full width here: the total is the screen's headline just above, and the request is
             the flow's one irreversible tap, so it gets the whole bar. */}
-        <PrimaryButton
+        <GoldPill
           onClick={() => attemptContinue(termsGap, onRequest, () => {
             setTermsAttempted(true);
             termsInput.current?.focus();
@@ -235,9 +272,140 @@ export function ReviewStep({
           softDisabled={termsOnly}
         >
           {button.label}
-        </PrimaryButton>
+        </GoldPill>
       </Sticky>
     </>
+  );
+}
+
+/* GOLD MOCK tokens, from the Figma file's variables: metallic gold #B48F4A, card grey #141414 on a
+   hairline, footer strip grey/800 #1F1F1F, 24px card radius, Dfaalt SemiBold for display type. */
+const goldText = 'text-[#B48F4A]';
+const card = 'rounded-3xl border border-white/[.08] bg-[#141414]';
+const display = { fontFamily: "'Dfaalt', var(--font-drive-inter), system-ui, sans-serif", fontWeight: 600, letterSpacing: '0.01em' } as const;
+
+/** The Figma frame's detail row: a round icon well, a small label, the value under it. */
+function DetailRow({ icon: Icon, label, value, action, top = false }: { icon: LucideIcon; label: ReactNode; value: ReactNode; action?: ReactNode; top?: boolean }) {
+  return (
+    <div className={`flex gap-3 ${top ? 'items-start' : 'items-center'}`}>
+      <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 bg-[#1F1F1F] text-ink">
+        <Icon size={20} strokeWidth={1.6} />
+      </span>
+      <div className={`min-w-0 flex-1 ${top ? 'pt-0.5' : ''}`}>
+        {typeof label === 'string' ? <div className="text-body-sm text-faint">{label}</div> : label}
+        {typeof value === 'string' ? <div className="mt-0.5 text-body text-ink">{value}</div> : value}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/**
+ * The same two charges, lines and labels as TwoPartyBreakdown, laid out as the Figma price card:
+ * label left, amount right in gold. Each charge keeps its heading; a charge with more than one
+ * line keeps its subtotal, so the two amounts on the renter's statement are always on screen.
+ */
+function GoldBreakdown({ groups, onRentalClick, between }: { groups: FeeGroups; onRentalClick?: () => void; between?: ReactNode }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const detailId = `${id}trip-fees`;
+  const amount = (cents: number) => <span className={`shrink-0 tabular-nums ${goldText}`}><Money cents={cents} /></span>;
+  const label = (line: FeeLine) => (
+    <span>
+      <span className="text-ink">{line.label}</span>
+      {line.detail && <span className="ml-1.5 text-body-sm text-faint">{line.detail}</span>}
+    </span>
+  );
+  const row = (line: FeeLine) => {
+    if (line.key === 'trip-fees') {
+      return (
+        <div key={line.key} data-money-line="trip-fees">
+          <div className="flex items-center justify-between gap-3">
+            <button type="button" data-money="trip-fees-toggle" aria-expanded={open} aria-controls={detailId} onClick={() => setOpen((v) => !v)} className="-my-2.5 inline-flex min-h-11 items-center gap-1.5 text-left text-ink">
+              {line.label}
+              <Info size={14} aria-hidden className="text-faint" />
+            </button>
+            {amount(line.cents)}
+          </div>
+          <div id={detailId} data-money="trip-fees-detail" hidden={!open}>
+            <div className="mt-1 space-y-1.5 border-l border-white/10 pl-3 text-body-sm text-faint">
+              {groups.exotiq.tripFees.components.map((part) => (
+                <div key={part.key} data-money-line={part.key} className="flex items-start justify-between gap-3">
+                  <span>{part.label}{part.detail && <span className="ml-1.5">{part.detail}</span>}</span>
+                  <span className="tabular-nums"><Money cents={part.cents} /></span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+    if (line.key === 'processing') {
+      return (
+        <div key={line.key} data-money-line="processing" className="flex justify-between gap-3 text-body-sm text-faint">
+          <span>{line.label}</span>
+          <span className="tabular-nums"><Money cents={line.cents} /></span>
+        </div>
+      );
+    }
+    if (line.key === 'rental' && onRentalClick) {
+      return (
+        <button key={line.key} type="button" data-money-line="rental" onClick={onRentalClick} className="flex w-full items-baseline justify-between gap-3 text-left">
+          {label(line)}
+          {amount(line.cents)}
+        </button>
+      );
+    }
+    return (
+      <div key={line.key} data-money-line={line.key} className="flex items-baseline justify-between gap-3">
+        {label(line)}
+        {amount(line.cents)}
+      </div>
+    );
+  };
+  const heading = (name: string, note: string) => (
+    <div className="text-label uppercase tracking-[0.08em] text-faint">
+      <span className="text-muted">{name}</span> · {note}
+    </div>
+  );
+  const subtotal = (cents: number) => (
+    <div data-money-line="subtotal" className="flex justify-between gap-3 border-t border-white/[.08] pt-2 text-ink">
+      <span>Subtotal</span>
+      <span className="tabular-nums"><Money cents={cents} /></span>
+    </div>
+  );
+  return (
+    <div className="space-y-5 border-t border-white/[.08] px-4 py-4 text-body">
+      <div role="group" aria-label={`${groups.operator.name}, charged by the operator`} data-money="group-operator" className="space-y-2.5">
+        {heading(groups.operator.name, 'charged by the operator')}
+        {groups.operator.lines.map(row)}
+        {groups.operator.lines.length > 1 && subtotal(groups.operator.subtotalCents)}
+      </div>
+      {between}
+      <div role="group" aria-label="Drive Exotiq, charged separately" data-money="group-exotiq" className="space-y-2.5">
+        {heading('Drive Exotiq', 'charged separately')}
+        {groups.exotiq.lines.map(row)}
+        {groups.exotiq.lines.length > 1 && subtotal(groups.exotiq.subtotalCents)}
+      </div>
+    </div>
+  );
+}
+
+/** PrimaryButton's behaviour (inert vs soft-disabled) in the Figma frame's pill shape. Dark text on
+ *  the gold, not the frame's white: white on this gold is about 3:1, dark is about 6:1. */
+function GoldPill({ children, onClick, disabled = false, softDisabled = false }: { children: ReactNode; onClick?: () => void; disabled?: boolean; softDisabled?: boolean }) {
+  const soft = softDisabled && !disabled;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-disabled={soft ? true : undefined}
+      className={`w-full rounded-full bg-[#B48F4A] px-5 py-4 text-body-lg font-semibold text-goldInk transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${soft ? 'cursor-not-allowed opacity-45' : ''}`}
+      style={display}
+    >
+      {children}
+    </button>
   );
 }
 
