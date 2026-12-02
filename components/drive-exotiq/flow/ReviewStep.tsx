@@ -484,9 +484,37 @@ function SimpleBreakdown({ groups, serviceFeeCents, onRentalClick }: { groups: F
           </div>
         );
       })}
-      <div data-money-line="service-fee" className="flex items-baseline justify-between gap-3">
-        <span className="text-ink">Service fee</span>
-        {amount(serviceFeeCents)}
+      <ServiceFeeLine groups={groups} cents={serviceFeeCents} amount={amount} />
+    </div>
+  );
+}
+
+/**
+ * The Service fee as one line (the Terms' own name for it: "shown as a separate line item"), with
+ * what it is made of one tap away: the platform fee, any state rental fee, card processing. The
+ * parts add up to the line; nothing is hidden, it just takes no room until asked for.
+ */
+function ServiceFeeLine({ groups, cents, amount }: { groups: FeeGroups; cents: number; amount: (cents: number) => ReactNode }) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const processing = groups.exotiq.lines.find((line) => line.key === 'processing');
+  const parts = [...groups.exotiq.tripFees.components, ...(processing ? [{ key: processing.key, label: processing.label, detail: undefined, cents: processing.cents }] : [])];
+  return (
+    <div data-money-line="service-fee">
+      <div className="flex items-baseline justify-between gap-3">
+        <button type="button" data-money="service-fee-toggle" aria-expanded={open} aria-controls={`${id}parts`} onClick={() => setOpen((v) => !v)} className="-my-2 inline-flex min-h-11 items-center gap-1.5 text-left text-ink">
+          Service fee
+          <Info size={14} aria-hidden className="text-faint" />
+        </button>
+        {amount(cents)}
+      </div>
+      <div id={`${id}parts`} hidden={!open} className="mt-1 space-y-1.5 border-l border-line pl-3 text-body-sm text-faint">
+        {parts.map((part) => (
+          <div key={part.key} data-money-line={part.key} className="flex items-start justify-between gap-3">
+            <span>{part.label}{part.detail && <span className="ml-1.5">{part.detail}</span>}</span>
+            <span className="tabular-nums"><Money cents={part.cents} /></span>
+          </div>
+        ))}
       </div>
     </div>
   );
