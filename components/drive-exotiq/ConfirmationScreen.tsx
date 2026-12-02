@@ -374,7 +374,7 @@ type TimelineStep = { key: string; title: string; note: string; stage: 'done' | 
 function TimelineDot({ stage, delayMs = 0 }: { stage: TimelineStep['stage']; delayMs?: number }) {
   const pop = { animationDelay: `${delayMs}ms` };
   if (stage === 'done') {
-    return <span aria-hidden style={pop} className="relative z-10 grid h-8 w-8 shrink-0 animate-dot-pop place-items-center rounded-full bg-gold text-goldInk shadow-[0_0_0_6px_rgba(200,166,100,0.12)]"><Check size={16} strokeWidth={2.5} /></span>;
+    return <span aria-hidden style={pop} className="relative z-10 grid h-8 w-8 shrink-0 animate-dot-pop place-items-center rounded-full bg-gold text-goldInk ring-[6px] ring-gold/[.12]"><Check size={16} strokeWidth={2.5} /></span>;
   }
   if (stage === 'now') {
     return (

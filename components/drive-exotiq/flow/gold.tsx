@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { microLabelClassName } from '@/components/browse/tokens';
+import { ctaClassName, microLabelClassName } from '@/components/browse/tokens';
 
 /*
  * GOLD MOCK (2026-12-01): the pieces the three booking steps share when they wear the look of the
@@ -12,8 +12,8 @@ import { microLabelClassName } from '@/components/browse/tokens';
  * Dfaalt SemiBold for display type. A look only: no step's words, figures or behaviour change.
  */
 /* Demo 2026-12-02: one gold across the site. The Figma file's #B48F4A is darker than the site's
-   gold and reads weaker as text on near-black, so the flow uses the site gold (tone.gold). */
-export const GOLD = '#C8A664';
+   gold and reads weaker as text on near-black, so the flow uses the site gold (tone.gold) through
+   its Tailwind token; nothing here restates it as a literal. */
 export const goldText = 'text-gold';
 export const goldCard = 'rounded-3xl border border-line bg-surface';
 /* Demo 2026-12-02: headings in Inter semibold, the same face as the rest of the page (Dfaalt stays in the logo only). */
@@ -50,7 +50,9 @@ export function DetailRow({ icon: Icon, label, value, action, top = false }: { i
 }
 
 /** PrimaryButton's behaviour (inert vs soft-disabled) in the Figma frame's pill shape. Dark text on
- *  the gold, not the frame's white: white on this gold is about 3:1, dark is about 6:1. */
+ *  the gold, not the frame's white: white on this gold is about 3:1, dark is about 6:1. The fill,
+ *  hover and press are the shared CTA recipe (MP-16), so a disabled or soft-disabled pill does not
+ *  react to the pointer and the press stays still under reduced motion. */
 export function GoldPill({ children, onClick, disabled = false, softDisabled = false }: { children: ReactNode; onClick?: () => void; disabled?: boolean; softDisabled?: boolean }) {
   const soft = softDisabled && !disabled;
   return (
@@ -59,7 +61,7 @@ export function GoldPill({ children, onClick, disabled = false, softDisabled = f
       onClick={onClick}
       disabled={disabled}
       aria-disabled={soft ? true : undefined}
-      className={`w-full rounded-full bg-gold px-5 py-4 text-body-lg font-semibold text-goldInk transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 ${soft ? 'cursor-not-allowed opacity-45' : ''}`}
+      className={`w-full rounded-full px-5 py-4 text-body-lg font-semibold ${ctaClassName} disabled:cursor-not-allowed disabled:opacity-45 ${soft ? 'cursor-not-allowed opacity-45' : ''}`}
       style={goldDisplay}
     >
       {children}
