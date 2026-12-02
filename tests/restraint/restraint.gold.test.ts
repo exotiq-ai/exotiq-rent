@@ -238,7 +238,10 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
     if (/function AboutCard\b/.test(src(SF))) problems.push('(c) the storefront About card is back: re-pin its figures ink');
     const preview = between(src(VEP), 'Rental details', 'specs.length');
     const previewFigures = literals(preview).filter((s) => s.includes('font-medium leading-none'));
-    if (previewFigures.length !== 3) problems.push(`(c) Rental details: ${previewFigures.length} figure literals, expected 3`);
+    // 2026-12-02 (owner decision: the daily rate once per screen): the Per-day figure left this card, and
+    // what remains (minimum stay, drivers) is two plain rows, so there are no stat figures here at all.
+    if (previewFigures.length !== 0) problems.push(`(c) Rental details: ${previewFigures.length} figure literals, expected 0`);
+    if (goldCount(preview)) problems.push('(c) Rental details carries gold');
     for (const s of previewFigures) if (!s.includes('text-ink') || goldCount(s)) problems.push(`(c) Rental details figure: "${s}"`);
     problems.push(...present('(c) Rental details', preview, 'bg-surface2'));
     // ...and no stat tile is left anywhere in the renter tree.
@@ -428,7 +431,10 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
     for (const s of lits(GALLERY, '${eyebrowClassName}')) {
       if (!s.includes('text-faint') || goldCount(s)) problems.push(`VehicleGallery eyebrow: "${s}"`);
     }
-    if (!/<span className="text-gold">from <Money cents=\{dailyRateCents\} \/>\/day<\/span>/.test(src(GALLERY))) problems.push('VehicleGallery: the price span is not text-gold');
+    // 2026-12-02 (owner decision: the daily rate once per screen): the title block carries no price. The
+    // rate is the aside's on a laptop (above) and the pinned bar's on a phone.
+    if (goldCount(src(GALLERY))) problems.push('VehicleGallery: gold is back in the title block or the photo controls');
+    if (/dailyRateCents|<Money\b/.test(src(GALLERY))) problems.push('VehicleGallery: a price is back in the title block');
 
     // The headline totals: gold figure, neutral frame (MP-26: Review & Request carries the flow's one total).
     // 2026-12-02: Review's total row is ink in the gold checkout look (its price lines carry the gold

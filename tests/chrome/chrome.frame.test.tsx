@@ -423,3 +423,25 @@ describe('MP-17 frame', () => {
     expect(problems).toEqual([]);
   });
 });
+
+describe('the car page\'s way back to the cars (owner decision, 2026-12-02)', () => {
+  it('a page that says where Back leads shows one Back link beside the lockup, and nothing else from the wizard', () => {
+    const html = renderToStaticMarkup(createElement(Frame, { layout: 'page', closeHref: '/exotiq', backHref: '/exotiq?start=2026-12-12&end=2026-12-15', backLabel: 'All cars' }, <p data-probe>child</p>));
+    const bars = byAttr(parseHtml(html), 'data-chrome', 'mobile-bar');
+    expect(bars).toHaveLength(1);
+    const links = elements(bars[0]).filter((e) => e.tag === 'a');
+    expect(links.map(accessibleName)).toEqual(['All cars', 'Drive Exotiq']);
+    expect(links[0].attrs.href).toBe('/exotiq?start=2026-12-12&end=2026-12-15');
+    // A full-size tap target, and the bar is still hidden from lg (the site bar takes over there).
+    expect(tokensOf(links[0])).toEqual(expect.arrayContaining(['h-11', 'w-11']));
+    expect(tokensOf(bars[0])).toContain('lg:hidden');
+    // No Close, no progress, no step counter: a page is still not a booking step.
+    expect(wizardChrome(html)).toEqual([]);
+  });
+
+  it('a page that does not say so keeps the lockup alone', () => {
+    const bar = byAttr(parseHtml(renderPage()), 'data-chrome', 'mobile-bar')[0];
+    expect(elements(bar).filter((e) => e.tag === 'a').map(accessibleName)).toEqual(['Drive Exotiq']);
+    expect(tokensOf(bar)).not.toContain('relative');
+  });
+});

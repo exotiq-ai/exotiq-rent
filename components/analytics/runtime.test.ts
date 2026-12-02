@@ -240,9 +240,12 @@ describe('global consent integration boundary', () => {
   it('places compact controls at conversion surfaces and a manual entry on privacy', () => {
     const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
     const vehicle = source('../drive-exotiq/VehicleEntryPage.tsx');
-    expect(vehicle).toContain('<CookieControls viewport="desktop"');
-    expect(vehicle).toContain('<CookieControls viewport="mobile"');
-    expect(source('../drive-exotiq/flow/shared.tsx')).toContain('<CookieControls');
+    // Owner decision 2026-12-02: one row at the foot of the car page and of each booking step, as on
+    // the storefront, instead of the rows that sat inside the action bars above the gold button.
+    expect(vehicle).toContain('<CookieControls viewport="all"');
+    expect(vehicle).not.toContain('<CookieControls viewport="desktop"');
+    expect(vehicle).not.toContain('<CookieControls viewport="mobile"');
+    expect(source('../drive-exotiq/flow/shared.tsx')).toContain('<CookieControls viewport="all"');
     expect(source('../../app/[operatorSlug]/page.tsx')).toContain('<CookieControls');
     expect(source('../../app/privacy/page.tsx')).toContain('<CookieControls manual');
   });

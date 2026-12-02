@@ -90,8 +90,9 @@ export function PhoneViewport({
   rail?: ReactNode;
   /** 'page' only: right-hand links in the desktop site bar. */
   desktopNav?: ReactNode;
-  /** 'panel' only: where Back leads on a step with no step behind it (the first booking step goes
-   * back to the car). The phone bar of a 'page' stays the lockup alone. */
+  /** Where Back leads when there is no step behind this one: the first booking step goes back to
+   * the car, and a car page's phone bar goes back to the cars (owner decision 2026-12-02; the
+   * storefront's own bar stays the lockup alone). */
   backHref?: string;
   backLabel?: string;
   /** 'panel' only, the booking flow: in a short window (a phone held sideways) the frame takes
@@ -198,10 +199,13 @@ export function PhoneViewport({
           {page
             ? (
               // Below lg the storefront and vehicle detail are pages, not booking
-              // steps: the lockup alone, linking home. No Back, no Close, no steps.
+              // steps: the lockup, linking home. No Close, no steps. A page that says
+              // where Back leads (the car page: back to the cars) shows a Back arrow
+              // on the left; the lockup stays centred either way.
               // No `priority`: the bar is lg:hidden, and a preload for a 17KB logo
               // competes with the hero's LCP preload on every load.
-              <div data-chrome="mobile-bar" className={`flex flex-shrink-0 items-center justify-center px-4 transition-[padding] duration-300 motion-reduce:transition-none ${condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} lg:hidden`}>
+              <div data-chrome="mobile-bar" className={`${backHref ? 'relative ' : ''}flex flex-shrink-0 items-center justify-center px-4 transition-[padding] duration-300 motion-reduce:transition-none ${condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} lg:hidden`}>
+                {backHref && <Link href={backHref} aria-label={backLabel} className={`absolute bottom-0 left-3 ${condensed ? 'mb-0.5' : 'mb-1'} ${iconControl}`}><ArrowLeft size={20} /></Link>}
                 <Link href={closeHref} className="flex h-11 items-center px-2">
                   <Image src="/images/logos/drive-exotiq-lockup-transparent.png" alt="Drive Exotiq" width={110} height={22} style={{ height: 22, width: 'auto' }} className="opacity-95" />
                 </Link>

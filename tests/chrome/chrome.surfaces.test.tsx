@@ -101,7 +101,8 @@ const CHROME_FILES = [
 const MOUNTS: Record<string, number> = {
   // One on the storefront since 2026-12-01: the phone-only mount lived in the Call bar, which left with the operator's phone.
   'app/[operatorSlug]/page.tsx': 1,
-  'components/drive-exotiq/VehicleEntryPage.tsx': 2,
+  // One on the car page since 2026-12-02 (owner decision: the row at the foot of the page, not above the booking buttons).
+  'components/drive-exotiq/VehicleEntryPage.tsx': 1,
   'components/drive-exotiq/flow/shared.tsx': 1,
   'app/privacy/page.tsx': 1,
 };

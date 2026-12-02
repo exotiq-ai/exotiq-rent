@@ -29,6 +29,9 @@ export function ScreenShell({ children, stickySafe = true }: { children: ReactNo
       className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 max-lg:[scrollbar-width:none] lg:scroll-quiet ${stickySafe ? 'pb-5' : 'pb-20'} overscroll-y-contain animate-step-in [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:overflow-visible`}
     >
       {children}
+      {/* Owner decision 2026-12-02: the cookie line sits at the foot of the step, as on the
+          storefront, not inside the action bar above the button. */}
+      <CookieControls viewport="all" className="mt-8 max-w-sm border-t border-line" />
     </div>
   );
 }
@@ -36,7 +39,6 @@ export function ScreenShell({ children, stickySafe = true }: { children: ReactNo
 export function Sticky({ children }: { children: ReactNode }) {
   return (
     <div data-chrome="pinned-bar" className={stickyBarClassName}>
-      <CookieControls />
       <div className="space-y-3">{children}</div>
     </div>
   );
@@ -45,14 +47,12 @@ export function Sticky({ children }: { children: ReactNode }) {
 /**
  * One pinned row, the booking-app pattern renters already know: what they are agreeing to on
  * the left, the one action on the right. Replaces the stacked total card + full-width button
- * on the flow's steps, which took two rows of the phone's pinned bar. Its hairline separates it
- * from the cookie row above. When that row renders nothing (before hydration, or no row on this
- * host) the wrapper it sits in becomes the bar's first child, and the rule and its padding drop
- * so the bar's own border is the only line.
+ * on the flow's steps, which took two rows of the phone's pinned bar. The bar's own border is
+ * the only line above it (the cookie row that once sat above it is at the foot of the page).
  */
 export function PinnedRow({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (
-    <div data-chrome="pinned-row" className="flex flex-wrap items-center gap-x-3 gap-y-2.5 border-t border-line pt-3 [:first-child>&]:border-t-0 [:first-child>&]:pt-0">
+    <div data-chrome="pinned-row" className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
       {/* Both halves are sized in rem, so they follow the reader's text size: at ordinary sizes
           they share one row down to a 320px phone; with large text the button takes its own row
           instead of the words sliding under it. */}
@@ -68,7 +68,7 @@ export function PinnedRow({ summary, children }: { summary: ReactNode; children:
  * prompt (title + caption). The figure passed in must be one the renter can rely on — the
  * server quote in live mode — never a daily rate multiplied up in the browser.
  */
-export function BarSummary({ amountCents, pending = false, title, caption }: { amountCents?: number; pending?: boolean; title?: string; caption?: string }) {
+export function BarSummary({ amountCents, pending = false, title, caption }: { amountCents?: number; pending?: boolean; title?: string; caption?: ReactNode }) {
   return (
     <div className="min-w-0" aria-live="polite">
       {amountCents != null ? (

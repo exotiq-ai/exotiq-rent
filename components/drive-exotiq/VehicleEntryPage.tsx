@@ -65,7 +65,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   );
 
   return (
-    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${operator.slug}`} layout="page" desktopNav={desktopNav} roomy>
+    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${operator.slug}`} layout="page" desktopNav={desktopNav} roomy backHref={dates ? `/${operator.slug}?start=${dates.start}&end=${dates.end}` : `/${operator.slug}`} backLabel="All cars">
       <div data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-12">
           <div className="min-w-0">
@@ -75,8 +75,6 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
               heroImage={vehicle.heroImage}
               photos={vehicle.photos}
               operatorName={operator.name}
-              dailyRateCents={shownRate}
-              feesIncluded={feesIncludedInDailyRate()}
               city={operator.city}
               state={operator.state}
               provenance={storefrontProvenance(vehicle.name, vehicle.year, vehicle.make) || undefined}
@@ -86,13 +84,12 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
                 facts (rate, minimum, age) come before the performance specs. */}
             <div className="mt-5 rounded-2xl border border-line bg-surface p-4 lg:hidden">
               <h2 className="mb-3 flex items-center gap-2 text-body font-medium"><CalendarDays size={16} className="text-muted" />Rental details</h2>
-              <div className={`grid ${vehicle.minRentalDays > 1 ? 'grid-cols-3' : 'grid-cols-2'} divide-x divide-line text-center text-label`}>
-                <div className="px-1"><div className="text-body font-medium leading-none tabular-nums text-ink min-[360px]:text-title-sm min-[360px]:leading-none"><Money cents={shownRate} /></div><div className="mt-1.5 text-faint">Per day</div></div>
-                {vehicle.minRentalDays > 1 && (
-                  <div className="px-1"><div className="text-body font-medium leading-none tabular-nums text-ink min-[360px]:text-title-sm min-[360px]:leading-none">{vehicle.minRentalDays}<span className="text-label font-normal text-faint"> {vehicle.minRentalDays === 1 ? 'day' : 'days'}</span></div><div className="mt-1.5 text-faint">Minimum</div></div>
-                )}
-                <div className="px-1"><div className="text-body font-medium leading-none tabular-nums text-ink min-[360px]:text-title-sm min-[360px]:leading-none">{driverAge}+</div><div className="mt-1.5 text-faint">Driver age</div></div>
-              </div>
+              {/* Owner decision 2026-12-02: the daily rate shows once per screen (the bar below on a phone).
+                  This box keeps what the bar does not say, in the booking card's own rows. */}
+              <dl className="space-y-2.5 text-body">
+                {vehicle.minRentalDays > 1 && <div className="flex justify-between gap-4"><dt className="text-muted">Minimum rental</dt><dd className="text-ink">{vehicle.minRentalDays} days</dd></div>}
+                <div className="flex justify-between gap-4"><dt className="text-muted">Drivers</dt><dd className="text-right text-ink">{driverAge}+, ID verified before pickup</dd></div>
+              </dl>
               <p className="mt-4 border-t border-line pt-3 text-body-sm leading-5 text-muted">{vehicle.footnote}. Your dates are confirmed when the rental company approves your request.</p>
             </div>
 
@@ -144,7 +141,6 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
                 {pickupParts.length > 0 && <div className="flex justify-between gap-4"><dt className="text-muted">Pickup</dt><dd className="text-right text-ink">{pickupParts.join(', ')}</dd></div>}
               </dl>
               <div className="mt-6">{yourDates}</div>
-              <CookieControls viewport="desktop" className="border-t border-line" />
               <div className="flex items-stretch gap-2">
                 <SaveButton car={saveCar} variant="pill" className="shrink-0" />
                 <Link href={bookHref} className={`block min-w-0 flex-1 rounded-full px-5 py-4 text-center text-body-lg font-semibold ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
@@ -153,11 +149,13 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
             </div>
           </aside>
         </div>
-        <SiteFooter className="mt-10 lg:mt-14" />
+        {/* Owner decision 2026-12-02: one cookie line at the foot of the page, as on the storefront,
+            in place of the two that sat above the booking buttons. */}
+        <CookieControls viewport="all" className="mt-8 max-w-sm border-t border-line" />
+        <SiteFooter className="mt-8" />
       </div>
       <div data-chrome="pinned-bar" className={`${stickyBarClassName} lg:hidden`}>
         {yourDates}
-        <CookieControls viewport="mobile" />
         {/* The booking flow's bar: what it costs on the left, the one action on the right. */}
         {/* Sized in rem like the flow's pinned row: one row at ordinary text sizes down to 320px,
             the button on its own row when the text is large. Nothing is cut off. */}

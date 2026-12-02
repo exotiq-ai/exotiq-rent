@@ -338,6 +338,9 @@ export function DatesStep({
   const minEndIso = startIso ? addDays(startIso, cart.vehicle.minRentalDays) : '';
   const days = cart.totals.days;
   const rangeLine = `${formatRangeLabel(cart.dates.start, cart.dates.end)} · ${days} ${days === 1 ? 'day' : 'days'}`;
+  // Owner decision 2026-12-02: under the total the bar says what the laptop rail already says
+  // under its own ("3 days, all fees included"). The dates themselves are in the pills above.
+  const totalLine = `${days} ${days === 1 ? 'day' : 'days'}, all fees included`;
   // Demo 2026-12-02: the same fee-included daily figure the car page showed (see displayPrice).
   const shownRate = formatMoney(displayDailyRateCents(cart.vehicle.dailyRateCents, cart.operator));
   const rateLine = `From ${shownRate}/day${feesIncludedInDailyRate() ? ', fees included' : ''}`;
@@ -345,11 +348,11 @@ export function DatesStep({
   // With the quote failed there is no figure: the range alone, and Review offers the retry.
   const barSummary =
     phase === 'empty' ? (
-      <BarSummary title="Choose your dates" caption={rateLine} />
+      <BarSummary title="Choose your dates" caption={<span className="lg:hidden">{rateLine}</span>} />
     ) : phase === 'start' ? (
       <BarSummary title={`Pickup ${formatShortDate(cart.dates.start)}`} caption="Now tap your return day" />
     ) : total.amountCents != null || total.pending ? (
-      <BarSummary amountCents={total.amountCents} pending={total.pending} caption={rangeLine} />
+      <BarSummary amountCents={total.amountCents} pending={total.pending} caption={totalLine} />
     ) : (
       <BarSummary title={rangeLine} caption="Total confirmed at review" />
     );
@@ -418,12 +421,13 @@ export function DatesStep({
   return (
     <>
       <ScreenShell>
-        {/* Below 1024px there is no summary rail, so the step names the car itself, above the rate
-            line (which is unchanged). */}
+        {/* Below 1024px there is no summary rail, so the step names the car itself. The daily rate
+            shows once per screen (owner decision 2026-12-02): in the bar below, and in the rail
+            from 1024px. A minimum stay is still said here, on every size. */}
         <GoldTitle
           eyebrow={stepEyebrow(1)}
           title="When are you driving?"
-          sub={<><span className="block truncate lg:hidden">{cart.vehicle.name} · {cart.operator.name}</span><span className="block">{cart.vehicle.minRentalDays > 1 ? `${cart.vehicle.minRentalDays}-day minimum · from ${shownRate}/day` : rateLine}</span></>}
+          sub={<><span className="block truncate lg:hidden">{cart.vehicle.name} · {cart.operator.name}</span>{cart.vehicle.minRentalDays > 1 && <span className="block">{cart.vehicle.minRentalDays}-day minimum</span>}</>}
         />
         {/* The two pills show what is chosen so far, and the gold edge marks the one the next tap on
             the calendar fills. Each is also a button: Pickup starts the choice again, Return asks
@@ -531,6 +535,8 @@ export function DatesStep({
             <p className="mt-2 text-body-sm text-faint">{PICKUP_TIMES.find((t) => t.value === cart.pickupTime)?.label}</p>
           )}
         </div>
+        {/* Owner decision 2026-12-02: the rail's own sentence, on the sizes that have no rail. */}
+        <p className="mt-5 text-body-sm leading-5 text-faint lg:hidden">Nothing is charged until {cart.operator.name} approves your request and you pay from the secure link.</p>
       </ScreenShell>
       <Sticky>
         <PinnedRow summary={barSummary}>

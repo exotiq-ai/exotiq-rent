@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { CarFront, ChevronLeft, ChevronRight, Expand, MapPin, X } from 'lucide-react';
-import { HTitle, Money } from './BookingChrome';
-import { eyebrowClassName } from '@/components/browse/tokens';
+import { HTitle } from './BookingChrome';
 import { PhotoShimmer } from '@/components/browse/photoPlaceholder';
 import { FadeImage } from '@/components/browse/FadeImage';
 import { useFocusTrap } from '@/components/browse/focusTrap';
@@ -28,8 +27,6 @@ export function VehicleGallery({
   heroImage,
   photos,
   operatorName,
-  dailyRateCents,
-  feesIncluded = false,
   city,
   state,
   provenance,
@@ -39,9 +36,6 @@ export function VehicleGallery({
   heroImage: string;
   photos: string[];
   operatorName: string;
-  dailyRateCents: number;
-  /** Demo 2026-12-02: the rate shown includes the service fee. */
-  feesIncluded?: boolean;
   city: string;
   state: string;
   /** What the name does not already say about the car (its year, say), as on the storefront card. */
@@ -153,9 +147,12 @@ export function VehicleGallery({
           photo, so contrast is a property of the design rather than a property of
           whichever image a tenant uploaded. */}
       <div className="mt-4 animate-rise-in [animation-delay:120ms]">
-        <div className={`${eyebrowClassName} text-faint`}>{operatorName} · <span className="text-gold">from <Money cents={dailyRateCents} />/day</span>{feesIncluded && ', fees included'}</div>
-        <HTitle className="mt-2 max-lg:text-heading max-lg:leading-[1.12] lg:text-display lg:leading-[1.12]">{vehicleName}</HTitle>
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 text-body text-muted">{provenance && <><span>{provenance}</span><span aria-hidden>·</span></>}<span className="flex items-center gap-2"><MapPin size={16} className="text-muted" />Pickup in {city}, {state}</span></p>
+        {/* Owner decision 2026-12-02: the daily rate shows once per screen (the bar on a phone, the
+            booking card on a laptop), so it is no longer above the title. The operator's name (with
+            the year, where the name does not carry it) and the pickup town sit under the title. */}
+        <HTitle className="max-lg:text-heading max-lg:leading-[1.12] lg:text-display lg:leading-[1.12]">{vehicleName}</HTitle>
+        <p className="mt-2 text-body text-muted">{operatorName}{provenance ? ` · ${provenance}` : ''}</p>
+        <p className="mt-1 flex items-center gap-2 text-body text-muted"><MapPin size={16} className="text-muted" />Pickup in {city}, {state}</p>
       </div>
     </>
   );
