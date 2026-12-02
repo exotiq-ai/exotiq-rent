@@ -8,7 +8,7 @@
   "review-mock-no-quote.html": "bebff8ec16acea3e8fc769a0c45c5ecfb155316c3e3b859fd1494b31ce16f8e5",
   "payment-FX-T1S1P1.html": "8ad90dc323b75361f5d5ccca7489027cdca73830fd0c9dc0072f1b85721cecaf",
   "payment-FX-T1S1P0.html": "82ba128e93bda8837373afcbe737c1fcd658022dcb466828ca87812072eb5fc5",
-  "paid-FX-T1S1P1.html": "8af8d7c71114b0fcde7d7f335af27bd0a2df783fe0f0b11a8752549083d51dc9",
+  "paid-FX-T1S1P1.html": "526d85f94106540c081789a7b39aad1885b18b61bf8459159636b269132eae9c",
   "requested-FX-T1S1P1.html": "0bef40aa3eb33403b2605dda3e405d1b0445e39e2931224c479eca1800519ebc",
   "mock-confirmation.html": "cfe2409003ab61c0cd97328120833339494b0387bf9e4c20a04f46b57f166281",
   "storefront-about.html": "b425bb0c6cfb3da499788ec1af022801f32380d6988290d24f5d9e77f8ae68f4",
@@ -50,6 +50,13 @@
     "storefront-about.html",
     "storefront-no-about.html",
     "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "paid timeline: the first step no longer says nothing has been charged",
+   "on": "2026-12-02",
+   "files": [
+    "paid-FX-T1S1P1.html"
    ]
   }
  ]
