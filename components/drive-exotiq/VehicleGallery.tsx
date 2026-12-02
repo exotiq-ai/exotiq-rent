@@ -6,6 +6,7 @@ import { MapPin } from 'lucide-react';
 import { HTitle, Money } from './BookingChrome';
 import { eyebrowClassName, tone } from '@/components/browse/tokens';
 import { PhotoShimmer } from '@/components/browse/photoPlaceholder';
+import { FadeImage } from '@/components/browse/FadeImage';
 
 /**
  * Vehicle hero + tappable gallery. Tapping a thumbnail promotes it into the
@@ -64,7 +65,7 @@ export function VehicleGallery({
           frame — including the lower body and wheels the old gradient ate. */}
       <div className="relative -mx-4 mt-[-4px] aspect-[3/2] overflow-hidden bg-surface lg:mx-0 lg:mt-0 lg:aspect-[16/10] lg:rounded-2xl">
         {hero
-          ? <><PhotoShimmer /><Image src={hero} alt={vehicleName} fill sizes="(min-width: 1024px) 800px, 480px" priority className="object-cover object-[50%_52%]" onError={() => markFailed(hero)} /></>
+          ? <><PhotoShimmer /><FadeImage key={hero} src={hero} alt={vehicleName} fill sizes="(min-width: 1024px) 800px, 480px" priority className="object-cover object-[50%_52%]" onError={() => markFailed(hero)} /></>
           : <div className="absolute inset-0 bg-gradient-to-br from-surface2 to-panel" />}
       </div>
 
@@ -96,7 +97,7 @@ export function VehicleGallery({
           card: gold and white type only ever sit on #0D0F14 or #161922, never on a
           photo, so contrast is a property of the design rather than a property of
           whichever image a tenant uploaded. */}
-      <div className="mt-4">
+      <div className="mt-4 animate-rise-in [animation-delay:120ms]">
         <div className={`${eyebrowClassName} text-faint`}>{operatorName} · <span className="text-gold">from <Money cents={dailyRateCents} />/day</span>{feesIncluded && ', fees included'}</div>
         <HTitle className="mt-2 max-lg:text-heading max-lg:leading-[1.12] lg:text-display lg:leading-[1.12]">{vehicleName}</HTitle>
         <p className="mt-2 flex items-center gap-2 text-body text-muted"><MapPin size={16} className="text-muted" />Pickup in {city}, {state}</p>

@@ -22,6 +22,7 @@ export function ListingGrid({ listings, dates, variant = 'marketplace', wide = f
           dates={dates}
           context={variant}
           sizes={storefront ? '(min-width: 1280px) 560px, (min-width: 640px) 50vw, 100vw' : undefined}
+          index={storefront ? index : undefined}
         />
       ))}
     </div>

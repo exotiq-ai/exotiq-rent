@@ -149,12 +149,12 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
             row on a phone and a two- or three-column grid on wide screens. */}
         <section className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
           <div className="mx-auto w-full max-w-[1120px]">
-            <h1 className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6">
+            <h1 className="flex animate-rise-in flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6">
               <span className="text-body-lg text-ink lg:text-title-sm" style={serifStyle}>{team.name}</span>
               <span className="text-body text-muted">{team.city}, {team.state}</span>
             </h1>
 
-            <div className="mt-3 lg:mt-4">
+            <div className="mt-3 animate-rise-in [animation-delay:60ms] lg:mt-4">
               <FilterBar key={filterKey} facets={facets} query={query} action={`/${team.slug}`} />
             </div>
 

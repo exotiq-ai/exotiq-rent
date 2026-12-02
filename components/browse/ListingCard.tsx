@@ -7,6 +7,7 @@ import { storefrontProvenance } from '@/domain/booking/provenance';
 import { displayDailyRateCents, feesIncludedInDailyRate } from '@/domain/booking/displayPrice';
 import { SaveButton } from '@/components/renters/SaveButton';
 import { PhotoShimmer } from './photoPlaceholder';
+import { FadeImage } from './FadeImage';
 import { cardShellClassName, microLabelClassName, photoClassName, photoFrameClassName, priceClassName, priceUnitClassName, serifStyle } from './tokens';
 
 export type ListingCardContext = 'marketplace' | 'storefront';
@@ -34,6 +35,7 @@ export function ListingCard({
   dates,
   context = 'marketplace',
   sizes = '(min-width: 1280px) 400px, (min-width: 640px) 50vw, 100vw',
+  index,
 }: {
   listing: MarketplaceListing;
   priority?: boolean;
@@ -41,6 +43,8 @@ export function ListingCard({
   context?: ListingCardContext;
   /** next/image sizes for the grid this card sits in. */
   sizes?: string;
+  /** Demo 2026-12-02: the card's place in its grid; the first eight rise in one after another. */
+  index?: number;
 }) {
   const { team, vehicle, verified, photoCount } = listing;
   // A renter who filtered by dates carries them to the car and into booking.
@@ -50,13 +54,16 @@ export function ListingCard({
   // Demo 2026-12-02: wider photos on a storefront from 640px, so two rows of cars fit a laptop screen.
   const aspect = context === 'storefront' ? ' sm:aspect-[16/10]' : '';
   return (
-    <div className={`group h-full ${cardShellClassName}`}>
+    <div
+      className={`group h-full ${cardShellClassName}${index !== undefined ? ' animate-rise-in' : ''}`}
+      style={index !== undefined ? { animationDelay: `${Math.min(index, 7) * 70}ms` } : undefined}
+    >
       <Link href={href} className="flex h-full flex-col focus-visible:outline-none">
         <div className={`${photoFrameClassName}${aspect}`}>
           {vehicle.heroImage ? (
             <>
               <PhotoShimmer />
-              <Image src={vehicle.heroImage} alt={vehicle.name} fill priority={priority} sizes={sizes} className={photoClassName} />
+              <FadeImage src={vehicle.heroImage} alt={vehicle.name} fill priority={priority} sizes={sizes} className={photoClassName} />
             </>
           ) : (
             <ListingPhotoPlaceholder />

@@ -1,7 +1,6 @@
 'use client';
 
 import { useId, useRef, useState, type ReactNode } from 'react';
-import Image from 'next/image';
 import { CalendarCheck2, CalendarDays, ChevronDown, ChevronRight, Info, LockKeyhole, Mail, MapPin, Wallet } from 'lucide-react';
 import { Money, PrimaryButton } from '../BookingChrome';
 import { foldFees, type FeeGroups, type FeeLine } from '../feeGroups';
@@ -11,6 +10,7 @@ import type { BookingCart, BookingTotals, ProtectionTier } from '@/domain/bookin
 import type { PublicQuote } from '@/domain/booking/publicContracts';
 import { QuoteNotice, ScreenShell, StepHeader, Sticky } from './shared';
 import { microLabelClassName } from '@/components/browse/tokens';
+import { FadeImage } from '@/components/browse/FadeImage';
 import { DetailRow, GoldPill, goldCard as card, goldDisplay as display, goldText } from './gold';
 import { requestButtonState, stepEyebrow, whileIdle } from './steps';
 import { renterCaptureUiEnabled } from '@/domain/renters/flags';
@@ -139,7 +139,7 @@ export function ReviewStep({
           </div>
           {cart.vehicle.heroImage && (
             <div className="relative m-2 w-28 shrink-0 overflow-hidden rounded-2xl bg-surface">
-              <Image src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill sizes="112px" className="object-cover" />
+              <FadeImage src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill sizes="112px" className="object-cover" />
             </div>
           )}
         </div>

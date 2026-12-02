@@ -1,8 +1,7 @@
-import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { Check, ChevronDown, LockKeyhole, Mail, Phone } from 'lucide-react';
 import { getBookingConfirmation, createBookingCart } from '@/domain/booking/service';
-import { tzDate, tzTimeLabel } from '@/domain/booking/dates';
+import { formatWeekdayDate, tzDate, tzTimeLabel } from '@/domain/booking/dates';
 import { formatMoney } from '@/domain/booking/totals';
 import { HTitle, Money, PhoneViewport } from './BookingChrome';
 import { CancelBookingCard } from './CancelBookingCard';
@@ -10,6 +9,7 @@ import { ConfirmationActions } from './ConfirmationActions';
 import { TwoPartyBreakdown } from './FeeCard';
 import { foldFees } from './feeGroups';
 import { IdentityVerificationCard } from './IdentityVerificationCard';
+import { FadeImage } from '@/components/browse/FadeImage';
 import { recomputeBookingCart } from './flow/state';
 import { PaymentCard } from './PaymentCard';
 import { displaySerifStyle, microLabelClassName, serifStyle } from '@/components/browse/tokens';
@@ -141,22 +141,26 @@ export async function ConfirmationScreen({
     {
       key: 'pickup',
       title: 'Pick up your car',
-      note: `${weekdayDate(startIso)} at ${pickupLabel}, ${place}. The rental company collects a refundable deposit at pickup.`,
+      note: `${formatWeekdayDate(startIso)} at ${pickupLabel}, ${place}. The rental company collects a refundable deposit at pickup.`,
       stage: 'next',
     },
   ];
 
   return (
-    <PhoneViewport className="font-[var(--font-drive-inter)]" closeHref={`/${cart.operator.slug}`} layout="panel">
-      <section className="flex-1 overflow-y-auto px-4 pb-10 pt-0 [scrollbar-width:none]">
-        {returnNotice && <div className="pt-3"><ReturnNotice {...returnNotice} /></div>}
+    <PhoneViewport className="font-[var(--font-drive-inter)]" closeHref={`/${cart.operator.slug}`} layout="page">
+      {/* A page, not a step: on a laptop it opens into two columns, the car and the trip on the
+          left and where the booking stands on the right. On a phone the same order stacks. */}
+      <section className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-0 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-10">
+        <div className="mx-auto w-full max-w-[1120px] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-start lg:gap-14">
+        <div className="min-w-0">
+        {returnNotice && <div className="pt-3 lg:pt-0"><ReturnNotice {...returnNotice} /></div>}
         {/* The car, edge to edge. Nothing sits on the photo but a pill with its own backdrop; the
             gradient settles into the page colour so the heading below reads on solid ground. */}
-        <div className="relative -mx-4 aspect-[4/3] overflow-hidden bg-surface">
+        <div className="relative -mx-4 aspect-[4/3] overflow-hidden bg-surface lg:mx-0 lg:aspect-[16/10] lg:rounded-3xl">
           {cart.vehicle.heroImage
-            ? <Image src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill priority sizes="(min-width: 1024px) 480px, 100vw" className="object-cover object-[50%_55%]" />
+            ? <div className="absolute inset-0 animate-hero-settle"><FadeImage src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill priority sizes="(min-width: 1024px) 640px, 100vw" className="object-cover object-[50%_55%]" /></div>
             : <div className="absolute inset-0 bg-gradient-to-br from-surface2 to-panel" />}
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-panel" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-panel lg:via-transparent lg:to-black/30" />
           {/* One-time celebration: a single champagne-gold sheen across the car. */}
           <div aria-hidden className="animate-gold-sheen pointer-events-none absolute inset-y-0 w-1/3" />
           <div className={`animate-reserve-pop absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-body-sm backdrop-blur ${terminal ? 'border-line2 bg-panel/80 text-muted' : 'border-gold/40 bg-panel/75 text-ink'}`}>
@@ -165,14 +169,14 @@ export async function ConfirmationScreen({
           </div>
         </div>
 
-        <div className="relative -mt-6">
+        <div className="relative -mt-6 animate-rise-in [animation-delay:180ms] lg:mt-8">
           <h1 className="text-display leading-[1.1] text-ink" style={displaySerifStyle}>{terminal ? terminal.title : state.title}</h1>
           {!terminal && <p className="mt-2 text-body-lg leading-7 text-muted">{state.sub}</p>}
           {terminal && <p className="mt-2 text-body leading-6 text-muted">{terminal.note}</p>}
         </div>
 
         {/* The trip at a glance. */}
-        <div className="mt-6 overflow-hidden rounded-3xl border border-line bg-surface">
+        <div className="mt-6 animate-rise-in overflow-hidden rounded-3xl border border-line bg-surface [animation-delay:320ms]">
           <div className="flex items-center gap-4 p-5">
             <div className="min-w-0 flex-1">
               <div className="text-title-sm leading-6 text-ink" style={serifStyle}>{cart.vehicle.name}</div>
@@ -182,12 +186,12 @@ export async function ConfirmationScreen({
           <div className="grid grid-cols-2 border-t border-line">
             <div className="p-5">
               <div className="text-body-sm text-faint">Pickup</div>
-              <div className="mt-1 text-body-lg text-ink">{weekdayDate(startIso)}</div>
+              <div className="mt-1 text-body-lg text-ink">{formatWeekdayDate(startIso)}</div>
               <div className="text-body text-muted">{pickupLabel}</div>
             </div>
             <div className="border-l border-line p-5">
               <div className="text-body-sm text-faint">Return</div>
-              <div className="mt-1 text-body-lg text-ink">{weekdayDate(endIso)}</div>
+              <div className="mt-1 text-body-lg text-ink">{formatWeekdayDate(endIso)}</div>
               <div className="text-body text-muted">{tripDays} {tripDays === 1 ? 'day' : 'days'}</div>
             </div>
           </div>
@@ -225,16 +229,22 @@ export async function ConfirmationScreen({
           </p>
         )}
 
+        </div>
+        <div className="min-w-0 lg:sticky lg:top-24">
         {!terminal && (
-          <section aria-labelledby="booking-progress" className="mt-8">
-            <h2 id="booking-progress" className="text-title-sm text-ink" style={serifStyle}>Where your booking stands</h2>
+          <section aria-labelledby="booking-progress" className="mt-8 lg:mt-0">
+            <h2 id="booking-progress" className="animate-rise-in text-title-sm text-ink [animation-delay:460ms]" style={serifStyle}>Where your booking stands</h2>
             <ol className="mt-5">
               {timeline.map((step, index) => (
-                <li key={step.key} className="relative flex gap-4 pb-7 last:pb-0">
+                <li key={step.key} className="relative flex animate-rise-in gap-4 pb-7 last:pb-0" style={{ animationDelay: `${560 + index * 120}ms` }}>
                   {index < timeline.length - 1 && (
-                    <span aria-hidden className={`absolute left-[15px] top-8 bottom-0 w-px ${step.stage === 'done' ? 'bg-gold/60' : 'bg-line'}`} />
+                    <span
+                      aria-hidden
+                      className={`absolute bottom-0 left-[15px] top-8 w-px ${step.stage === 'done' ? 'animate-line-draw bg-gold/60' : 'bg-line'}`}
+                      style={step.stage === 'done' ? { animationDelay: `${760 + index * 120}ms` } : undefined}
+                    />
                   )}
-                  <TimelineDot stage={step.stage} />
+                  <TimelineDot stage={step.stage} delayMs={600 + index * 120} />
                   <div className="min-w-0 flex-1 pt-1">
                     <div className={`text-body-lg leading-6 ${step.stage === 'next' ? 'text-muted' : 'text-ink'}`}>
                       {step.title}
@@ -325,6 +335,8 @@ export async function ConfirmationScreen({
             protectionCharged={(live.protectionTotalCents ?? 0) > 0}
           />
         )}
+        </div>
+        </div>
       </section>
     </PhoneViewport>
   );
@@ -333,24 +345,21 @@ export async function ConfirmationScreen({
 type TimelineStep = { key: string; title: string; note: string; stage: 'done' | 'now' | 'next'; action?: 'verify' };
 
 /** Done: a filled gold disc with a check. Now: a gold ring with a pulsing centre. Next: a quiet ring. */
-function TimelineDot({ stage }: { stage: TimelineStep['stage'] }) {
+function TimelineDot({ stage, delayMs = 0 }: { stage: TimelineStep['stage']; delayMs?: number }) {
+  const pop = { animationDelay: `${delayMs}ms` };
   if (stage === 'done') {
-    return <span aria-hidden className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold text-goldInk"><Check size={16} strokeWidth={2.5} /></span>;
+    return <span aria-hidden style={pop} className="relative z-10 grid h-8 w-8 shrink-0 animate-dot-pop place-items-center rounded-full bg-gold text-goldInk shadow-[0_0_0_6px_rgba(200,166,100,0.12)]"><Check size={16} strokeWidth={2.5} /></span>;
   }
   if (stage === 'now') {
     return (
-      <span aria-hidden className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 border-gold bg-panel">
+      <span aria-hidden style={pop} className="relative z-10 grid h-8 w-8 shrink-0 animate-dot-pop place-items-center rounded-full border-2 border-gold bg-panel">
         <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-gold motion-reduce:animate-none" />
       </span>
     );
   }
-  return <span aria-hidden className="relative z-10 h-8 w-8 shrink-0 rounded-full border-2 border-line2 bg-panel" />;
+  return <span aria-hidden style={pop} className="relative z-10 h-8 w-8 shrink-0 animate-dot-pop rounded-full border-2 border-line2 bg-panel" />;
 }
 
-/** "Mon, Dec 14" for a calendar day (YYYY-MM-DD), read at noon UTC so no time zone moves it. */
-function weekdayDate(iso: string): string {
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-}
 
 type ReturnNoticeProps = { tone: 'good' | 'warn'; title: string; body: string };
 

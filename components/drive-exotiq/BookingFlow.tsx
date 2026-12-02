@@ -5,11 +5,12 @@ import Image from 'next/image';
 import { BookingChrome, Money } from './BookingChrome';
 import { createBookingCart, createRenterBooking } from '@/domain/booking/service';
 import { getDataMode } from '@/domain/booking/config';
+import { FadeImage } from '@/components/browse/FadeImage';
 import { displayDailyRateCents, feesIncludedInDailyRate } from '@/domain/booking/displayPrice';
 import { track } from '@/components/analytics/posthog';
 import { loadQuote, quoteKey, quotingEnabled, QuoteUnavailableError, type QuoteState } from '@/domain/booking/quote';
 import { defaultProtection } from '@/domain/booking/protect';
-import { addDays } from '@/domain/booking/dates';
+import { addDays, formatWeekdayDate } from '@/domain/booking/dates';
 import { daysBetween } from '@/domain/booking/marketplaceQuery';
 import { localTodayIso, rangeIsBookable } from '@/domain/booking/availability';
 import { recomputeBookingCart } from './flow/state';
@@ -158,23 +159,42 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
     }
   };
 
-  // Desktop summary rail (M7d): what the renter is booking, beside the panel.
-  // Facts only — dates and money are owned by the steps and the server quote,
-  // and a second copy of a total is a second place for it to be wrong.
+  // Desktop summary rail (M7d), rebuilt for the demo (2026-12-02): the car large, then the trip as
+  // the renter builds it. The total is the SAME figure the pinned bar shows (shownTotal), so the
+  // rail is never a second source for money; until both days are picked it shows nothing.
+  const railDays = cart.totals.days;
   const rail = (
-    <div className="overflow-hidden rounded-2xl border border-line bg-panel">
-      <div className="relative aspect-[4/3] bg-surface">
-        {vehicle.heroImage && <Image src={vehicle.heroImage} alt={vehicle.name} fill sizes="320px" className="object-cover" />}
+    <div className="overflow-hidden rounded-3xl border border-line bg-panel">
+      <div className="relative aspect-[16/10] bg-surface">
+        {vehicle.heroImage && <FadeImage src={vehicle.heroImage} alt={vehicle.name} fill priority sizes="420px" className="object-cover object-[50%_55%]" />}
       </div>
-      <div className="p-5">
-        <div className={`${eyebrowClassName} text-faint`}>{operator.name}</div>
-        <h2 className="mt-2 text-title leading-[1.15] text-ink" style={serifStyle}>{vehicle.name}</h2>
-        <p className="mt-1 text-label text-muted">{operator.city}, {operator.state}</p>
-        <dl className="mt-4 space-y-2 border-t border-line pt-4 text-body-sm">
-          <div className="flex justify-between gap-4"><dt className="text-muted">{feesIncludedInDailyRate() ? 'Per day, fees included' : 'Daily rate'}</dt><dd className="text-ink"><Money cents={displayDailyRateCents(vehicle.dailyRateCents, operator)} /></dd></div>
-          {vehicle.minRentalDays > 1 && <div className="flex justify-between gap-4"><dt className="text-muted">Minimum</dt><dd className="text-ink">{vehicle.minRentalDays} days</dd></div>}
+      <div className="p-6">
+        <div className="text-body-sm text-faint">{operator.name} · {operator.city}, {operator.state}</div>
+        <h2 className="mt-1.5 text-title leading-[1.15] text-ink" style={serifStyle}>{vehicle.name}</h2>
+        <dl className="mt-5 divide-y divide-line border-y border-line text-body">
+          <div className="flex items-baseline justify-between gap-4 py-3">
+            <dt className="text-muted">Dates</dt>
+            <dd className="text-right text-ink">{datesReady ? `${formatWeekdayDate(cart.dates.start)} to ${formatWeekdayDate(cart.dates.end)}` : <span className="text-faint">Not picked yet</span>}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4 py-3">
+            <dt className="text-muted">Pickup</dt>
+            <dd className="text-ink">{datesReady ? cart.pickupTime : <span className="text-faint">After dates</span>}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4 py-3">
+            <dt className="text-muted">{feesIncludedInDailyRate() ? 'Per day, fees included' : 'Daily rate'}</dt>
+            <dd className="tabular-nums text-ink"><Money cents={displayDailyRateCents(vehicle.dailyRateCents, operator)} /></dd>
+          </div>
         </dl>
-        <p className="mt-4 text-label leading-5 text-faint">Your dates and total are confirmed in the steps. {operator.name} reviews every request before payment.</p>
+        <div className="mt-5 flex items-end justify-between gap-4">
+          <div>
+            <div className="text-body text-ink">Total</div>
+            <div className="text-body-sm text-faint">{datesReady ? `${railDays} ${railDays === 1 ? 'day' : 'days'}, all fees included` : 'Shown once you pick dates'}</div>
+          </div>
+          <div className="text-title font-semibold tabular-nums text-gold" aria-live="polite">
+            {datesReady && shownTotal.amountCents != null ? <Money cents={shownTotal.amountCents} /> : datesReady && shownTotal.pending ? <span aria-hidden className="animate-shimmer inline-block h-6 w-28 rounded bg-surface2" /> : <span className="text-faint">—</span>}
+          </div>
+        </div>
+        <p className="mt-5 text-body-sm leading-5 text-faint">Nothing is charged until {operator.name} approves your request and you pay from the secure link.</p>
       </div>
     </div>
   );
