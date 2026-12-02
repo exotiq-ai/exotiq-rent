@@ -95,7 +95,8 @@ export function VehicleGallery({
                 aria-label={count > 1 ? `Open ${shortName} photo ${i + 1} of ${count} full screen` : `Open ${shortName} photo full screen`}
               >
                 <PhotoShimmer />
-                <FadeImage src={photo} alt={i === 0 ? vehicleName : `${shortName} photo ${i + 1}`} fill sizes="(min-width: 1024px) 800px, 100vw" priority={i === 0} className="object-cover object-[50%_52%]" onError={() => markFailed(photo)} />
+                {/* Only the photo on screen and its neighbours are fetched; the rest wait as the shimmer until a swipe or an arrow brings them near. */}
+                {Math.abs(i - current) <= 1 && <FadeImage src={photo} alt={i === 0 ? vehicleName : `${shortName} photo ${i + 1}`} fill sizes="(min-width: 1024px) 800px, 100vw" priority={i === 0} className="object-cover object-[50%_52%]" onError={() => markFailed(photo)} />}
               </button>
             ))}
           </div>
@@ -139,7 +140,24 @@ export function VehicleGallery({
       )}
 
       {viewerOpen && count > 0 && (
-        <PhotoViewer photos={all} start={current} name={shortName} onClose={(at) => { setViewerOpen(false); goTo(at); }} />
+        <PhotoViewer
+          photos={all}
+          start={current}
+          name={shortName}
+          onClose={(at) => {
+            // The page shows the photo the viewer was closed on, at once and without a slide, and
+            // focus returns to that photo without the strip scrolling back to the one that opened it.
+            setViewerOpen(false);
+            setIndex(at);
+            const el = strip.current;
+            if (!el) return;
+            el.scrollTo({ left: at * el.clientWidth, behavior: 'auto' });
+            window.requestAnimationFrame(() => {
+              el.scrollTo({ left: at * el.clientWidth, behavior: 'auto' });
+              (el.children[at] as HTMLElement | undefined)?.focus({ preventScroll: true });
+            });
+          }}
+        />
       )}
 
       {/* Title on the page surface, after the gallery. Same rule as the storefront
@@ -151,8 +169,9 @@ export function VehicleGallery({
             booking card on a laptop), so it is no longer above the title. The operator's name (with
             the year, where the name does not carry it) and the pickup town sit under the title. */}
         <HTitle className="max-lg:text-heading max-lg:leading-[1.12] lg:text-display lg:leading-[1.12]">{vehicleName}</HTitle>
-        <p className="mt-2 text-body text-muted">{operatorName}{provenance ? ` · ${provenance}` : ''}</p>
-        <p className="mt-1 flex items-center gap-2 text-body text-muted"><MapPin size={16} className="text-muted" />Pickup in {city}, {state}</p>
+        {/* From 1024px the booking card beside the photo names the operator, so only the year stays here. */}
+        <p className={`mt-2 text-body text-muted${provenance ? '' : ' lg:hidden'}`}><span className="lg:hidden">{operatorName}{provenance ? ' · ' : ''}</span>{provenance}</p>
+        <p className="mt-1 flex items-center gap-2 text-body text-muted lg:hidden"><MapPin size={16} className="text-muted" />Pickup in {city}, {state}</p>
       </div>
     </>
   );
@@ -193,7 +212,7 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
     show(start, false);
     return () => {
       document.body.style.overflow = previousOverflow;
-      previousFocus?.focus?.();
+      previousFocus?.focus?.({ preventScroll: true });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the viewer opens
   }, []);
@@ -240,7 +259,7 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
               aria-label={zoomed && i === at ? 'Zoom out' : count > 1 ? `Zoom in on photo ${i + 1} of ${count}` : 'Zoom in'}
               className={`relative block ${zoomed && i === at ? 'h-[200%] w-[200%] cursor-zoom-out' : 'h-full w-full cursor-zoom-in'}`}
             >
-              <Image src={photo} alt={`${name} photo ${i + 1}`} fill sizes={zoomed && i === at ? '200vw' : '100vw'} className="object-contain" />
+              {Math.abs(i - at) <= 1 && <Image src={photo} alt={`${name} photo ${i + 1}`} fill sizes={zoomed && i === at ? '200vw' : '100vw'} className="object-contain" />}
             </button>
           </div>
         ))}

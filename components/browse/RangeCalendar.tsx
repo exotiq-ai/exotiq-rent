@@ -52,7 +52,7 @@ export function RangeCalendar({
   const [month, setMonth] = useState<MonthKey>(() => monthKeyFromIso(initial?.start || today));
   const panel = useRef<HTMLDivElement>(null);
   // The sheet (below 1024px) covers the page; the popover (from 1024px) sits beside it.
-  const [sheet, setSheet] = useState(true);
+  const [sheet, setSheet] = useState(() => typeof window === 'undefined' || !window.matchMedia('(min-width: 1024px)').matches);
   // The keyboard's place in the grid, and whether the next render should move focus to it.
   const [cursor, setCursor] = useState('');
   const focusCursor = useRef(false);
@@ -129,6 +129,8 @@ export function RangeCalendar({
   };
 
   const iconButton = 'grid h-11 w-11 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink';
+  /** A week row: 44px, and 40px in a short window so the rows do not end exactly at the sheet's fold. */
+  const row = 'h-11 [@media(max-height:31.25em)]:h-10';
 
   return (
     <>
@@ -158,8 +160,11 @@ export function RangeCalendar({
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, index) => <span key={`${d}-${index}`} className="py-1.5">{d}</span>)}
           </div>
         </div>
-        <div className="grid min-h-0 grid-cols-7 overflow-y-auto overscroll-contain text-center text-body [scrollbar-width:none]" onKeyDown={onGridKey}>
-          {Array.from({ length: blanks }).map((_, index) => <span key={`blank-${index}`} className="h-11" />)}
+        {/* In a short window (a phone held sideways) the days scroll between the head and the action.
+            There the rows are 40px and the grid shows three and a half of them, so half a week is
+            always cut by the fold, and the scrollbar is drawn: it is plain that the month goes on. */}
+        <div className="scroll-quiet grid min-h-0 grid-cols-7 overflow-y-auto overscroll-contain text-center text-body [@media(max-height:31.25em)]:max-h-[8.75rem]" onKeyDown={onGridKey}>
+          {Array.from({ length: blanks }).map((_, index) => <span key={`blank-${index}`} className={row} />)}
           {Array.from({ length: total }, (_, i) => i + 1).map((day) => {
             const iso = isoDate(month.year, month.month, day);
             const disabled = !selectable(iso);
@@ -178,7 +183,7 @@ export function RangeCalendar({
                 aria-label={`${longDate(iso)}${isStart ? ', pickup day' : isEnd ? ', return day' : ''}`}
                 aria-current={iso === today ? 'date' : undefined}
                 data-autofocus={iso === tabStop ? '' : undefined}
-                className="relative h-11 text-muted outline-none transition-colors enabled:hover:text-ink focus-visible:before:absolute focus-visible:before:left-1/2 focus-visible:before:top-1/2 focus-visible:before:h-[34px] focus-visible:before:w-[34px] focus-visible:before:-translate-x-1/2 focus-visible:before:-translate-y-1/2 focus-visible:before:rounded-full focus-visible:before:ring-2 focus-visible:before:ring-gold/60 disabled:cursor-not-allowed disabled:text-dim"
+                className={`relative ${row} text-muted outline-none transition-colors enabled:hover:text-ink focus-visible:before:absolute focus-visible:before:left-1/2 focus-visible:before:top-1/2 focus-visible:before:h-[34px] focus-visible:before:w-[34px] focus-visible:before:-translate-x-1/2 focus-visible:before:-translate-y-1/2 focus-visible:before:rounded-full focus-visible:before:ring-2 focus-visible:before:ring-gold/60 disabled:cursor-not-allowed disabled:text-dim`}
               >
                 {inRange && <span className="absolute inset-y-[5px] left-0 right-0 bg-gold/15" />}
                 {isStart && end && <span className="absolute inset-y-[5px] left-1/2 right-0 bg-gold/15" />}
@@ -190,7 +195,7 @@ export function RangeCalendar({
             );
           })}
           {/* Six week rows always: the sheet grows from the bottom, so a month that needed fewer would move the month arrows under the thumb. */}
-          {Array.from({ length: 42 - blanks - total }).map((_, index) => <span key={`tail-${index}`} className="h-11" />)}
+          {Array.from({ length: 42 - blanks - total }).map((_, index) => <span key={`tail-${index}`} className={row} />)}
         </div>
         <div className="shrink-0">
           <p className="mt-2 text-center text-body-sm text-faint" aria-live="polite">{status}</p>

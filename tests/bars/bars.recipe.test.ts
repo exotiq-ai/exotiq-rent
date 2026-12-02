@@ -47,7 +47,10 @@ const STEPS = ['components/drive-exotiq/flow/DatesStep.tsx', 'components/drive-e
 
 const HOOK = 'data-chrome="pinned-bar"';
 const SAFE_PAD = 'pb-[max(1rem,env(safe-area-inset-bottom))]';
-const SHADOW = 'shadow-[0_-24px_42px_rgba(13,15,20,.96)]';
+// 2026-12-02 (design review): the bar's fade was 24px up with a 42px blur at 96%, which greyed about
+// 45px of live content above the bar (a calendar week, the time chips) so it read as switched off.
+// It is the same panel-coloured fade, shorter and lighter: the bar is still the surface's one elevated element.
+const SHADOW = 'shadow-[0_-8px_16px_rgba(13,15,20,.85)]';
 /** The recipe as the spec writes it: the positive control for the checker, never read from the repo. */
 const GOOD = `relative z-10 shrink-0 border-t border-line bg-panel px-4 ${SAFE_PAD} pt-3 ${SHADOW}`;
 /** The recipe on main before MP-28. */

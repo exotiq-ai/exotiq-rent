@@ -179,7 +179,7 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
           </div>
           <div className="flex items-baseline justify-between gap-4 py-3">
             <dt className="text-muted">Pickup</dt>
-            <dd className="text-ink">{datesReady ? cart.pickupTime : <span className="text-faint">After dates</span>}</dd>
+            <dd className="text-ink">{cart.pickupTime}</dd>
           </div>
           <div className="flex items-baseline justify-between gap-4 py-3">
             <dt className="text-muted">{feesIncludedInDailyRate() ? 'Per day, fees included' : 'Daily rate'}</dt>

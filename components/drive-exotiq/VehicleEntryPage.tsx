@@ -54,7 +54,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   const yourDates = dates ? (
     <p className="mb-2 flex items-center justify-between text-body-sm text-muted">
       <span>Your dates: <span className="text-ink">{formatRangeLabel(dates.start, dates.end)}</span></span>
-      <Link href={`/${operator.slug}?start=${dates.start}&end=${dates.end}`} className="underline decoration-line underline-offset-4 hover:text-ink">Change dates</Link>
+      <Link href={`/${operator.slug}?start=${dates.start}&end=${dates.end}`} className="shrink-0 underline decoration-line underline-offset-4 hover:text-ink [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center">Change dates</Link>
     </p>
   ) : null;
   const desktopNav = (
@@ -143,7 +143,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
               <div className="mt-6">{yourDates}</div>
               <div className="flex items-stretch gap-2">
                 <SaveButton car={saveCar} variant="pill" className="shrink-0" />
-                <Link href={bookHref} className={`block min-w-0 flex-1 rounded-full px-5 py-4 text-center text-body-lg font-semibold ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
+                <Link href={bookHref} className={`block min-w-0 flex-1 whitespace-nowrap rounded-full px-5 py-4 text-center text-body-lg font-semibold ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
               </div>
               <p className="mt-4 text-body-sm leading-5 text-faint">{vehicle.footnote}. Your dates are confirmed when the rental company approves your request.</p>
             </div>
@@ -160,13 +160,13 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
         {/* Sized in rem like the flow's pinned row: one row at ordinary text sizes down to 320px,
             the button on its own row when the text is large. Nothing is cut off. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-          <div className="min-w-0 flex-[1_1_8.75rem]">
+          <div className="min-w-0 flex-[100_1_8.75rem]">
             <div className="flex items-baseline gap-1"><span className="text-title font-medium tabular-nums text-ink"><Money cents={shownRate} /></span><span className="text-body-sm text-muted">/day</span></div>
             {(vehicle.minRentalDays > 1 || feesNote) && <div className="mt-0.5 text-body-sm text-muted">{vehicle.minRentalDays > 1 ? `${vehicle.minRentalDays}-day minimum` : feesNote}</div>}
           </div>
-          <div className="flex flex-[1_1_7.75rem] items-stretch gap-2">
+          <div className="flex min-w-[max(8.25rem,42%)] flex-[1_0_auto] items-stretch gap-2">
             <SaveButton car={saveCar} variant="pill" className="shrink-0" />
-            <Link href={bookHref} className={`block min-w-0 flex-1 rounded-full px-4 py-4 text-center text-body-lg font-semibold ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
+            <Link href={bookHref} className={`block flex-1 whitespace-nowrap rounded-full px-5 py-4 text-center text-body-lg font-semibold ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
           </div>
         </div>
       </div>

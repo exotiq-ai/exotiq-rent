@@ -115,7 +115,7 @@ export const SHADOW_ALLOWLIST = [
   ...GOLD_SHADOW_ALLOWLIST,
   `${TOKENS} hover:shadow-[0_18px_40px_-18px_rgba(0,0,0,.75)]`, // cardShellClassName, hover only
   `${TOKENS} after:shadow-[inset_0_0_0_1px_rgba(255,255,255,.05)]`, // photoFrameClassName inset hairline
-  `${TOKENS} shadow-[0_-24px_42px_rgba(13,15,20,.96)]`, // stickyBarClassName
+  `${TOKENS} shadow-[0_-8px_16px_rgba(13,15,20,.85)]`, // stickyBarClassName (shortened 2026-12-02: see tests/bars/bars.recipe.test.ts)
   `${TOKENS} shadow-[0_24px_60px_-20px_rgba(0,0,0,.8)]`, // elevatedClassName
   `${REVIEW} shadow-[0_1px_2px_rgba(0,0,0,.4)]`, // the Protect switch thumb
   `${CSS} checked:shadow-[inset_0_0_0_3px_var(--tone-field)]`, // .control-radio checked state ring
@@ -267,8 +267,8 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
 
     // The two shared recipes.
     if (recipes.elevatedClassName !== 'shadow-[0_24px_60px_-20px_rgba(0,0,0,.8)]') problems.push(`elevatedClassName: ${recipes.elevatedClassName}`);
-    problems.push(...missing('stickyBarClassName', recipes.stickyBarClassName ?? '', 'relative z-10 shrink-0 border-t border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3', 'shadow-[0_-24px_42px_rgba(13,15,20,.96)]'));
-    for (const rel of renterFiles()) if (rel !== TOKENS && src(rel).includes('0_-24px_42px')) problems.push(`${rel}: a private copy of the sticky-bar shadow`);
+    problems.push(...missing('stickyBarClassName', recipes.stickyBarClassName ?? '', 'relative z-10 shrink-0 border-t border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3', 'shadow-[0_-8px_16px_rgba(13,15,20,.85)]'));
+    for (const rel of renterFiles()) if (rel !== TOKENS && src(rel).includes('0_-8px_16px_rgba(13,15,20')) problems.push(`${rel}: a private copy of the sticky-bar shadow`);
 
     // The flow frame: no shadow, a hairline where it stops filling the viewport.
     const frame = lits(CHROME, 'relative mx-auto flex h-dvh');

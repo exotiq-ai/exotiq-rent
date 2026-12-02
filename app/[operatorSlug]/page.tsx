@@ -140,7 +140,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
             line becomes the city. The cars follow the dates and filters row immediately, one per
             row on a phone and a two- or three-column grid on wide screens. */}
         <section data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
-          <div className="mx-auto w-full max-w-[1120px]">
+          <div className="mx-auto w-full max-w-[1136px]">
             <h1 className="flex animate-rise-in flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6">
               <span className="text-body-lg text-ink lg:text-title-sm" style={serifStyle}>{team.name}</span>
               <span className="text-body text-muted">{team.city}, {team.state}</span>
@@ -148,9 +148,11 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
 
             {/* On a phone the list is some twenty screens long, so the dates and filters stay at the
                 top of it as the renter scrolls (not in a window too short to spare the row). It rests
-                against the bar: the negative offset takes up the scroller's own top padding. From
-                1024px the page scrolls under the site bar and the row stays where it is. */}
-            <div className="relative z-20 mt-3 animate-rise-in [animation-delay:60ms] lg:mt-4 max-lg:-mx-4 max-lg:mt-1 max-lg:bg-panel max-lg:px-4 max-lg:py-2 max-lg:after:pointer-events-none max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:top-full max-lg:after:h-3 max-lg:after:bg-gradient-to-b max-lg:after:from-panel max-lg:after:to-transparent max-lg:[@media(min-height:600px)]:sticky max-lg:[@media(min-height:600px)]:-top-3">
+                against the bar: the negative offset takes up the scroller's own top padding. While
+                the filter panel is open the row is back in the page, at the top of the list, so the
+                panel is never a box scrolling inside the scroll. From 1024px the page scrolls under
+                the site bar and the row stays where it is. */}
+            <div className="relative z-20 mt-3 animate-rise-in [animation-delay:60ms] lg:mt-4 max-lg:-mx-4 max-lg:mt-1 max-lg:bg-panel max-lg:px-4 max-lg:py-2 max-lg:after:pointer-events-none max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:top-full max-lg:after:h-3 max-lg:after:bg-gradient-to-b max-lg:after:from-panel max-lg:after:to-transparent max-lg:[@media(min-height:31.3em)]:sticky max-lg:[@media(min-height:31.3em)]:-top-3 max-lg:[@media(min-height:31.3em)]:has-[[data-filters-open]]:static">
               <FilterBar key={filterKey} facets={facets} query={query} action={`/${team.slug}`} resultCount={shown.length} />
             </div>
 

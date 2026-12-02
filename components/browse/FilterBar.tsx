@@ -18,8 +18,8 @@ let pendingFocusId: string | null = null;
 let pendingFiltersOpen = false;
 /** The same for the rest of the makes, once a renter has asked to see them. */
 let pendingMoreMakes = false;
-/** Makes shown before "More makes": the fleet's biggest, so the panel stays one short screen. */
-const MAKES_SHOWN = 6;
+/** Makes shown before "More makes": the fleet's biggest four, so no group in the panel asks a renter to weigh more than a handful. */
+const MAKES_SHOWN = 4;
 
 function datesHint(start: string, end: string): string {
   if (start && end) return 'Cars shown are free for these dates.';
@@ -162,7 +162,9 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount 
   const face =
     'inline-flex select-none items-center gap-1.5 rounded-full border border-line2 bg-field px-3 py-1.5 text-body-sm text-muted transition active:scale-[0.97] active:bg-surface2 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-3.5 ' +
     'peer-checked:border-ink peer-checked:bg-surface2 peer-checked:font-semibold peer-checked:text-ink peer-focus-visible:ring-2 peer-focus-visible:ring-gold/60 hover:border-faint hover:text-ink';
-  const count = 'text-micro tabular-nums text-faint';
+  // The counts are for the whole fleet. Once a filter or dates narrow the list they would no
+  // longer add up ("2 of 53 cars" under "$1,000 – $1,999 22"), so they show only on an open list.
+  const count = `text-micro tabular-nums text-faint${active > 0 ? ' hidden' : ''}`;
 
   return (
     <form ref={form} method="get" action={action} onSubmit={onSubmit} onChange={navigate} className="group relative space-y-2.5" aria-busy={isPending} data-pending={isPending ? '' : undefined} aria-label="Filter the fleet">
@@ -218,7 +220,13 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount 
       <button
         ref={filtersButton}
         type="button"
-        onClick={() => { pendingFiltersOpen = !moreOpen; setMoreOpen(!moreOpen); }}
+        onClick={() => {
+          pendingFiltersOpen = !moreOpen;
+          setMoreOpen(!moreOpen);
+          // The panel opens in the page, under this row at the top of the list (the row stops
+          // following the scroll while it is open), so the list goes back to its top with it.
+          if (!moreOpen) form.current?.closest<HTMLElement>('[data-scroll-root]')?.scrollTo({ top: 0 });
+        }}
         aria-expanded={moreOpen}
         aria-controls={`${idPrefix}-more-filters`}
         className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-body font-medium transition hover:border-faint active:scale-[0.97] motion-reduce:active:scale-100 ${chipActive > 0 || moreOpen ? 'border-ink bg-surface2 text-ink' : 'border-line2 bg-field text-muted'}`}
@@ -228,7 +236,7 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount 
         {chipActive > 0 && <span className="rounded-full bg-gold px-1.5 py-0.5 text-micro font-semibold tabular-nums text-goldInk">{chipActive}</span>}
       </button>
       </div>
-      <div id={`${idPrefix}-more-filters`} className={`scroll-quiet max-h-[min(62dvh,30rem)] space-y-2.5 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-3.5 lg:max-h-none ${moreOpen ? 'block' : 'hidden'}`}>
+      <div id={`${idPrefix}-more-filters`} data-filters-open={moreOpen ? '' : undefined} className={`space-y-2.5 rounded-2xl border border-line bg-panel p-3.5 ${moreOpen ? 'block' : 'hidden'}`}>
       <div className={row} role="group" aria-labelledby={`${idPrefix}-sort-label`}>
         <span id={`${idPrefix}-sort-label`} className={label}>Sort</span>
         {MARKETPLACE_SORTS.map((s) => (
@@ -292,7 +300,7 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount 
           </label>
         ))}
         {active > 0 && (
-          <Link href={action} className="ml-1 text-body-sm text-faint underline decoration-line underline-offset-4 transition hover:text-ink">
+          <Link href={action} className="ml-1 text-body-sm text-faint underline decoration-line underline-offset-4 transition hover:text-ink [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center">
             {hasWindow && active === 1 ? 'Clear dates' : `Clear ${active === 1 ? 'filter' : 'filters'}`}
           </Link>
         )}

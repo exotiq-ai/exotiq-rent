@@ -409,7 +409,7 @@ export function DatesStep({
               {isEnd && !isStart && <span className={`absolute inset-y-[5px] left-0 right-1/2 bg-gold/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
               {(isStart || isEnd) && <span className={`absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold${iso === springIso ? ' animate-day-spring' : ''}`} onAnimationEnd={() => setSpringIso(null)} />}
               {!inRange && !blocked && isMinHint && <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 translate-y-[15px] rounded-full bg-faint" />}
-              <span className={`absolute inset-0 grid place-items-center tabular-nums${isStart || isEnd ? ' font-semibold text-goldInk' : inRange ? ' text-ink' : ''}${blocked ? ' line-through decoration-dim2' : ''}`}>{day}</span>
+              <span className={`absolute inset-0 grid place-items-center tabular-nums${isStart || isEnd ? ' font-semibold text-goldInk' : inRange ? ' text-ink' : ''}${blocked && iso >= todayIso ? ' line-through decoration-dim2' : ''}`}>{day}</span>
             </button>
           );
         })}
@@ -437,25 +437,26 @@ export function DatesStep({
           {[
             { key: 'pickup', label: phase === 'empty' ? 'Pickup' : `Pickup · ${cart.pickupTime}`, value: phase === 'empty' ? null : pillDate(cart.dates.start), next: phase === 'empty', change: phase === 'empty' ? undefined : () => setPhase('empty'), name: 'Change pickup day' },
             { key: 'return', label: 'Return', value: phase === 'range' ? pillDate(cart.dates.end) : null, next: phase === 'start', change: phase === 'range' ? () => setPhase('start') : undefined, name: 'Change return day' },
-          ].map((p) => (
-            <button
-              key={p.key}
-              type="button"
-              data-dates-pill={p.key}
-              onClick={p.change}
-              disabled={!p.change}
-              aria-label={p.change ? `${p.label}, ${p.value}. ${p.name}` : undefined}
-              className={`rounded-full border bg-surface px-3 py-2 text-center transition-colors enabled:hover:bg-surface2 ${p.next ? 'border-gold' : 'border-line'}`}
-            >
-              <span className="block text-body-sm text-faint">{p.label}</span>
-              <span className={`block text-body font-medium ${p.value ? 'text-ink' : 'text-faint'}`}>{p.value ?? (p.next ? 'Tap a day' : '—')}</span>
-            </button>
-          ))}
+          ].map((p) => {
+            const shape = `rounded-full border bg-surface px-3 py-2 text-center ${p.next ? 'border-gold' : 'border-line'}`;
+            const words = (
+              <>
+                <span className="block text-body-sm text-faint">{p.label}</span>
+                <span className={`block text-body font-medium ${p.value ? 'text-ink' : 'text-faint'}`}>{p.value ?? (p.next ? 'Tap a day' : '—')}</span>
+              </>
+            );
+            // A button only once it holds a day to change; before that it is a plain readout.
+            return p.change ? (
+              <button key={p.key} type="button" data-dates-pill={p.key} onClick={p.change} aria-label={`${p.label}, ${p.value}. ${p.name}`} className={`${shape} transition-colors hover:bg-surface2`}>{words}</button>
+            ) : (
+              <div key={p.key} data-dates-pill={p.key} className={shape}>{words}</div>
+            );
+          })}
         </div>
-        <div className={`mt-4 px-2 pb-2 pt-1 ${goldCard}`}>
+        <div className={`mt-4 px-2 pb-2 pt-1 max-[359px]:px-0 ${goldCard}`}>
           <div className="flex items-center justify-between">
             <button type="button" onClick={() => page(-1)} disabled={!canGoPrev} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Previous month"><ChevronLeft size={18} /></button>
-            <span className={`${microLabelClassName} text-muted`}>{monthLabel(visibleMonth)}</span>
+            <span className={`${microLabelClassName} text-muted`} aria-live="polite">{monthLabel(visibleMonth)}</span>
             <button type="button" onClick={() => page(1)} disabled={!canGoNext} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Next month"><ChevronRight size={18} /></button>
           </div>
           <div className={`grid grid-cols-7 px-0.5 text-center ${microLabelClassName} text-faint`}>
@@ -479,6 +480,9 @@ export function DatesStep({
             {[hasBlockedDays ? (captureOn ? 'Crossed-out dates are taken — tap one for an alert' : 'Crossed-out dates are unavailable') : null, cart.vehicle.minRentalDays > 1 && phase === 'start' ? 'The dot marks the earliest return day' : null].filter(Boolean).join(' · ')}
           </div>
         )}
+        {/* Owner decision 2026-12-02: the rail's own sentence, on the sizes that have no rail. Right
+            under the calendar, so it is read before the choice is made rather than after the last scroll. */}
+        <p className="mt-3 text-body-sm leading-5 text-muted lg:hidden">Nothing is charged until {cart.operator.name} approves your request and you pay from the secure link.</p>
         {/* One sentence announces the card's arrival; the form below keeps its own status line (MP-14). */}
         <div aria-live="polite" className="sr-only">{alertWindow && captureOn ? `Alert offer for ${formatRangeLabel(alertWindow.start, alertWindow.end)} added below.` : ''}</div>
         <div>
@@ -498,7 +502,7 @@ export function DatesStep({
           <div
             role="radiogroup"
             aria-labelledby="pickup-time-label"
-            className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
+            className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
             onKeyDown={(e) => {
               // One Tab stop; the arrows move and choose, as in any radio group.
               const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
@@ -535,8 +539,6 @@ export function DatesStep({
             <p className="mt-2 text-body-sm text-faint">{PICKUP_TIMES.find((t) => t.value === cart.pickupTime)?.label}</p>
           )}
         </div>
-        {/* Owner decision 2026-12-02: the rail's own sentence, on the sizes that have no rail. */}
-        <p className="mt-5 text-body-sm leading-5 text-faint lg:hidden">Nothing is charged until {cart.operator.name} approves your request and you pay from the secure link.</p>
       </ScreenShell>
       <Sticky>
         <PinnedRow summary={barSummary}>

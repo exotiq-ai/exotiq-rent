@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { HTitle, Money } from '../BookingChrome';
 import { stickyBarClassName } from '@/components/browse/tokens';
@@ -18,15 +18,45 @@ export function StepHeader({ eyebrow, title, sub }: { eyebrow: string; title: st
 }
 
 export function ScreenShell({ children, stickySafe = true }: { children: ReactNode; stickySafe?: boolean }) {
+  // Below 1024px: is there too little room left for the step once the header, the progress and
+  // the action bar under this shell have taken theirs? A short window answers that with a media
+  // query. Large text changes no media query on a phone but makes the bar and header taller, so
+  // this measures instead: under 260px of room, the booking frame is marked `data-cramped` and
+  // takes the same un-pinned layout (the page scrolls; the bar stays the last thing in it).
+  // None of the three heights depends on which layout is on, so the answer cannot flip back and forth.
+  const shell = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = shell.current;
+    const frame = box?.closest<HTMLElement>('[data-flow-frame]');
+    const stepBox = box?.parentElement;
+    if (!box || !frame || !stepBox) return;
+    const measure = () => {
+      const bar = box.nextElementSibling instanceof HTMLElement ? box.nextElementSibling : null;
+      const wide = window.matchMedia('(min-width: 1024px)').matches;
+      frame.toggleAttribute('data-cramped', !wide && window.innerHeight - stepBox.offsetTop - (bar ? bar.offsetHeight : 0) < 260);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(frame);
+    if (box.nextElementSibling) observer.observe(box.nextElementSibling);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      frame.removeAttribute('data-cramped');
+    };
+  }, []);
   return (
     <div
+      ref={shell}
       // min-h-0 is load-bearing: without it this flex child grows to its
       // content instead of scrolling, pushing the "sticky" footer below the
       // fold on long steps (review/pay).
-      // No scrollbar under a finger. From 1024px a thin one in the palette's line colour: a laptop
-      // too short for the whole step must show that there is more below. In a short window (a
-      // phone held sideways) the page scrolls instead and this box takes its content's height.
-      className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 max-lg:[scrollbar-width:none] lg:scroll-quiet ${stickySafe ? 'pb-5' : 'pb-20'} overscroll-y-contain animate-step-in [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:overflow-visible`}
+      // No scrollbar under a finger. From 1024px a thin one in the palette: a laptop too short for
+      // the whole step must show that there is more below. Where the frame has too little room for
+      // the step (a short window, or large text: see PhoneViewport) the page scrolls instead and
+      // this box takes its content's height.
+      className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 max-lg:[scrollbar-width:none] lg:scroll-quiet ${stickySafe ? 'pb-5' : 'pb-20'} overscroll-y-contain animate-step-in group-data-[cramped]/frame:flex-none group-data-[cramped]/frame:overflow-visible [@media(max-height:31.25em)]:flex-none [@media(max-height:31.25em)]:overflow-visible`}
     >
       {children}
       {/* Owner decision 2026-12-02: the cookie line sits at the foot of the step, as on the
@@ -53,11 +83,12 @@ export function Sticky({ children }: { children: ReactNode }) {
 export function PinnedRow({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (
     <div data-chrome="pinned-row" className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-      {/* Both halves are sized in rem, so they follow the reader's text size: at ordinary sizes
-          they share one row down to a 320px phone; with large text the button takes its own row
+      {/* The words take the room the button does not need, so a caption stays on one line where it
+          can. Both are sized in rem and follow the reader's text size: at ordinary sizes they
+          share one row down to a 320px phone; with large text the button takes its own row
           instead of the words sliding under it. */}
-      <div className="min-w-0 flex-[1_1_8.75rem]">{summary}</div>
-      <div className="flex-[1_1_7.75rem]">{children}</div>
+      <div className="min-w-0 flex-[100_1_8.75rem]">{summary}</div>
+      <div className="min-w-[max(8.25rem,42%)] flex-[1_0_auto]">{children}</div>
     </div>
   );
 }

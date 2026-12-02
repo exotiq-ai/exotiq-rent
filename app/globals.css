@@ -425,7 +425,8 @@
      thin, palette-coloured one. */
   .scroll-quiet {
     scrollbar-width: thin;
-    scrollbar-color: var(--tone-line) transparent;
+    /* The raised grey, not the hairline: at 1.4:1 the thumb could not be told from its panel. */
+    scrollbar-color: var(--tone-dim-2) transparent;
   }
   .scroll-quiet::-webkit-scrollbar {
     width: 6px;
@@ -434,7 +435,7 @@
     background: transparent;
   }
   .scroll-quiet::-webkit-scrollbar-thumb {
-    background: var(--tone-line);
+    background: var(--tone-dim-2);
     border-radius: 9999px;
   }
 }

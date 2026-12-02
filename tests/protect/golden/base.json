@@ -2,18 +2,18 @@
  "recordedOn": "3676b261e6e919db4228a139594773d65d5c2ade",
  "recordedAt": "2026-10-06T21:17:10.913Z",
  "files": {
-  "review-FX-T1S1P1.html": "152f887932530592f6b9d565fe2a1302847fe0beb21e1a4464143a1473a1e4a1",
-  "review-FX-T1S1P0.html": "323f46e3d5b70911486436aca834697a07c4cb347dd8670e3c55e3bb3c9bbba0",
-  "review-FX-T1S1P1-requesting.html": "b46f8da53a7d7e4b91533e1377743c1c686ecf62019816734bc8b8b0b6156ccd",
-  "review-mock-no-quote.html": "7a0c143b3d8683475d943aafafe140a1aab7f9744862060ecb089efd5f2bbc14",
+  "review-FX-T1S1P1.html": "745990120369f7e6e980da42817f883d6fd6ca1970651bc74152e72325309cc3",
+  "review-FX-T1S1P0.html": "7f8c559d3c59d1d2ff0423ee3e3b1691cc41f53bf95ae91dbec7331cb31f420e",
+  "review-FX-T1S1P1-requesting.html": "154399642b3a74bd7bb2999d0bb9f1e0cc582ca124756e7f48d0d569989e94a5",
+  "review-mock-no-quote.html": "a3ebf1db6df9355effab4db40d3ac76824faf6c0facdc9d653f75d8805419025",
   "payment-FX-T1S1P1.html": "8ad90dc323b75361f5d5ccca7489027cdca73830fd0c9dc0072f1b85721cecaf",
   "payment-FX-T1S1P0.html": "82ba128e93bda8837373afcbe737c1fcd658022dcb466828ca87812072eb5fc5",
   "paid-FX-T1S1P1.html": "bf4f765e201c4f1dd51d184cabccbac0f850fdc9c3a2847a2e014e07c6c4dec0",
   "requested-FX-T1S1P1.html": "13b71890cfd3feb74f88a1ab98030a6f665440d22512d4c9fe98745155ca5e28",
   "mock-confirmation.html": "2b3bd00f9cf37777a69fa37c2a0b59e7ddae457cf839f2b9101f470c967dd631",
-  "storefront-about.html": "9bd18169b235424e50c3ce61d5b2638aad951b0d0365623b175a1132ee1fd7b7",
-  "storefront-no-about.html": "9bd18169b235424e50c3ce61d5b2638aad951b0d0365623b175a1132ee1fd7b7",
-  "bookingflow-first-render.html": "4308df4a4e25519d358170826ac289cff7bb46bfac780c8c6470627e5342f333",
+  "storefront-about.html": "4363f97a5ff6272ba1e0e8203a3f9737a644eed8868ab1a685733dfe8ed9986a",
+  "storefront-no-about.html": "4363f97a5ff6272ba1e0e8203a3f9737a644eed8868ab1a685733dfe8ed9986a",
+  "bookingflow-first-render.html": "7d9d09bca97f6d53e56e13bb8ca4a5ba942f8cae94c11afe0771a555646e44a3",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
  },
@@ -83,6 +83,19 @@
     "review-FX-T1S1P0.html",
     "review-FX-T1S1P1-requesting.html",
     "review-mock-no-quote.html",
+    "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "2026-12-02 design review, round 3: large-text and short-window fallback moved onto the step shell, bar fade shortened, bar summary and button share the row by content, pickup time always on the rail, storefront filter panel flows with the page",
+   "on": "2026-12-02",
+   "files": [
+    "review-FX-T1S1P1.html",
+    "review-FX-T1S1P0.html",
+    "review-FX-T1S1P1-requesting.html",
+    "review-mock-no-quote.html",
+    "storefront-about.html",
+    "storefront-no-about.html",
     "bookingflow-first-render.html"
    ]
   }
