@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Clock3, LockKeyhole } from 'lucide-react';
 import { Money } from './BookingChrome';
+import { ChargeLines } from './ChargeLines';
 import { paymentCountdownLabel, paymentWindowState } from '@/domain/booking/payment';
 import { postRenterCheckout } from '@/domain/booking/rpcClient';
 import { getBookingConfirmation } from '@/domain/booking/service';
 import { ctaClassName, serifStyle } from '@/components/browse/tokens';
-// TODO(PROTECT_ENABLED): see domain/booking/protect.ts. The statement names protection only when the flag is on or this booking carries a Protect charge.
+// TODO(PROTECT_ENABLED): see domain/booking/protect.ts. The Protect line (ChargeLines) and the statement's "and protection" show only when this booking carries a Protect charge.
 
 const CONFIRM_POLL_MS = 3000;
 const CONFIRM_POLL_MAX = 40; // ~2 minutes of webhook grace
@@ -150,6 +151,8 @@ export function PaymentCard({
   const totalCents = rentalCents + exotiqCents;
   // Demo 2026-12-02: the pay card in the new look. The same figures and the same states; the
   // two-company breakdown becomes Rental, Service fee and Total, with one sentence on the charges.
+  // A Protect charge is an optional product, not part of the service fee (Terms 8.1): a booking that
+  // carries one shows it on its own line (ChargeLines) and names it in the sentence (MP-30).
   if (finalizing) {
     return (
       <div className="rounded-3xl border border-line bg-surface p-5">
@@ -175,7 +178,7 @@ export function PaymentCard({
   }
 
   return (
-    <div className="overflow-hidden rounded-3xl border border-gold/40 bg-surface shadow-[0_24px_60px_-28px_rgba(200,166,100,.35)]">
+    <div data-money="card" className="overflow-hidden rounded-3xl border border-gold/40 bg-surface shadow-[0_24px_60px_-28px_rgba(200,166,100,.35)]">
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -188,8 +191,12 @@ export function PaymentCard({
           </span>
         </div>
         <div className="mt-5 space-y-2.5 text-body">
-          <div className="flex justify-between gap-3"><span className="text-ink">Rental{operatorTaxCents > 0 ? <span className="ml-1.5 text-body-sm text-faint">incl. {operatorTaxLabel ?? 'tax'}</span> : null}</span><span className="tabular-nums text-ink"><Money cents={rentalCents} /></span></div>
-          <div className="flex justify-between gap-3"><span className="text-ink">Service fee</span><span className="tabular-nums text-ink"><Money cents={exotiqCents} /></span></div>
+          <ChargeLines
+            rentalLabel={<>Rental{operatorTaxCents > 0 ? <span className="ml-1.5 text-body-sm text-faint">incl. {operatorTaxLabel ?? 'tax'}</span> : null}</>}
+            rentalCents={rentalCents}
+            protectionCents={protectionTotalCents}
+            serviceFeeCents={platformFeeCents + stateFeeCents + processingFeeCents}
+          />
         </div>
       </div>
       <div data-money="total" className="flex items-end justify-between gap-4 border-t border-line bg-surface2/60 px-5 py-4">
@@ -200,7 +207,7 @@ export function PaymentCard({
         <div className="text-title font-semibold tabular-nums text-gold"><Money cents={totalCents} /></div>
       </div>
       <div className="p-5 pt-4">
-        <p className="text-body-sm leading-5 text-faint">Your card shows two charges: {operatorName} for the rental and EXOTIQ RENT for the service fee.</p>
+        <p className="text-body-sm leading-5 text-faint">Your card shows two charges: {operatorName} for the rental and EXOTIQ RENT for the service fee{protectionTotalCents > 0 && ' and protection'}.</p>
         <button
           type="button"
           onClick={pay}

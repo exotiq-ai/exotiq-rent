@@ -10,9 +10,10 @@ import { IdentityVerificationCard } from './IdentityVerificationCard';
 import { FadeImage } from '@/components/browse/FadeImage';
 import { recomputeBookingCart } from './flow/state';
 import { PaymentCard } from './PaymentCard';
+import { ChargeLines } from './ChargeLines';
 import { ctaClassName, displaySerifStyle, microLabelClassName, serifStyle } from '@/components/browse/tokens';
 import { daysBetween } from '@/domain/booking/marketplaceQuery';
-// TODO(PROTECT_ENABLED): see domain/booking/protect.ts. The requested note and the cancel card name protection only when the flag is on or the booking carries a Protect charge.
+// TODO(PROTECT_ENABLED): see domain/booking/protect.ts. The requested note and the cancel card name protection only when the flag is on or the booking carries a Protect charge; the receipt and the demo price details show a Protect line and say "and protection" only when there is a Protect charge.
 import { mentionProtect } from '@/domain/booking/protect';
 import { SiteFooter } from '@/components/browse/SiteFooter';
 
@@ -212,7 +213,7 @@ export async function ConfirmationScreen({
               <div className="text-body text-muted">{tripDays} {tripDays === 1 ? 'day' : 'days'}</div>
             </div>
           </div>
-          <div className="flex items-end justify-between gap-4 border-t border-line bg-surface2/60 px-5 py-4">
+          <div data-money="trip-total" className="flex items-end justify-between gap-4 border-t border-line bg-surface2/60 px-5 py-4">
             <div>
               <div className="text-body text-ink">Total</div>
               <div className="text-body-sm text-faint">Includes all fees</div>
@@ -221,15 +222,19 @@ export async function ConfirmationScreen({
           </div>
           {!live && (
             /* Native disclosure: this screen renders on the server and works without JavaScript. */
-            <details className="group border-t border-line">
+            <details data-money="card" className="group border-t border-line">
               <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-5 text-body-sm font-semibold text-gold [&::-webkit-details-marker]:hidden">
                 Price details
                 <ChevronDown size={16} aria-hidden className="transition-transform group-open:rotate-180 motion-reduce:transition-none" />
               </summary>
               <div className="space-y-2.5 px-5 pb-5 text-body">
-                <div className="flex justify-between gap-3"><span className="text-ink">Rental <span className="ml-1 text-body-sm text-faint">{cart.totals.days} × <Money cents={cart.vehicle.dailyRateCents} /></span></span><span className="tabular-nums text-ink"><Money cents={cart.totals.operatorTotalCents} /></span></div>
-                <div className="flex justify-between gap-3"><span className="text-ink">Service fee</span><span className="tabular-nums text-ink"><Money cents={cart.totals.exotiqTotalCents} /></span></div>
-                <p className="pt-1 text-body-sm leading-5 text-faint">Your card shows two charges once you pay: {cart.operator.name} for the rental and EXOTIQ RENT for the service fee.</p>
+                <ChargeLines
+                  rentalLabel={<>Rental <span className="ml-1 text-body-sm text-faint">{cart.totals.days} × <Money cents={cart.vehicle.dailyRateCents} /></span></>}
+                  rentalCents={cart.totals.operatorTotalCents}
+                  protectionCents={cart.totals.protectionTotalCents}
+                  serviceFeeCents={cart.totals.exotiqTotalCents - cart.totals.protectionTotalCents}
+                />
+                <p className="pt-1 text-body-sm leading-5 text-faint">Your card shows two charges once you pay: {cart.operator.name} for the rental and EXOTIQ RENT for the service fee{cart.totals.protectionTotalCents > 0 && ' and protection'}.</p>
               </div>
             </details>
           )}
@@ -312,19 +317,23 @@ export async function ConfirmationScreen({
         {live && live.paidAt && !terminal && (
           // Demo 2026-12-02: the receipt in the new look. Tax is INSIDE totalCents (operator leg
           // snapshot, T-11): it is named on the rental line, never added to a total again.
-          <div className="mt-8 overflow-hidden rounded-3xl border border-line bg-surface">
+          <div data-money="card" className="mt-8 overflow-hidden rounded-3xl border border-line bg-surface">
             <div className="p-5">
               <div className="text-title-sm text-ink" style={serifStyle}>Receipt</div>
               <div className="mt-4 space-y-2.5 text-body">
-                <div className="flex justify-between gap-3"><span className="text-ink">Rental{(live.operatorTaxCents ?? 0) > 0 ? <span className="ml-1.5 text-body-sm text-faint">incl. {live.operatorTaxLabel ?? 'tax'}</span> : null}</span><span className="tabular-nums text-ink"><Money cents={live.totalCents} /></span></div>
-                <div className="flex justify-between gap-3"><span className="text-ink">Service fee</span><span className="tabular-nums text-ink"><Money cents={exotiqLegCents} /></span></div>
+                <ChargeLines
+                  rentalLabel={<>Rental{(live.operatorTaxCents ?? 0) > 0 ? <span className="ml-1.5 text-body-sm text-faint">incl. {live.operatorTaxLabel ?? 'tax'}</span> : null}</>}
+                  rentalCents={live.totalCents}
+                  protectionCents={live.protectionTotalCents ?? 0}
+                  serviceFeeCents={exotiqLegCents - (live.protectionTotalCents ?? 0)}
+                />
               </div>
             </div>
             <div data-money="total" className="flex items-end justify-between gap-4 border-t border-line bg-surface2/60 px-5 py-4">
               <div className="text-body text-ink">Total paid</div>
               <div className="text-title font-semibold tabular-nums text-gold"><Money cents={live.totalCents + exotiqLegCents} /></div>
             </div>
-            <p className="px-5 pb-5 pt-3 text-body-sm leading-5 text-faint">On your statement: {cart.operator.name} for the rental and EXOTIQ RENT for the service fee.</p>
+            <p className="px-5 pb-5 pt-3 text-body-sm leading-5 text-faint">On your statement: {cart.operator.name} for the rental and EXOTIQ RENT for the service fee{(live.protectionTotalCents ?? 0) > 0 && ' and protection'}.</p>
           </div>
         )}
         {live && !terminal && !live.paidAt && live.status !== 'pending_payment' && (

@@ -508,7 +508,7 @@ function ServiceFeeLine({ groups, cents, amount }: { groups: FeeGroups; cents: n
         </button>
         {amount(cents)}
       </div>
-      <div id={`${id}parts`} hidden={!open} className="mt-1 space-y-1.5 border-l border-line pl-3 text-body-sm text-faint">
+      <div id={`${id}parts`} data-money="service-fee-parts" hidden={!open} className="mt-1 space-y-1.5 border-l border-line pl-3 text-body-sm text-faint">
         {parts.map((part) => (
           <div key={part.key} data-money-line={part.key} className="flex items-start justify-between gap-3">
             <span>{part.label}{part.detail && <span className="ml-1.5">{part.detail}</span>}</span>
