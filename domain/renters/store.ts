@@ -219,3 +219,40 @@ export async function countRecentEmails(toEmail: string, kinds: string[], sinceI
   const rows = await rest<Array<{ id: number }>>(`email_log?to_email=eq.${enc(toEmail)}&status=eq.sent&kind=in.(${kinds.map(enc).join(',')})&created_at=gte.${enc(sinceIso)}&select=id&limit=50`);
   return rows.length;
 }
+
+// --- Renter accounts (2026-12-02): sign-in codes and sessions (migration 20261202120000) ---------
+
+export type LoginCodeRow = { id: string; email: string; code_hash: string; expires_at: string; attempts: number; consumed_at: string | null };
+
+export async function insertLoginCode(fields: { email: string; code_hash: string; expires_at: string; ip_hash?: string | null }): Promise<void> {
+  await rest('renter_login_codes', { method: 'POST', body: fields, prefer: 'return=minimal' });
+}
+
+/** The newest unused code for an address; earlier ones stop counting once a new one is sent. */
+export async function latestLoginCode(email: string): Promise<LoginCodeRow | null> {
+  const rows = await rest<LoginCodeRow[]>(`renter_login_codes?email=eq.${enc(email)}&select=id,email,code_hash,expires_at,attempts,consumed_at&order=created_at.desc&limit=1`);
+  return rows[0] ?? null;
+}
+
+export async function countRecentLoginCodes(by: { email: string } | { ip_hash: string }, sinceIso: string): Promise<number> {
+  const filter = 'email' in by ? `email=eq.${enc(by.email)}` : `ip_hash=eq.${enc(by.ip_hash)}`;
+  const rows = await rest<Array<{ id: string }>>(`renter_login_codes?${filter}&created_at=gte.${enc(sinceIso)}&select=id&limit=100`);
+  return rows.length;
+}
+
+export async function patchLoginCode(id: string, fields: { attempts?: number; consumed_at?: string }): Promise<void> {
+  await rest(`renter_login_codes?id=eq.${enc(id)}`, { method: 'PATCH', body: fields, prefer: 'return=minimal' });
+}
+
+export async function insertSession(fields: { renter_id: string; token_hash: string; expires_at: string; user_agent?: string | null }): Promise<void> {
+  await rest('renter_sessions', { method: 'POST', body: fields, prefer: 'return=minimal' });
+}
+
+export async function findSessionEmail(tokenHash: string, nowIso: string): Promise<string | null> {
+  const rows = await rest<Array<{ id: string; renters: { email: string } | null }>>(`renter_sessions?token_hash=eq.${enc(tokenHash)}&expires_at=gt.${enc(nowIso)}&select=id,renters(email)&limit=1`);
+  return rows[0]?.renters?.email ?? null;
+}
+
+export async function deleteSession(tokenHash: string): Promise<void> {
+  await rest(`renter_sessions?token_hash=eq.${enc(tokenHash)}`, { method: 'DELETE', prefer: 'return=minimal' });
+}

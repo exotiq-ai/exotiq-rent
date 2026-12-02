@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, X } from 'lucide-react';
+import { ArrowLeft, UserRound, X } from 'lucide-react';
 import Image from 'next/image';
 import { SiteBar } from '@/components/browse/SiteBar';
 import { SavedLink } from '@/components/renters/SavedLink';
@@ -119,6 +119,10 @@ export function PhoneViewport({
           <div className="flex items-center gap-6">
             {desktopNav && <nav className={`flex items-center gap-7 ${eyebrowClassName} text-muted`}>{desktopNav}</nav>}
             {browseEnabled() && <SavedLink />}
+            {/* Renter accounts (2026-12-02): one way in, on every page that is not a booking step. */}
+            <Link href="/account" className="inline-flex items-center gap-2 rounded-full border border-line2 px-3.5 py-1.5 text-body-sm text-muted transition hover:border-faint hover:text-ink">
+              <UserRound size={16} aria-hidden /> Account
+            </Link>
           </div>
         </SiteBar>
       )}
@@ -135,9 +139,12 @@ export function PhoneViewport({
               // steps: the lockup alone, linking home. No Back, no Close, no steps.
               // No `priority`: the bar is lg:hidden, and a preload for a 17KB logo
               // competes with the hero's LCP preload on every load.
-              <div data-chrome="mobile-bar" className={`flex flex-shrink-0 items-center justify-center px-4 transition-[padding] duration-300 motion-reduce:transition-none ${condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} lg:hidden`}>
+              <div data-chrome="mobile-bar" className={`relative flex flex-shrink-0 items-center justify-center px-4 transition-[padding] duration-300 motion-reduce:transition-none ${condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} lg:hidden`}>
                 <Link href={closeHref} className="flex h-10 items-center">
                   <Image src="/images/logos/drive-exotiq-lockup-transparent.png" alt="Drive Exotiq" width={110} height={22} style={{ height: 22, width: 'auto' }} className="opacity-95" />
+                </Link>
+                <Link href="/account" aria-label="Your account" className="absolute right-3 grid h-10 w-10 place-items-center rounded-full text-muted transition hover:bg-surface hover:text-ink">
+                  <UserRound size={20} />
                 </Link>
               </div>
             )

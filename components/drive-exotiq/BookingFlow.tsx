@@ -21,6 +21,10 @@ import { ReviewStep } from './flow/ReviewStep';
 import { FLOW_STEPS, shouldRequestQuote } from './flow/steps';
 import { captureBooking } from '@/components/renters/bookingCapture';
 import { eyebrowClassName, serifStyle } from '@/components/browse/tokens';
+import { useAccount } from '@/components/account/useAccount';
+import { VerifyEmailSheet } from '@/components/account/VerifyEmailSheet';
+import { DEMO_BOOKINGS_KEY, type DemoBookingRecord } from '@/components/account/AccountScreen';
+import { formatMoney } from '@/domain/booking/totals';
 
 /**
  * Dates carried from a grid filter (MP-10 / T-13) seed the dates step; a
@@ -60,6 +64,16 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
     return recomputeBookingCart({ ...base5, driver: { name: '', dob: '', phone: '', email: '' } });
   });
   const [reserving, setReserving] = useState(false);
+  // Renter accounts (2026-12-02): where accounts are on, the address is confirmed with a code
+  // before Review, and a signed-in renter's address is filled in for them.
+  const account = useAccount();
+  const [verifyOpen, setVerifyOpen] = useState(false);
+  useEffect(() => {
+    if (account.email && !cart.driver.email) setCart((current) => ({ ...current, driver: { ...current.driver, email: account.email ?? '' } }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fill once, when the account loads
+  }, [account.email]);
+  const typedEmail = (cart.driver.email ?? '').trim().toLowerCase();
+  const emailVerified = Boolean(account.email) && account.email === typedEmail;
   // MP-18 (driver errata #2): the flow's polite status region, mounted from the first paint so a
   // screen reader announces what a step writes into it. The Driver step writes its missing-field
   // summary here; a new step starts it empty.
@@ -145,6 +159,16 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
       // Demo 2026-12-02, mock mode only: the confirmation is told which car, dates and pickup time
       // were requested (no personal details). Live bookings carry these on the booking itself.
       const demo = getDataMode() === 'supabase' ? '' : `?demo=${encodeURIComponent(JSON.stringify({ v: vehicle.slug, s: cart.dates.start, e: cart.dates.end, p: cart.pickupTime }))}`;
+      if (demo) {
+        // The demo account page lists the requests made in this browser.
+        try {
+          const record: DemoBookingRecord = { ref: result.bookingRef, href: `/booking/${encodeURIComponent(result.bookingRef)}${demo}`, name: vehicle.name, operator: operator.name, photo: vehicle.heroImage, start: cart.dates.start, end: cart.dates.end, pickupTime: cart.pickupTime, totalLabel: formatMoney(cart.totals.grandTotalCents), at: Date.now() };
+          const saved = JSON.parse(localStorage.getItem(DEMO_BOOKINGS_KEY) ?? '[]') as DemoBookingRecord[];
+          localStorage.setItem(DEMO_BOOKINGS_KEY, JSON.stringify([record, ...saved].slice(0, 12)));
+        } catch {
+          // storage blocked: the account page simply shows no demo bookings
+        }
+      }
       const query = result.confirmationToken ? `?t=${encodeURIComponent(result.confirmationToken)}` : demo;
       // The ref only — the confirmation token is the renter's credential.
       track('booking_created', { booking: result.bookingRef, team: operator.slug, vehicle: vehicle.slug });
@@ -202,7 +226,27 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
   return (
     <BookingChrome step={step} onBack={back} closeHref={`/${cart.operator.slug}`} rail={rail}>
       {step === 1 && <DatesStep cart={cart} setCart={setCart} next={next} phase={datesPhase} setPhase={setDatesPhase} total={shownTotal} />}
-      {step === 2 && <DriverStep cart={cart} setCart={setCart} next={next} announce={setAnnouncement} total={shownTotal} />}
+      {step === 2 && (
+        <DriverStep
+          cart={cart}
+          setCart={setCart}
+          next={() => (account.enabled && !emailVerified ? setVerifyOpen(true) : next())}
+          announce={setAnnouncement}
+          total={shownTotal}
+          emailStatus={account.enabled ? (emailVerified ? 'verified' : 'unverified') : undefined}
+        />
+      )}
+      {verifyOpen && (
+        <VerifyEmailSheet
+          email={typedEmail}
+          onClose={() => setVerifyOpen(false)}
+          onVerified={(email) => {
+            account.setEmail(email);
+            setVerifyOpen(false);
+            next();
+          }}
+        />
+      )}
       {step === 3 && (
         <ReviewStep
           cart={cart}
