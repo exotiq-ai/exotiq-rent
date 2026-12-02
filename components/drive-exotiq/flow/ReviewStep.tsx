@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { LockKeyhole } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { ChevronDown, LockKeyhole } from 'lucide-react';
 import { Money, PrimaryButton } from '../BookingChrome';
 import { TwoPartyBreakdown } from '../FeeCard';
 import { foldFees } from '../feeGroups';
@@ -78,12 +78,18 @@ export function ReviewStep({
   const onProtect = onProtectionChange && whileIdle(requesting, onProtectionChange);
   const onConsent = onMarketingConsentChange && whileIdle(requesting, onMarketingConsentChange);
   const toDates = whileIdle(requesting, () => goTo(1));
+  const toDriver = whileIdle(requesting, () => goTo(2));
+  // One total up front; the two-charge breakdown sits behind "View price details" (owner
+  // decision, 2026-12-01). It opens by itself while Protect is on, because the Protect switch
+  // lives inside it and a choice must never be hidden.
+  const [detailsOpen, setDetailsOpen] = useState(protectEnabled());
+  const detailsId = `${useId()}price-details`;
 
   if (blocked) {
     return (
       <>
         <ScreenShell>
-          <StepHeader eyebrow={stepEyebrow(3)} title="Here's the breakdown." sub="Nothing is charged yet." />
+          <StepHeader eyebrow={stepEyebrow(3)} title="Review your request" sub="Nothing is charged yet." />
           <QuoteNotice pending={quotePending} message={quoteError} onRetry={onRetryQuote} />
         </ScreenShell>
         <Sticky><PrimaryButton onClick={onRequest} disabled={button.inert}>{button.label}</PrimaryButton></Sticky>
@@ -115,28 +121,59 @@ export function ReviewStep({
     <>
       <ScreenShell>
         <div aria-busy={requesting || undefined}>
-        <StepHeader eyebrow={stepEyebrow(3)} title="Here's the breakdown." sub="Nothing is charged yet." />
-        <div className="grid grid-cols-3 gap-2 border-t border-line pt-3 text-center text-label"><div><span className="block text-faint">Dates</span>{dateLabel}</div><div><span className="block text-faint">Pickup</span>{cart.pickupTime}</div><div><span className="block text-faint">Location</span>{cart.operator.city}</div></div>
-        {/* Only the Rental row is navigable: it returns to the dates step, never mid-request. */}
-        <TwoPartyBreakdown
-          groups={groups}
-          onRentalClick={requesting ? undefined : toDates}
-          between={protectEnabled() && onProtect && <ProtectSwitch cart={cart} m={m} protectionOn={protectionOn} onProtectionChange={onProtect} disabled={requesting} />}
-        />
+        <StepHeader eyebrow={stepEyebrow(3)} title="Review your request" sub="Nothing is charged yet." />
+        {/* What is being requested: the car (the phone has no summary rail), the trip, and where
+            the confirmation goes. A mistyped address means the renter never hears back, so the
+            address is shown back in full with a way to fix it before anything is sent. */}
+        <div className="border-t border-line pt-3">
+          <div className="text-body font-medium text-ink">{cart.vehicle.name}</div>
+          <div className="mt-0.5 text-label text-muted">{cart.operator.name}</div>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center text-label"><div><span className="block text-faint">Dates</span>{dateLabel}</div><div><span className="block text-faint">Pickup</span>{cart.pickupTime}</div><div><span className="block text-faint">Location</span>{cart.operator.city}</div></div>
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+          <div className="min-w-0">
+            <div className="text-label text-faint">Confirmation goes to</div>
+            <div data-review="email" className="mt-0.5 break-all text-body text-ink">{cart.driver.email}</div>
+          </div>
+          <button type="button" onClick={toDriver} disabled={requesting} className="shrink-0 rounded-lg px-3 py-2 text-body-sm font-semibold text-ink underline decoration-faint underline-offset-4 transition hover:bg-surface disabled:opacity-45">Edit</button>
+        </div>
         <div className="mt-4 border-t border-line pt-4">
-          <div data-money="total" className="flex items-center justify-between gap-3"><span className="text-body text-muted">Total once approved</span><span className="text-gold"><Money cents={m.grandTotalCents} large /></span></div>
-          <p className="mt-2 text-body-sm leading-5 text-muted">{cart.operator.name} reviews your request, then we email you a secure payment link. Your card is only charged when you pay from that link.</p>
+          <div data-money="total" className="flex items-baseline justify-between gap-3"><span className="text-body font-medium text-ink">Total once approved</span><span className="text-gold"><Money cents={m.grandTotalCents} large /></span></div>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            <span className="text-body-sm text-muted">Includes all fees{m.operatorTaxesCents > 0 ? ' and taxes' : ''}.</span>
+            <button
+              type="button"
+              data-money="details-toggle"
+              aria-expanded={detailsOpen}
+              aria-controls={detailsId}
+              onClick={() => setDetailsOpen((value) => !value)}
+              className="-mr-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-body-sm font-semibold text-ink"
+            >
+              {detailsOpen ? 'Hide price details' : 'View price details'}
+              <ChevronDown size={16} aria-hidden className={`text-muted transition-transform motion-reduce:transition-none ${detailsOpen ? 'rotate-180' : ''}`} />
+            </button>
+          </div>
+          {/* No display utility on the region itself: one would beat `hidden`. */}
+          <div id={detailsId} data-money="details" hidden={!detailsOpen}>
+            {/* Only the Rental row is navigable: it returns to the dates step, never mid-request. */}
+            <TwoPartyBreakdown
+              groups={groups}
+              onRentalClick={requesting ? undefined : toDates}
+              between={protectEnabled() && onProtect && <ProtectSwitch cart={cart} m={m} protectionOn={protectionOn} onProtectionChange={onProtect} disabled={requesting} />}
+            />
+            <div className="mt-4 flex items-start gap-3 border-t border-line pt-4">
+              <LockKeyhole size={16} className="mt-0.5 shrink-0 text-muted" />
+              <div>
+                <div className="text-body font-medium">What you&apos;ll see on your statement</div>
+                <p className="mt-1 text-body-sm leading-5 text-muted">Two charges: {cart.operator.name}, and <span className="text-ink">EXOTIQ RENT</span> for Trip fees{protectEnabled() && ' and protection'}.</p>
+              </div>
+            </div>
+          </div>
+          <p className="mt-3 text-body-sm leading-5 text-muted">{cart.operator.name} reviews your request, then we email you a secure payment link. Your card is only charged when you pay from that link.</p>
         </div>
         {/* Unconditional: the deposit is the operator's to collect at pickup and
             Exotiq quotes no amount, so there is no value to gate on. */}
         <DepositDisclosure operatorName={cart.operator.name} />
-        <div className="mt-4 flex items-start gap-3 border-t border-line pt-4">
-          <LockKeyhole size={16} className="mt-0.5 shrink-0 text-muted" />
-          <div>
-            <div className="text-body font-medium">What you&apos;ll see on your statement</div>
-            <p className="mt-1 text-body-sm leading-5 text-muted">Two charges: {cart.operator.name}, and <span className="text-ink">EXOTIQ RENT</span> for Trip fees{protectEnabled() && ' and protection'}.</p>
-          </div>
-        </div>
         {/* One collapsed policy affordance, not three. Cancellation terms and
             what protection covers were separate blocks competing for the same
             attention; neither is read at this moment, both must be available. */}
@@ -187,6 +224,8 @@ export function ReviewStep({
         {requestError && <p className="rounded-xl border border-danger/45 bg-danger/10 p-3 text-center text-body-sm leading-5 text-ink">{requestError}</p>}
         {/* The button sends a request, not a payment: nothing is charged until
             the renter pays from the link the operator's approval sends. */}
+        {/* Full width here: the total is the screen's headline just above, and the request is
+            the flow's one irreversible tap, so it gets the whole bar. */}
         <PrimaryButton
           onClick={() => attemptContinue(termsGap, onRequest, () => {
             setTermsAttempted(true);

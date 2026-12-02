@@ -276,7 +276,9 @@ describe('MP-17 frame', () => {
     const vehicle = SRC('components/drive-exotiq/VehicleEntryPage.tsx');
     if (!openTags(storefront, 'section').some((t) => t.includes('min-h-0 flex-1 overflow-y-auto'))) problems.push('storefront no longer scrolls inside the frame');
     if (!openTags(vehicle, 'div').some((t) => t.includes('min-h-0 flex-1 overflow-y-auto'))) problems.push('vehicle page no longer scrolls inside the frame');
-    for (const [label, text] of [['storefront', storefront], ['vehicle page', vehicle]] as const) if (!text.includes('stickyBarClassName')) problems.push(`${label} lost its pinned bar recipe`);
+    if (!vehicle.includes('stickyBarClassName')) problems.push('vehicle page lost its pinned bar recipe');
+    // The storefront's only pinned bar held the operator's Call button; contact is shared after payment (owner decision, 2026-12-01).
+    if (storefront.includes('stickyBarClassName')) problems.push('storefront has a pinned bar again');
 
     expect(problems).toEqual([]);
   });

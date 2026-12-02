@@ -66,7 +66,8 @@ const SCROLLER = 'min-h-0 flex-1 overflow-y-auto';
 
 /** Every lg: token in each page's source on main, in source order (derived once with lgTokens(), then pinned). */
 const LG_VEP = ['lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_22rem]', 'lg:items-start', 'lg:gap-x-12', 'lg:mt-6', 'lg:grid-cols-4', 'lg:hidden', 'lg:block', 'lg:hidden'];
-const LG_SF = ['lg:py-32', 'lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_20rem]', 'lg:items-start', 'lg:gap-x-12', 'lg:mx-0', 'lg:mt-0', 'lg:aspect-[21/9]', 'lg:rounded-2xl', 'lg:mt-6', 'lg:text-display', 'lg:leading-[1.12]', 'lg:hidden', 'lg:mt-8', 'lg:hidden', 'lg:hidden', 'lg:-mx-1', 'lg:-my-1', 'lg:block', 'lg:space-y-4', 'lg:px-1', 'lg:py-1', 'lg:hidden'];
+// The storefront's trailing lg:hidden (its pinned Call bar) left with the bar: operator contact is shared after payment (owner decision, 2026-12-01).
+const LG_SF = ['lg:py-32', 'lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_20rem]', 'lg:items-start', 'lg:gap-x-12', 'lg:mx-0', 'lg:mt-0', 'lg:aspect-[21/9]', 'lg:rounded-2xl', 'lg:mt-6', 'lg:text-display', 'lg:leading-[1.12]', 'lg:hidden', 'lg:mt-8', 'lg:hidden', 'lg:hidden', 'lg:-mx-1', 'lg:-my-1', 'lg:block', 'lg:space-y-4', 'lg:px-1', 'lg:py-1'];
 const lgTokens = (rel: string) => prepared(rel).split(/[\s'"`{}]+/).filter((t) => /(^|:)lg:/.test(t));
 
 /** Repo-relative source files under `dir` (recursive); tests and the legacy marketplace mockup skipped. */
@@ -186,12 +187,26 @@ const clearanceProblems = (site: string, value: string | undefined): string[] =>
 /** The phone bottom padding of each bar surface, read from the source text. */
 const flowClearance = (shell: string) => /\$\{stickySafe \? '(pb-\d+)' : 'pb-20'\}/.exec(shell)?.[1];
 const vehicleClearance = (tag: string) => tokensOf(classOfTag(tag)).find((t) => /^pb-\d+$/.test(t));
-const storefrontClearance = (tag: string) => /\$\{hasPhone \? '(pb-\d+)' : 'pb-8'\}/.exec(tag)?.[1];
 
 /** A scroller's class string with its one phone bottom-padding token blanked (AC6: only that token may change). */
-const blank = (cls: string) => cls.replace(/\$\{hasPhone \? '(pb-\d+)' : 'pb-8'\}/, "${hasPhone ? '«pb»' : 'pb-8'}").replace(/ pb-\d+ /, ' «pb» ');
+const blank = (cls: string) => cls.replace(/ pb-\d+ /, ' «pb» ');
 const WANT_VEP = 'min-h-0 flex-1 overflow-y-auto px-4 «pb» pt-1 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8';
-const WANT_SF = "min-h-0 flex-1 overflow-y-auto px-4 pt-2 [scrollbar-width:none] overscroll-y-contain ${hasPhone ? '«pb»' : 'pb-8'} lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8";
+const WANT_SF = 'min-h-0 flex-1 overflow-y-auto px-4 pt-2 [scrollbar-width:none] overscroll-y-contain «pb» lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8';
+/**
+ * The storefront is not a bar surface since 2026-12-01: its only pinned bar held the operator's Call
+ * button, and operator contact is shared after payment (owner decision). Live storefronts never had a
+ * phone, so this is the layout production already served. Its scroller is the frame's last child.
+ */
+function storefrontNoBarProblems(src: string): string[] {
+  const p: string[] = [];
+  if (src.includes('stickyBarClassName') || src.includes(HOOK)) p.push(`${SF}: a pinned bar is back on the storefront`);
+  const at = src.indexOf(SCROLLER);
+  const sc = at < 0 ? -1 : src.lastIndexOf('<section', at);
+  const after = sc < 0 ? -1 : closeOf(src, sc);
+  if (after < 0) p.push(`${SF}: no scroller`);
+  else if (!/^\s*<\/PhoneViewport>/.test(src.slice(after))) p.push(`${SF}: the scroller is not the last child of the frame`);
+  return p;
+}
 
 describe('MP-28 pinned bar recipe (AC1, AC2, AC3, AC4, AC6, AC7)', () => {
   it('the pinned bar is one in-flow recipe with its safe area inside its own padding', () => {
@@ -229,12 +244,13 @@ describe('MP-28 pinned bar recipe (AC1, AC2, AC3, AC4, AC6, AC7)', () => {
     if (openTags(sticky, 'div')[0] !== FLOW_TAG) problems.push(`Sticky root is ${openTags(sticky, 'div')[0] ?? 'missing'}, expected ${FLOW_TAG}`);
     const stickyBody = sticky.slice(sticky.indexOf(FLOW_TAG) + FLOW_TAG.length);
     if (!/^\s*<CookieControls \/>\s*<div className="space-y-3">\{children\}<\/div>\s*<\/div>/.test(stickyBody)) problems.push('Sticky changed shape: <CookieControls /> first, then the space-y-3 content div, nothing else');
-    for (const rel of [VEP, SF]) {
+    for (const rel of [VEP]) {
       const bars = openTags(prepared(rel), 'div').filter((t) => t.includes('stickyBarClassName'));
       if (bars.length !== 1 || bars[0] !== PAGE_TAG) problems.push(`${rel}: bar tag is ${bars.join(' | ') || 'missing'}, expected ${PAGE_TAG}`);
     }
+    problems.push(...storefrontNoBarProblems(prepared(SF)));
     const hooks = allSources().filter((rel) => prepared(rel).includes(HOOK)).sort();
-    if (JSON.stringify(hooks) !== JSON.stringify([SF, VEP, SHARED].sort())) problems.push(`the pinned-bar hook is on ${JSON.stringify(hooks)}`);
+    if (JSON.stringify(hooks) !== JSON.stringify([VEP, SHARED].sort())) problems.push(`the pinned-bar hook is on ${JSON.stringify(hooks)}`);
 
     // No bottom offset class of any kind survives under app/ or components/ (marketplace excluded).
     for (const rel of allSources()) for (const t of rawTokens(prepared(rel))) if (OFFSETS.includes(t)) problems.push(`${rel}: ${t}`);
@@ -257,6 +273,8 @@ describe('MP-28 pinned bar recipe (AC1, AC2, AC3, AC4, AC6, AC7)', () => {
     expect(pageOrderProblems('wrapped', page(`${scroller}\n  <div className="relative">${bar}</div>`), 'div')).not.toEqual([]);
     expect(pageOrderProblems('sibling after', page(`${scroller}\n  ${bar}\n  <p>tail</p>`), 'div')).not.toEqual([]);
     expect(pageOrderProblems('sibling between', page(`${scroller}\n  <p>gap</p>\n  ${bar}`), 'div')).not.toEqual([]);
+    expect(storefrontNoBarProblems(page(`<section className="${SCROLLER} px-4"><p>x</p></section>`))).toEqual([]);
+    expect(storefrontNoBarProblems(page(`<section className="${SCROLLER} px-4"><p>x</p></section>\n  ${bar}`))).not.toEqual([]);
     expect(stepOrderProblems('x', '<ScreenShell>a</ScreenShell>\n<Sticky>b</Sticky>')).toEqual([]);
     expect(stepOrderProblems('x', '<Sticky>b</Sticky>\n<ScreenShell>a</ScreenShell>')).not.toEqual([]);
     expect(stepOrderProblems('x', '<ScreenShell>a</ScreenShell><div /><Sticky>b</Sticky>')).not.toEqual([]);
@@ -265,7 +283,7 @@ describe('MP-28 pinned bar recipe (AC1, AC2, AC3, AC4, AC6, AC7)', () => {
     problems.push(...flowFrameProblems());
     for (const rel of STEPS) problems.push(...stepOrderProblems(rel, prepared(rel)));
     problems.push(...pageOrderProblems(VEP, prepared(VEP), 'div'));
-    problems.push(...pageOrderProblems(SF, prepared(SF), 'section'));
+    problems.push(...storefrontNoBarProblems(prepared(SF)));
     for (const rel of [SHARED, VEP, SF]) for (const t of rawTokens(prepared(rel))) if (OFFSETS.includes(t)) problems.push(`${rel}: ${t}`);
     expect(problems).toEqual([]);
   });
@@ -301,21 +319,20 @@ describe('MP-28 pinned bar recipe (AC1, AC2, AC3, AC4, AC6, AC7)', () => {
     expect(clearanceProblems('x', 'pb-5')).toEqual([]);
     for (const bad of ['pb-48', 'pb-52', 'pb-64', 'pb-3', 'pb-8', 'pb-7']) expect(clearanceProblems('x', bad), bad).not.toEqual([]);
     expect(clearanceProblems('x', undefined)).not.toEqual([]);
-    expect(storefrontClearance("className={`a ${hasPhone ? 'pb-48' : 'pb-8'} b`}")).toBe('pb-48');
     expect(vehicleClearance('<div className="min-h-0 flex-1 overflow-y-auto px-4 pb-52 pt-1 lg:pb-20">')).toBe('pb-52');
     expect(flowClearance("className={`x ${stickySafe ? 'pb-64' : 'pb-20'}`}")).toBe('pb-64');
 
     const shell = sliceFunction(prepared(SHARED), 'ScreenShell');
     const vep = scrollerTag(VEP, 'div');
     const sf = scrollerTag(SF, 'section');
-    const found = { flow: flowClearance(shell), vehicle: vehicleClearance(vep), storefront: storefrontClearance(sf) };
+    const found = { flow: flowClearance(shell), vehicle: vehicleClearance(vep) };
     for (const [site, value] of Object.entries(found)) problems.push(...clearanceProblems(site, value));
     if (new Set(Object.values(found)).size > 1) problems.push(`the clearance differs by surface: ${JSON.stringify(found)}`);
     // None of the footprint guesses survives in a scroller's class string.
     for (const [rel, text] of [[SHARED, shell], [VEP, vep], [SF, sf]] as const) for (const g of GUESSES) if (rawTokens(text).includes(g)) problems.push(`${rel}: ${g} remains`);
     // The no-bar branches are not bar surfaces and keep their own padding.
     if (!/\$\{stickySafe \? 'pb-\d+' : 'pb-20'\}/.test(shell)) problems.push('ScreenShell lost its pb-20 branch');
-    if (!sf.includes("'pb-8'")) problems.push('the no-phone storefront lost pb-8');
+    if (!tokensOf(classOfTag(sf)).includes('pb-8')) problems.push('the storefront (no pinned bar) lost pb-8');
     // The scroller stays a scroller (tests/chrome/chrome.frame.test.tsx requires the same contiguous run).
     for (const [rel, text] of [[VEP, vep], [SF, sf]] as const) if (!text.includes(SCROLLER)) problems.push(`${rel}: the run ${SCROLLER} is not contiguous`);
     expect(problems).toEqual([]);
@@ -329,8 +346,8 @@ describe('MP-28 pinned bar recipe (AC1, AC2, AC3, AC4, AC6, AC7)', () => {
     expect(blank(WANT_VEP.replace('«pb»', 'pb-5'))).toBe(WANT_VEP);
     expect(blank(WANT_VEP.replace('lg:px-8', 'lg:px-6'))).not.toBe(WANT_VEP);
     expect(blank(WANT_VEP.replace('pt-1', 'pt-2'))).not.toBe(WANT_VEP);
-    expect(blank(WANT_SF.replace("'«pb»'", "'pb-48'"))).toBe(WANT_SF);
-    expect(blank(WANT_SF.replace("'«pb»'", "'pb-5'"))).toBe(WANT_SF);
+    expect(blank(WANT_SF.replace('«pb»', 'pb-48'))).toBe(WANT_SF);
+    expect(blank(WANT_SF.replace('«pb»', 'pb-8'))).toBe(WANT_SF);
     expect(blank(WANT_SF.replace('lg:pb-20', 'lg:pb-24'))).not.toBe(WANT_SF);
     expect(openTags('<div className={`${stickyBarClassName}`}>', 'div')[0].includes('lg:hidden')).toBe(false);
 
@@ -347,8 +364,8 @@ describe('MP-28 pinned bar recipe (AC1, AC2, AC3, AC4, AC6, AC7)', () => {
     if (!prepared(SF).includes('<aside className={`scroll-quiet hidden lg:-mx-1 lg:-my-1 lg:block lg:space-y-4 lg:px-1 lg:py-1 ${stickyBelowBarClassName}`}>')) problems.push('storefront aside changed');
     // MP-24's recipe, byte for byte.
     if (tokens.stickyBelowBarClassName !== 'lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:[scrollbar-width:thin]') problems.push(`stickyBelowBarClassName: ${tokens.stickyBelowBarClassName}`);
-    // The vehicle and storefront bars stay hidden from lg (the hook is not needed to see this).
-    for (const rel of [VEP, SF]) {
+    // The vehicle bar stays hidden from lg (the hook is not needed to see this); the storefront has none.
+    for (const rel of [VEP]) {
       const bars = openTags(prepared(rel), 'div').filter((t) => t.includes('stickyBarClassName'));
       if (bars.length !== 1 || !bars[0].includes('lg:hidden')) problems.push(`${rel}: the page bar lost lg:hidden`);
     }

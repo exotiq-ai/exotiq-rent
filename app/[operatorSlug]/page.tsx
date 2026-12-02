@@ -3,14 +3,14 @@ import { TrackView } from '@/components/analytics/TrackView';
 import { CookieControls } from '@/components/analytics/CookieControls';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CalendarX2, CarFront, FileCheck2, Fuel, Gauge, Phone, ShieldCheck, Truck, type LucideIcon } from 'lucide-react';
+import { CalendarX2, CarFront, FileCheck2, Fuel, Gauge, ShieldCheck, Truck, type LucideIcon } from 'lucide-react';
 import { driveFontClassName } from '@/components/drive-exotiq/fonts';
 import { HTitle, Money, PhoneViewport } from '@/components/drive-exotiq/BookingChrome';
 import { FilterBar } from '@/components/browse/FilterBar';
 import { EmptyState } from '@/components/browse/EmptyState';
 import { ListingGrid } from '@/components/browse/ListingGrid';
 import { PhotoShimmer } from '@/components/browse/photoPlaceholder';
-import { eyebrowClassName, microLabelClassName, stickyBarClassName, stickyBelowBarClassName } from '@/components/browse/tokens';
+import { eyebrowClassName, microLabelClassName, stickyBelowBarClassName } from '@/components/browse/tokens';
 import { browseEnabled, getSiteMode } from '@/domain/booking/config';
 import { protectEnabled } from '@/domain/booking/protect';
 import { formatRangeLabel, formatShortDate } from '@/domain/booking/dates';
@@ -97,21 +97,15 @@ function WhyCard({ className = '' }: { className?: string }) {
   );
 }
 
-function CallLink({ team }: { team: Team }) {
-  return (
-    <a href={`tel:${team.phone}`} className="flex w-full items-center justify-center gap-2 rounded-xl border border-line2 bg-surface px-5 py-4 text-body font-semibold text-ink"><Phone size={16} />Call {team.name}</a>
-  );
-}
-
 export default async function TeamStorefrontRoute({ params, searchParams }: Props) {
   const teamSlug = params.operatorSlug;
   const storefront = await getPublicTeamStorefront(teamSlug);
   if (!storefront) notFound();
   const { team, vehicles } = storefront;
-  // Live (supabase) teams intentionally expose no phone — the public RPCs
-  // withhold operator PII — so `tel:` affordances must not render there or
-  // they become dead links (observed live, 2026-07-24). Mock/demo data has one.
-  const hasPhone = Boolean(team.phone);
+  // The operator's phone is not shown on public pages: contact details are shared once a
+  // booking is paid (owner decision, 2026-12-01), so renters book through the site rather
+  // than around it. The number still reaches the renter on the paid booking page. With no
+  // Call bar pinned on phones, the cookie row sits at the end of the content.
   // Desktop site bar: the only cross-tenant link, and only where /browse exists.
   const desktopNav = browseEnabled() ? <Link href="/browse" className="transition hover:text-ink">Browse the fleet</Link> : undefined;
 
@@ -123,10 +117,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
           <section className="flex flex-1 flex-col items-center justify-center px-6 text-center lg:py-32">
             <div className="grid h-14 w-14 place-items-center rounded-full border border-line bg-surface text-muted"><CarFront size={24} /></div>
             <HTitle className="mt-5 text-title">{team.name}</HTitle>
-            <p className="mt-3 text-body leading-6 text-muted">No vehicles are listed right now. The fleet is being refreshed — check back soon{hasPhone ? ' or call to ask about upcoming availability' : ''}.</p>
-            {hasPhone && (
-              <a href={`tel:${team.phone}`} className="mt-6 flex items-center gap-2 rounded-xl border border-line2 bg-surface px-5 py-3 text-body font-semibold text-ink"><Phone size={16} />Call {team.name}</a>
-            )}
+            <p className="mt-3 text-body leading-6 text-muted">No vehicles are listed right now. The fleet is being refreshed — check back soon.</p>
           </section>
         </PhoneViewport>
       </div>
@@ -185,7 +176,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
         {/* From lg the frame no longer scrolls internally (see PhoneViewport
             'page'), so this section becomes ordinary page flow and the aside
             below can stick to the viewport. */}
-        <section className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 [scrollbar-width:none] overscroll-y-contain ${hasPhone ? 'pb-5' : 'pb-8'} lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8`}>
+        <section className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 [scrollbar-width:none] overscroll-y-contain pb-8 lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8`}>
           <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-12">
             <div className="min-w-0">
               {/* Aman route: the photograph is never degraded to accommodate type, and
@@ -257,7 +248,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
 
               {policyRows.length > 0 && <PolicyCard rows={policyRows} className="mt-4 lg:hidden" />}
               <WhyCard className="mt-4 lg:hidden" />
-              <CookieControls viewport={hasPhone ? 'desktop' : 'all'} className="mt-6 max-w-sm border-t border-line" />
+              <CookieControls viewport="all" className="mt-6 max-w-sm border-t border-line" />
             </div>
 
             {/* Capped to the viewport with its own quiet scroll; the 1px negative
@@ -265,18 +256,11 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
                 (Call link) inside the scroll box instead of clipped. */}
             <aside className={`scroll-quiet hidden lg:-mx-1 lg:-my-1 lg:block lg:space-y-4 lg:px-1 lg:py-1 ${stickyBelowBarClassName}`}>
               <AboutCard team={team} count={vehicles.length} minRate={minRate} minDays={minDays} />
-              {hasPhone && <CallLink team={team} />}
               {policyRows.length > 0 && <PolicyCard rows={policyRows} />}
               <WhyCard />
             </aside>
           </div>
         </section>
-        {hasPhone && (
-          <div data-chrome="pinned-bar" className={`${stickyBarClassName} lg:hidden`}>
-            <CookieControls viewport="mobile" />
-            <CallLink team={team} />
-          </div>
-        )}
       </PhoneViewport>
     </div>
   );

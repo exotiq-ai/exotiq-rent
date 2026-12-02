@@ -55,7 +55,8 @@ export const identitySentenceEl = (root: El): El | undefined => {
 /** The Dates calendar (MP-25): navigation row, weekday row and month pager, everything between the step header and the hint line. */
 export function calendarRange(root: El): { start: number; end: number } | undefined {
   const header = eyebrowEl(root)?.parent;
-  const hint = elements(root).find((e) => e.tag === 'div' && norm(textOf(e)).startsWith('Tap start, then end'));
+  // The hint line reads "Tap your pickup day, then your return day" since 2026-12-01 ("Tap start, then end" before).
+  const hint = elements(root).find((e) => e.tag === 'div' && /^Tap (?:start, then end|your pickup day, then your return day)/.test(norm(textOf(e))));
   return header && hint && header.end <= hint.start ? { start: header.end, end: hint.start } : undefined;
 }
 /** DatesStep with its eyebrow cut and its calendar cut to one placeholder (MP-25: tests/polish pins the pager). */

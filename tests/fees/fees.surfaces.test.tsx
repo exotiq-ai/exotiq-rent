@@ -374,18 +374,20 @@ export function mergedOrderProblems(html: string): string[] {
   const buttons = sticky ? elements(sticky).filter((e) => e.tag === 'button') : [];
   const anchors: [string, El | undefined][] = [
     ['eyebrow "Step 3 of 3"', hEls[0] && norm(textOf(hEls[0])) === 'Step 3 of 3' ? hEls[0] : undefined],
-    ['h1 "Here\'s the breakdown."', hEls[1] && hEls[1].tag === 'h1' && norm(textOf(hEls[1])) === "Here's the breakdown." ? hEls[1] : undefined],
+    // 2026-12-01 (owner decision): one total up front, the two-party breakdown and the statement
+    // note behind "View price details" under it; the step is titled for what it is now.
+    ['h1 "Review your request"', hEls[1] && hEls[1].tag === 'h1' && norm(textOf(hEls[1])) === 'Review your request' ? hEls[1] : undefined],
     ['sub "Nothing is charged yet."', hEls[2] && norm(textOf(hEls[2])) === 'Nothing is charged yet.' ? hEls[2] : undefined],
     ['summary grid', elements(root).find((e) => classes(e).includes('grid') && classes(e).includes('grid-cols-3'))],
+    ['total "Total once approved"', byAttr(root, 'data-money', 'total').find((e) => norm(textOf(e)).startsWith('Total once approved'))],
     ['group-operator', r.op],
     ['Protect switch', switchBlockEl(root)],
     ['group-exotiq', r.ex],
-    ['total "Total once approved"', byAttr(root, 'data-money', 'total').find((e) => norm(textOf(e)).startsWith('Total once approved'))],
+    ['statement heading', elements(root).find((e) => e.tag === 'div' && norm(textOf(e)) === "What you'll see on your statement")],
+    ['statement line', findText(root, 'p', STATEMENT)],
     ['payment-link sentence', findText(root, 'p', PAYLINK)],
     ['deposit disclosure', elements(root).find((e) => e.tag === 'div' && norm(textOf(e)) === 'Damage deposit at pickup')],
     ['deposit sentence', findText(root, 'p', DEPOSIT)],
-    ['statement heading', elements(root).find((e) => e.tag === 'div' && norm(textOf(e)) === "What you'll see on your statement")],
-    ['statement line', findText(root, 'p', STATEMENT)],
     ['Cancellation & coverage', findText(root, 'summary', 'Cancellation & coverage')],
     ['terms checkbox', elements(root).find((e) => e.tag === 'label' && norm(textOf(e)) === 'I agree to the Rental Terms & Conditions.')],
     ['MP-14 opt-in', elements(root).find((e) => e.tag === 'label' && norm(textOf(e)) === CONSENT_TEXT.booking.text)],

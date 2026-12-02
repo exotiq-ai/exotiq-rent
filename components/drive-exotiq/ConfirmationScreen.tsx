@@ -73,6 +73,9 @@ export async function ConfirmationScreen({
     payment_expired: { badge: 'Expired', title: 'The payment window closed.', note: 'The dates were released. Book again any time — approval is usually faster the second time.' },
   };
   const terminal = live ? TERMINAL[live.status] : undefined;
+  // The operator's email and phone appear once the booking is paid (owner decision, 2026-12-01):
+  // before that the operator reaches the renter, and questions go through the confirmation email.
+  const contactShared = Boolean(live?.paidAt);
   const returnNotice = resolveReturnNotice({ payment });
   // Computed ONCE. This sum was open-coded in three places and every one of them
   // summed only platform + protection, so the payment screen quoted $1,224 on a
@@ -208,7 +211,7 @@ export async function ConfirmationScreen({
             <p className="text-body-sm leading-5 text-faint">{mentionProtect(live.protectionTotalCents) ? 'Trip fees and protection are itemized at payment, once the operator approves.' : 'Trip fees are itemized at payment, once the operator approves.'}</p>
           </div>
         )}
-        <div className="mt-4 border-t border-line pt-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface2 text-ink">{initialsOf(cart.operator.name)}</div><div className="flex-1"><div className="text-body font-medium">{cart.operator.name}</div><div className="text-body-sm text-muted">{terminal ? (cart.operator.phone ? 'Questions about this booking? Call any time.' : 'Questions about this booking? Reply to your confirmation email.') : 'Will reach out before pickup'}</div></div>{(live?.supportEmail ?? cart.operator.supportEmail) && <a href={`mailto:${live?.supportEmail ?? cart.operator.supportEmail}`} className="rounded-full border border-line2 p-2 text-muted transition hover:text-ink" aria-label="Email operator"><Mail size={16} /></a>}{(live?.supportPhone ?? cart.operator.phone) && <a href={`tel:${live?.supportPhone ?? cart.operator.phone}`} className="rounded-full border border-line2 p-2 text-muted transition hover:text-ink" aria-label="Call operator"><Phone size={16} /></a>}</div></div>
+        <div className="mt-4 border-t border-line pt-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface2 text-ink">{initialsOf(cart.operator.name)}</div><div className="flex-1"><div className="text-body font-medium">{cart.operator.name}</div><div className="text-body-sm text-muted">{terminal ? (contactShared && cart.operator.phone ? 'Questions about this booking? Call any time.' : 'Questions about this booking? Reply to your confirmation email.') : contactShared ? 'Reach out any time before pickup' : 'Will reach out before pickup'}</div></div>{contactShared && (live?.supportEmail ?? cart.operator.supportEmail) && <a href={`mailto:${live?.supportEmail ?? cart.operator.supportEmail}`} className="rounded-full border border-line2 p-2 text-muted transition hover:text-ink" aria-label="Email operator"><Mail size={16} /></a>}{contactShared && (live?.supportPhone ?? cart.operator.phone) && <a href={`tel:${live?.supportPhone ?? cart.operator.phone}`} className="rounded-full border border-line2 p-2 text-muted transition hover:text-ink" aria-label="Call operator"><Phone size={16} /></a>}</div></div>
         {!terminal && (
           <>
             <div className="mt-4 border-t border-line pt-4"><div className="mb-3 flex items-center gap-2 text-body font-medium"><Sparkles size={16} className="text-muted" />What happens next</div>{/* The deposit step describes an in-person handoff, not a link: Exotiq

@@ -130,6 +130,18 @@ function threeEdits(g: string): string {
   const once = (s: string, a: string, b: string) => { if (s.split(a).length !== 2) throw new Error(`"${a}" is not in the golden exactly once`); return s.replace(a, b); };
   return once(once(g.slice(0, block.start) + g.slice(block.end), ' and protection', ''), 'Cancellation &amp; coverage', 'Cancellation policy');
 }
+/**
+ * The fourth edit (2026-12-01): Review's price details open by themselves only while Protect is on,
+ * because the Protect switch lives inside them and a choice is never hidden. With the flag off they
+ * start closed: the toggle reads "View", its chevron is unturned and the region is hidden.
+ */
+function detailsClosed(g: string): string {
+  const once = (s: string, a: string, b: string) => { if (s.split(a).length !== 2) throw new Error(`"${a}" is not in the golden exactly once`); return s.replace(a, b); };
+  const toggle = /<button type="button" data-money="details-toggle" aria-expanded="true"[^>]*>Hide price details<svg[^>]*class="[^"]* rotate-180"/.exec(g)?.[0];
+  if (!toggle) throw new Error('the open price-details toggle is not in the golden');
+  const closed = toggle.replace('aria-expanded="true"', 'aria-expanded="false"').replace('>Hide price details<', '>View price details<').replace(' rotate-180"', '"');
+  return once(once(g, toggle, closed), 'data-money="details">', 'data-money="details" hidden="">');
+}
 const WHY_OFF = ['Operator-owned rental charge stays clear.', 'Documents are verified before pickup.', 'Concierge handoff details are coordinated before arrival.'];
 const OLD_ABOUT = 'A concierge-approved fleet with mobile-first booking, verified drivers, transparent rental charges, and optional Exotiq Protect shown separately.';
 const NEW_ABOUT = 'A concierge-approved fleet with mobile-first booking, verified drivers, and transparent rental charges.';
@@ -225,8 +237,8 @@ describe('MP-30 surfaces with the flag off', () => {
       const summary = textBy(html, 'summary', 'Cancellation');
       if (JSON.stringify(summary) !== JSON.stringify(['Cancellation policy'])) problems.push(`${label}: summary ${JSON.stringify(summary)}`);
     }
-    // The declined fixture is its base golden with exactly the three edits.
-    if (review(P0) !== threeEdits(golden('review-FX-T1S1P0.html'))) problems.push('FX-T1S1P0: the markup is not the base golden with exactly the three edits');
+    // The declined fixture is its flag-on golden with exactly the three edits, and the price details closed.
+    if (review(P0) !== detailsClosed(threeEdits(golden('review-FX-T1S1P0.html')))) problems.push('FX-T1S1P0: the markup is not the flag-on golden with exactly the three edits and the price details closed');
     // Mock mode: the Drive Exotiq group is Trip fees only.
     const keys = exotiqKeys(review(null));
     if (JSON.stringify(keys) !== JSON.stringify(['trip-fees'])) problems.push(`mock: Drive Exotiq rows ${JSON.stringify(keys)}`);
@@ -234,6 +246,7 @@ describe('MP-30 surfaces with the flag off', () => {
     // Planted: the base premium render has the switch; a render without the switch block cannot pass as edited.
     expect(switchesIn(golden('review-FX-T1S1P1.html'))).toHaveLength(1);
     expect(() => threeEdits('<div class="mt-4 border-t border-line pt-4"><p>no switch</p></div>')).toThrow('switch block not found');
+    expect(() => detailsClosed(review(P0))).toThrow('open price-details toggle');
 
     expect(problems).toEqual([]);
   });

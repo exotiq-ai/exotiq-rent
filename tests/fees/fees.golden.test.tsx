@@ -81,7 +81,7 @@ function baseOnlyRenders(): Record<'protect-switch-on.html' | 'protect-switch-of
   };
 }
 
-type Base = { cutFrom: string; recordedAt: string; recordedOn: string; files: Record<GoldenFile, string> };
+type Base = { cutFrom: string; recordedAt: string; recordedOn: string; files: Record<GoldenFile, string>; rerecorded?: { why: string; on: string; files: string[] }[] };
 const readBase = (): Base => JSON.parse(readFileSync(BASE_JSON, 'utf8')) as Base;
 
 /** Paths outside tests/ and vitest.config.mts: what "a source edit" means for the recording rule. */
@@ -108,6 +108,28 @@ describe('MP-26 base goldens (AC19)', () => {
       writeFileSync(BASE_JSON, `${JSON.stringify(base, null, 1)}\n`);
     }
     expect(GOLDEN_FILES.filter((n) => !existsSync(join(GOLDEN_DIR, n)))).toEqual([]);
+  });
+
+  // A deliberate visual change re-records its goldens on purpose, in the same commit (repo rule). The
+  // re-record rewrites only the AC19 goldens whose render changed, moves their hashes in base.json and
+  // appends why to base.json's `rerecorded` list; the original provenance (cutFrom, the commit that
+  // added base.json) is left as it was, so the ancestor checks below still describe the first recording.
+  // Run: GOLDEN_RERECORD="<why>" npx vitest run tests/fees/fees.golden.test.tsx
+  it.skipIf(!process.env.GOLDEN_RERECORD)('re-records the AC19 goldens on purpose (GOLDEN_RERECORD=<why>)', () => {
+    const why = process.env.GOLDEN_RERECORD ?? '';
+    expect(why.length, 'say why the goldens change').toBeGreaterThan(10);
+    const base = readBase();
+    const changed: string[] = [];
+    for (const [name, html] of Object.entries(ac19Renders()) as [GoldenFile, string][]) {
+      if (html === readGolden(name)) continue;
+      writeFileSync(join(GOLDEN_DIR, name), html);
+      base.files[name] = sha256(html);
+      changed.push(name);
+    }
+    if (changed.length) {
+      base.rerecorded = [...(base.rerecorded ?? []), { why, on: new Date(vi.getRealSystemTime()).toISOString().slice(0, 10), files: changed }];
+      writeFileSync(BASE_JSON, `${JSON.stringify(base, null, 1)}\n`);
+    }
   });
 
   it('unchanged steps and chrome match the base goldens', () => {

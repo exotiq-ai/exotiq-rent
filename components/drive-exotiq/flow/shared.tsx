@@ -40,29 +40,43 @@ export function Sticky({ children }: { children: ReactNode }) {
 }
 
 /**
- * The running total in the Dates bar: a hairline row, the gold on the figure, not the frame
- * (MP-16, D2). Its rule separates it from the cookie row above. When that row renders nothing
- * (before hydration, or no row on this host) the wrapper it sits in becomes the bar's first
- * child, and the rule and its padding drop so the bar's own border is the only line.
+ * One pinned row, the booking-app pattern renters already know: what they are agreeing to on
+ * the left, the one action on the right. Replaces the stacked total card + full-width button
+ * on the flow's steps, which took two rows of the phone's pinned bar. Its hairline separates it
+ * from the cookie row above. When that row renders nothing (before hydration, or no row on this
+ * host) the wrapper it sits in becomes the bar's first child, and the rule and its padding drop
+ * so the bar's own border is the only line.
  */
-export function RunningTotalCard({
-  label,
-  detail,
-  amountCents,
-}: {
-  label: string;
-  detail?: string;
-  amountCents: number;
-}) {
+export function PinnedRow({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (
-    <div className="border-t border-line pt-2 [:first-child>&]:border-t-0 [:first-child>&]:pt-0">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="min-w-0">
-          <div className="truncate text-body-sm font-medium text-ink">{label}</div>
-          {detail && <div className="mt-1 text-label text-muted">{detail}</div>}
+    <div data-chrome="pinned-row" className="flex items-center gap-4 border-t border-line pt-3 [:first-child>&]:border-t-0 [:first-child>&]:pt-0">
+      <div className="min-w-0 flex-1">{summary}</div>
+      <div className="w-[48%] shrink-0">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * The left half of a PinnedRow. With an amount: the trip total in gold and a caption (the
+ * dates). Pending: a quiet bar where the figure will land, so nothing jumps. Otherwise a
+ * prompt (title + caption). The figure passed in must be one the renter can rely on — the
+ * server quote in live mode — never a daily rate multiplied up in the browser.
+ */
+export function BarSummary({ amountCents, pending = false, title, caption }: { amountCents?: number; pending?: boolean; title?: string; caption?: string }) {
+  return (
+    <div className="min-w-0" aria-live="polite">
+      {amountCents != null ? (
+        <div className="flex items-baseline gap-1.5">
+          {/* 22px, not Money's 28px: the figure must fit beside the button on a 320px phone. */}
+          <span className="text-title font-medium text-gold"><Money cents={amountCents} /></span>
+          <span className="text-label text-muted">total</span>
         </div>
-        <span className="text-gold"><Money cents={amountCents} large /></span>
-      </div>
+      ) : pending ? (
+        <div className="flex h-[1.86rem] items-center"><span className="sr-only">Getting your total…</span><span aria-hidden className="animate-shimmer h-5 w-28 rounded bg-surface2" /></div>
+      ) : title ? (
+        <div className="truncate text-body font-medium text-ink">{title}</div>
+      ) : null}
+      {caption && <div className="mt-0.5 truncate text-label text-muted">{caption}</div>}
     </div>
   );
 }

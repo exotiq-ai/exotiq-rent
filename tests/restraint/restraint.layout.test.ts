@@ -57,7 +57,10 @@ const recipes = tokens as unknown as Record<string, string>;
 
 /** De-box budget (spec): per-file ceilings; files not listed must hold no box. Repo total 28. */
 export const BOX_BUDGET: Record<string, number> = {
-  [SF]: 2,
+  // 2026-12-01: the storefront's two Call links left (contact after payment); the storefront date
+  // picker's floating panel is the one box RangeCalendar holds. Total 28 -> 27.
+  [SF]: 0,
+  'components/browse/RangeCalendar.tsx': 1,
   [VEP]: 4,
   [REVIEW]: 0,
   [SHARED]: 1,
@@ -77,7 +80,7 @@ export const BOX_BUDGET: Record<string, number> = {
   [PREVIEW]: 1,
   [VERIFY]: 1,
 };
-export const BOX_TOTAL_CEILING = 28;
+export const BOX_TOTAL_CEILING = 27;
 
 export function boxBudgetProblems(byFile: Record<string, number>): string[] {
   const problems: string[] = [];
@@ -142,10 +145,9 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
       if (sites.length !== 2) problems.push(`<${name}>: ${sites.length} render sites, expected 2`);
       if (sites.filter((t) => t.includes('lg:hidden')).length !== 1) problems.push(`<${name}>: the phone instance lost lg:hidden`);
     }
-    // Both Call links (the sidebar CallLink and the empty-fleet one) sit on line2.
-    const calls = lits(SF, 'bg-surface px-5');
-    if (calls.length !== 2) problems.push(`Call link literal count ${calls.length}, expected 2`);
-    for (const s of calls) problems.push(...missing('Call link', s, 'border-line2'));
+    // No Call link on the storefront (the sidebar one and the empty-fleet one left on 2026-12-01: operator
+    // contact is shared after payment, owner decision).
+    if (/\btel:/.test(src(SF))) problems.push(`${SF}: links a phone number`);
     const n = boxesByFile()[SF] ?? 0;
     if (n > 2) problems.push(`${SF}: ${n} boxes, ceiling 2`);
     expect(problems).toEqual([]);
@@ -183,7 +185,7 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
     // Each flattened body separates its sections with a hairline.
     const hair = (label: string, text: string) => (/border-[ty] border-line|divide-line/.test(text) ? [] : [`${label}: no hairline`]);
     const shared = src(SHARED);
-    for (const [name, body] of [['RunningTotalCard', sliceFunction(shared, 'RunningTotalCard')], ['TwoPartyBreakdown', sliceFunction(src(FEE), 'TwoPartyBreakdown')]] as const) {
+    for (const [name, body] of [['PinnedRow', sliceFunction(shared, 'PinnedRow')], ['TwoPartyBreakdown', sliceFunction(src(FEE), 'TwoPartyBreakdown')]] as const) {
       problems.push(...hair(name, body));
       if (literals(body).some(isBox)) problems.push(`${name}: still boxed`);
     }
@@ -262,7 +264,9 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
     // The three sticky bars share the recipe and keep their CookieControls child.
     const sticky = sliceFunction(src(SHARED), 'Sticky');
     problems.push(...missing('Sticky', sticky, 'data-chrome="pinned-bar" className={stickyBarClassName}', '<CookieControls />'));
-    for (const [rel, child] of [[VEP, '<CookieControls viewport="mobile" />'], [SF, '<CookieControls viewport="mobile" />']] as const) {
+    // The storefront has no sticky bar since 2026-12-01 (its only content was the operator's Call button).
+    if (src(SF).includes('${stickyBarClassName}')) problems.push(`${SF}: a sticky bar is back`);
+    for (const [rel, child] of [[VEP, '<CookieControls viewport="mobile" />']] as const) {
       const bar = lits(rel, '${stickyBarClassName}');
       if (bar.length !== 1) problems.push(`${rel}: sticky bar literal count ${bar.length}`);
       for (const s of bar) problems.push(...missing(`${rel} sticky bar`, s, 'lg:hidden'));

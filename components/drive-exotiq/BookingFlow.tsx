@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { BookingChrome, Money } from './BookingChrome';
 import { createBookingCart, createRenterBooking } from '@/domain/booking/service';
@@ -13,15 +13,37 @@ import { daysBetween } from '@/domain/booking/marketplaceQuery';
 import { localTodayIso, rangeIsBookable } from '@/domain/booking/availability';
 import { recomputeBookingCart } from './flow/state';
 import type { BookingCart, Operator, Vehicle } from '@/domain/booking/types';
-import { DatesStep } from './flow/DatesStep';
+import { DatesStep, type DatesPhase } from './flow/DatesStep';
 import { DriverStep } from './flow/DriverStep';
 import { ReviewStep } from './flow/ReviewStep';
 import { FLOW_STEPS, shouldRequestQuote } from './flow/steps';
 import { captureBooking } from '@/components/renters/bookingCapture';
 import { eyebrowClassName, serifStyle } from '@/components/browse/tokens';
 
+/**
+ * Dates carried from a grid filter (MP-10 / T-13) seed the dates step; a
+ * window shorter than the car's minimum stay is stretched to it. The
+ * seed then passes the SAME bookability rule the calendar applies (not
+ * past, no blocked day, drop-off day included) or it is dropped — a
+ * stale link, or a grid that could not check availability, must never
+ * land the renter on a selection the calendar shows crossed out.
+ */
+function seededDates(vehicle: Vehicle, initialDates?: { start: string; end: string }): { start: string; end: string } | null {
+  if (!initialDates) return null;
+  const stretched = {
+    start: initialDates.start,
+    end: daysBetween(initialDates.start, initialDates.end) >= vehicle.minRentalDays ? initialDates.end : addDays(initialDates.start, vehicle.minRentalDays),
+  };
+  return rangeIsBookable(vehicle, stretched.start, stretched.end, localTodayIso()) ? stretched : null;
+}
+
 export function BookingFlow({ operator, vehicle, initialDates }: { operator: Operator; vehicle: Vehicle; initialDates?: { start: string; end: string } }) {
   const [step, setStep] = useState(1);
+  // Nothing is chosen for the renter (owner decision, 2026-12-01): without dates from a grid
+  // the calendar opens empty and Continue waits for a pickup day AND a return day. The cart
+  // still carries a valid placeholder range underneath, because totals and the quote key are
+  // computed from it; no surface shows that placeholder while the phase says it is not chosen.
+  const [datesPhase, setDatesPhase] = useState<DatesPhase>(() => (seededDates(vehicle, initialDates) ? 'range' : 'empty'));
   const [cart, setCart] = useState<BookingCart>(() => {
     const base = createBookingCart({ operator, vehicle });
     // TODO(PROTECT_ENABLED): see domain/booking/protect.ts. The tier follows the build's flag:
@@ -29,19 +51,7 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
     // removed). Pinned here so the cart is correct from the first render in BOTH modes, mock
     // included. The tier is always sent: both backend endpoints treat an omitted tier as
     // premium (rent-create-booking 400s only on an unknown value), so "no selection" would buy it.
-    // Dates carried from a grid filter (MP-10 / T-13) seed the dates step; a
-    // window shorter than the car's minimum stay is stretched to it. The
-    // seed then passes the SAME bookability rule the calendar applies (not
-    // past, no blocked day, drop-off day included) or it is dropped — a
-    // stale link, or a grid that could not check availability, must never
-    // land the renter on a selection the calendar shows crossed out.
-    const stretched = initialDates
-      ? {
-          start: initialDates.start,
-          end: daysBetween(initialDates.start, initialDates.end) >= vehicle.minRentalDays ? initialDates.end : addDays(initialDates.start, vehicle.minRentalDays),
-        }
-      : undefined;
-    const seeded = stretched && rangeIsBookable(vehicle, stretched.start, stretched.end, localTodayIso()) ? stretched : base.dates;
+    const seeded = seededDates(vehicle, initialDates) ?? base.dates;
     const base5 = recomputeBookingCart({ ...base, dates: seeded, protection: defaultProtection(), extras: [] });
     if (getDataMode() !== 'supabase') return base5;
     // Live mode additionally starts the driver form empty — the base cart
@@ -75,14 +85,21 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
   const currentKey = quoteKey(cart);
   const quote = quoteState.status === 'ready' && quoteState.key === currentKey ? quoteState.quote : null;
 
+  // The key of the newest request. A slower answer for a selection the renter has already
+  // left must not land on top of the newer one: it would show the wrong figure for a moment
+  // and, worse, make the effect below fetch the newer selection a second time.
+  const latestQuoteKey = useRef<string | null>(null);
   const refreshQuote = useCallback(async () => {
     if (!quotingEnabled()) return;
     const key = quoteKey(cart);
+    latestQuoteKey.current = key;
     setQuoteState({ status: 'loading', key });
     try {
       const fresh = await loadQuote(cart);
+      if (latestQuoteKey.current !== key) return;
       setQuoteState({ status: 'ready', key, quote: fresh });
     } catch (error) {
+      if (latestQuoteKey.current !== key) return;
       setQuoteState({
         status: 'error',
         key,
@@ -93,17 +110,22 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
     }
   }, [cart]);
 
-  // Quote once the renter reaches Review & Request, the one step that holds
-  // the request button, and re-quote whenever the priced selection changes
-  // underneath it (they step back and edit, or flip Protect: the tier is part
-  // of quoteKey). shouldRequestQuote holds the rule and its threshold: set too
-  // high, the renter lands on the step blocked for no reason; too low, every
-  // date tap spends the anonymous rate limit. A failed quote for the current
-  // selection waits for the renter's retry.
+  // Quote once the renter has a complete date range (the real total shows from the Dates
+  // step on), and re-quote whenever the priced selection changes (they pick other dates,
+  // or flip Protect: the tier is part of quoteKey). One request per completed range, never
+  // per tap: shouldRequestQuote holds the rule. A failed quote for the current selection
+  // waits for the renter's retry; Review keeps blocking the request until one succeeds.
+  const datesReady = datesPhase === 'range';
   useEffect(() => {
-    if (!shouldRequestQuote({ step, enabled: quotingEnabled(), state: quoteState, currentKey })) return;
+    if (!shouldRequestQuote({ step, enabled: quotingEnabled(), state: quoteState, currentKey, datesReady })) return;
     void refreshQuote();
-  }, [step, currentKey, quoteState, refreshQuote]);
+  }, [step, currentKey, quoteState, refreshQuote, datesReady]);
+
+  // The one total every pinned bar shows: the server's figure in live mode (nothing while it
+  // loads or fails — never the base rate dressed up as a total), the demo engine's in mock.
+  const shownTotal: { amountCents?: number; pending: boolean } = quotingEnabled()
+    ? { amountCents: quote?.grandTotalCents, pending: quoteState.status === 'loading' && quoteState.key === currentKey }
+    : { amountCents: cart.totals.grandTotalCents, pending: false };
 
   // In live mode the renter must never commit against unconfirmed numbers.
   const quoteBlocking = quotingEnabled() && !quote;
@@ -156,8 +178,8 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
 
   return (
     <BookingChrome step={step} onBack={back} closeHref={`/${cart.operator.slug}`} rail={rail}>
-      {step === 1 && <DatesStep cart={cart} setCart={setCart} next={next} />}
-      {step === 2 && <DriverStep cart={cart} setCart={setCart} next={next} announce={setAnnouncement} />}
+      {step === 1 && <DatesStep cart={cart} setCart={setCart} next={next} phase={datesPhase} setPhase={setDatesPhase} total={shownTotal} />}
+      {step === 2 && <DriverStep cart={cart} setCart={setCart} next={next} announce={setAnnouncement} total={shownTotal} />}
       {step === 3 && (
         <ReviewStep
           cart={cart}

@@ -49,7 +49,9 @@ const FOCUS: Record<string, number> = {
   'components/drive-exotiq/flow/DatesStep.tsx': 3,
   'components/drive-exotiq/flow/DriverStep.tsx': 2,
   'components/renters/EmailCaptureForm.tsx': 2,
-  'components/browse/FilterBar.tsx': 1,
+  // 2026-12-01: the storefront's dates button and its calendar sheet take the same focus ring.
+  'components/browse/FilterBar.tsx': 2,
+  'components/browse/RangeCalendar.tsx': 1,
   'components/drive-exotiq/flow/ReviewStep.tsx': 1,
 };
 /** Utilities whose variant chain is focus-scoped and that name gold. */
@@ -58,7 +60,8 @@ export const focusGold = (text: string): string[] =>
 
 /** The six <CookieControls> mounts, verbatim, in source order per file (AC13g). */
 const MOUNTS: Record<string, string[]> = {
-  'app/[operatorSlug]/page.tsx': [`<CookieControls viewport={hasPhone ? 'desktop' : 'all'} className="mt-6 max-w-sm border-t border-line" />`, '<CookieControls viewport="mobile" />'],
+  // 2026-12-01: the storefront has no pinned bar, so its one mount shows the cookie row on every viewport.
+  'app/[operatorSlug]/page.tsx': ['<CookieControls viewport="all" className="mt-6 max-w-sm border-t border-line" />'],
   'components/drive-exotiq/VehicleEntryPage.tsx': ['<CookieControls viewport="desktop" className="border-t border-line" />', '<CookieControls viewport="mobile" />'],
   'components/drive-exotiq/flow/shared.tsx': ['<CookieControls />'],
   'app/privacy/page.tsx': ['<CookieControls manual className="mt-4 max-w-sm border-t border-line" />'],

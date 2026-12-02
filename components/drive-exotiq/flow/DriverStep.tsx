@@ -7,7 +7,9 @@ import { caretAfterDigits, digitsBefore, displayFromIso, maskDob } from '@/domai
 import { attemptContinue, driverMissing, fieldMessages, missingSummary, withAgeBlock } from '@/domain/booking/driverValidation';
 import { PrimaryButton } from '../BookingChrome';
 import type { BookingCart, Driver } from '@/domain/booking/types';
-import { ScreenShell, StepHeader, Sticky } from './shared';
+import { BarSummary, PinnedRow, ScreenShell, StepHeader, Sticky } from './shared';
+import { formatRangeLabel } from '@/domain/booking/dates';
+import { PLATFORM_MIN_DRIVER_AGE, SUPPORT_EMAIL, minimumDriverAge } from '@/domain/booking/eligibility';
 import { stepEyebrow } from './steps';
 
 function ageOn(dobIso: string, onIso: string): number {
@@ -24,14 +26,19 @@ export function DriverStep({
   setCart,
   next,
   announce,
+  total,
 }: {
   cart: BookingCart;
   setCart: (cart: BookingCart) => void;
   next: () => void;
   /** MP-18: writes one sentence into BookingFlow's always-mounted polite region (driver errata #2: the region lives outside this step). */
   announce?: (message: string) => void;
+  /** The trip total the Dates step showed, kept in view in the pinned bar. */
+  total?: { amountCents?: number; pending: boolean };
 }) {
   const setDriver = (patch: Partial<Driver>) => setCart({ ...cart, driver: { ...cart.driver, ...patch } });
+  const days = cart.totals.days;
+  const rangeLine = `${formatRangeLabel(cart.dates.start, cart.dates.end)} · ${days} ${days === 1 ? 'day' : 'days'}`;
   // Date of birth as a masked field (MP-12): a native picker opens on the
   // current month and needs thirty years of back-navigation. The mask keeps
   // the caret beside the digit that was edited, and an impossible or future
@@ -51,13 +58,14 @@ export function DriverStep({
   }, [dobEdit]);
   const dobDigits = dobText.replace(/\D/g, '').length;
 
-  // Only enforce an age floor the operator actually set. Live (supabase-mode)
-  // operators carry no policies today, and the old `?? 25` fallback fabricated
-  // a "{operator} requires 25+" rule in their name and hard-blocked younger
-  // renters they might happily serve (T-5).
-  const minAge = cart.operator.policies?.minimumDriverAge;
+  // Drive Exotiq's own floor (21) or the operator's, whichever is higher. The operator's rule
+  // is named only when it is the operator's: the old `?? 25` fallback fabricated a
+  // "{operator} requires 25+" rule in their name (T-5).
+  const operatorMin = cart.operator.policies?.minimumDriverAge;
+  const minAge = minimumDriverAge(operatorMin);
+  const operatorSetsIt = operatorMin != null && operatorMin > PLATFORM_MIN_DRIVER_AGE;
   const driverAge = cart.driver.dob ? ageOn(cart.driver.dob, cart.dates.start) : 0;
-  const tooYoung = minAge != null && Boolean(cart.driver.dob) && driverAge < minAge;
+  const tooYoung = Boolean(cart.driver.dob) && driverAge < minAge;
   // ID verification runs through Stripe Identity once the booking request
   // exists (the confirmation page offers it from then on); insurance is
   // handled with the operator before pickup, not collected here.
@@ -65,7 +73,11 @@ export function DriverStep({
   // attempt with gaps shows a line under each incomplete field, focuses the first and announces a
   // summary. The four rules are driverValidation's (unchanged); the age floor, which used to ride
   // on the disabled button, joins the blockers there. Nothing shows before the first attempt.
-  const ageMessage = tooYoung ? `${cart.operator.name} requires drivers to be ${minAge}+ on the pickup date for this rental.` : null;
+  const ageMessage = tooYoung
+    ? operatorSetsIt
+      ? `${cart.operator.name} requires drivers to be ${minAge}+ on the pickup date for this rental.`
+      : `Drivers must be ${minAge} or older on the pickup date to book online.`
+    : null;
   const fieldGaps = driverMissing(cart.driver);
   const blockers = withAgeBlock(fieldGaps, ageMessage);
   const [attempted, setAttempted] = useState(false);
@@ -142,14 +154,18 @@ export function DriverStep({
           </label>
           {msgs.email && <p id="driver-email-error" className="mt-1.5 text-body-sm leading-5 text-danger">{msgs.email}</p>}
         </div>
-        {tooYoung && (
-          <p className="mt-3 rounded-xl border border-danger/45 bg-danger/10 p-3 text-body-sm leading-5 text-ink">
-            {cart.operator.name} requires drivers to be {minAge}+ on the pickup date for this rental.
-          </p>
-        )}
-        {minAge == null && (
+        {tooYoung ? (
+          <div className="mt-3 rounded-xl border border-danger/45 bg-danger/10 p-3 text-body-sm leading-5 text-ink">
+            <p>{ageMessage}</p>
+            <p className="mt-2 text-muted">
+              Younger driver? Email Drive Exotiq at{' '}
+              <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Booking request: ${cart.vehicle.name}`)}`} className="text-ink underline decoration-faint underline-offset-2">{SUPPORT_EMAIL}</a>{' '}
+              and we&apos;ll talk it through.
+            </p>
+          </div>
+        ) : (
           <p className="mt-3 px-1 text-label leading-5 text-faint">
-            Age and license requirements are set by {cart.operator.name} and confirmed before pickup.
+            Drivers must be {minAge}+ on the pickup date. {cart.operator.name} confirms license requirements before pickup.
           </p>
         )}
         <div className="mt-4 flex items-start gap-3 border-t border-line px-1 pt-4">
@@ -160,7 +176,11 @@ export function DriverStep({
           </div>
         </div>
       </ScreenShell>
-      <Sticky><PrimaryButton onClick={onContinue} softDisabled={blockers.length > 0}>Continue</PrimaryButton></Sticky>
+      <Sticky>
+        <PinnedRow summary={<BarSummary amountCents={total?.amountCents} pending={total?.pending} title={rangeLine} caption={total?.amountCents != null || total?.pending ? rangeLine : undefined} />}>
+          <PrimaryButton onClick={onContinue} softDisabled={blockers.length > 0}>Continue</PrimaryButton>
+        </PinnedRow>
+      </Sticky>
     </>
   );
 }

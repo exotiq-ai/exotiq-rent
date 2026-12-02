@@ -56,7 +56,7 @@ export async function loadPager(): Promise<Pager | null> {
 }
 
 // ---- AC3: the guarded selection code ----------------------------------------------------------
-const GUARDED = ['const isBlocked =', 'const rangeCrossesBlocked =', 'const canContinue =', 'const [awaitingEnd, setAwaitingEnd] =', 'const startNewRange =', 'const [alertWindow, setAlertWindow] =', 'const offerAlert =', 'const selectDay ='];
+const GUARDED = ['const isBlocked =', 'const rangeCrossesBlocked =', 'const canContinue =', 'const awaitingEnd =', 'const startNewRange =', 'const [alertWindow, setAlertWindow] =', 'const offerAlert =', 'const selectDay ='];
 /** AC3's eight guarded statements in source order, comments stripped and whitespace collapsed. */
 export function guardedSelection(src: string): string {
   const code = stripComments(src);
@@ -193,7 +193,8 @@ export const glassLines = (text: string): string[] => text.split('\n').map((l) =
 export function glassSites(): Record<string, string[]> {
   const out: Record<string, string[]> = {};
   for (const rel of sourceFiles()) {
-    const lines = glassLines(prepare(rel, read(rel)));
+    // globals.css is read outside the polish fence, as polish.glass compares it: the fence's own twin rule is the recipe, not a site.
+    const lines = glassLines(prepare(rel, rel === CSS ? withoutFence(read(rel)) : read(rel)));
     if (lines.length) out[rel] = lines;
   }
   return out;
@@ -221,7 +222,8 @@ export const baseCensus = (): CensusFile => readGolden<CensusFile>('census.base.
 export function censusProblems(base: Census, now: Census): string[] {
   const p: string[] = [];
   for (const f of Array.from(new Set([...Object.keys(base.gold), ...Object.keys(now.gold)]))) if ((now.gold[f] ?? 0) !== (base.gold[f] ?? 0)) p.push(`gold ${f}: ${now.gold[f] ?? 0}, base ${base.gold[f] ?? 0}`);
-  if (now.goldTotal !== base.goldTotal || now.goldTotal > 43) p.push(`gold total ${now.goldTotal}, base ${base.goldTotal}, ceiling 43`);
+  // The ceiling mirrors GOLD_TOTAL_CEILING in tests/restraint/restraint.gold.test.ts (49 since booking clarity's pinned row).
+  if (now.goldTotal !== base.goldTotal || now.goldTotal > 49) p.push(`gold total ${now.goldTotal}, base ${base.goldTotal}, ceiling 49`);
   for (const f of Array.from(new Set([...Object.keys(base.boxes), ...Object.keys(now.boxes)]))) if ((now.boxes[f] ?? 0) !== (base.boxes[f] ?? 0)) p.push(`boxes ${f}: ${now.boxes[f] ?? 0}, base ${base.boxes[f] ?? 0}`);
   if (JSON.stringify(now.shadows) !== JSON.stringify(base.shadows)) p.push(`shadow sites changed: ${now.shadows.filter((s) => !base.shadows.includes(s)).join(', ') || 'one removed'}`);
   if (JSON.stringify(now.toneKeys) !== JSON.stringify(base.toneKeys)) p.push(`tone keys changed: ${now.toneKeys.join(',')}`);

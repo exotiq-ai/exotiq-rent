@@ -13,12 +13,13 @@ import {
   daysInMonth,
   firstWeekdayOfMonth,
   formatRangeLabel,
+  formatShortDate,
   isoDate,
   monthKeyFromIso,
   monthLabel,
   type MonthKey,
 } from '@/domain/booking/dates';
-import { RunningTotalCard, ScreenShell, StepHeader, Sticky } from './shared';
+import { BarSummary, PinnedRow, ScreenShell, StepHeader, Sticky } from './shared';
 import { EmailCaptureForm } from '@/components/renters/EmailCaptureForm';
 import { renterCaptureUiEnabled } from '@/domain/renters/flags';
 import { MAX_WINDOW_DAYS, daysBetween } from '@/domain/booking/marketplaceQuery';
@@ -59,15 +60,44 @@ function todayIsoDate(): string {
   return isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
-export function DatesStep({ cart, setCart, next }: { cart: BookingCart; setCart: (cart: BookingCart) => void; next: () => void }) {
-  // Calendar opens on the month of the selected start date (today by default)
-  // and browses up to six months out.
+/**
+ * What the renter has chosen so far. 'empty': nothing (the calendar shows no selection);
+ * 'start': a pickup day, waiting for the return day; 'range': both. Held by BookingFlow so it
+ * survives a trip to the Driver step and back. The cart always carries a valid range
+ * underneath (totals and the quote key need one); below 'range' none of it is shown.
+ */
+export type DatesPhase = 'empty' | 'start' | 'range';
+
+export function DatesStep({
+  cart,
+  setCart,
+  next,
+  phase: phaseProp,
+  setPhase: setPhaseProp,
+  total = { pending: false },
+}: {
+  cart: BookingCart;
+  setCart: (cart: BookingCart) => void;
+  next: () => void;
+  /** BookingFlow owns the phase; a caller without one (a test rendering the step) gets the cart's range, chosen. */
+  phase?: DatesPhase;
+  setPhase?: (phase: DatesPhase) => void;
+  /** The trip total for the chosen range (server quote in live mode), or pending while it loads. */
+  total?: { amountCents?: number; pending: boolean };
+}) {
+  const [localPhase, setLocalPhase] = useState<DatesPhase>('range');
+  const phase = phaseProp ?? localPhase;
+  const setPhase = setPhaseProp ?? setLocalPhase;
+  // Calendar opens on the month of the selected start date (this month when
+  // nothing is chosen) and browses up to six months out.
   const [todayIso] = useState(todayIsoDate);
-  const [visibleMonth, setVisibleMonth] = useState<MonthKey>(() => monthKeyFromIso(cart.dates.start));
+  const [visibleMonth, setVisibleMonth] = useState<MonthKey>(() => monthKeyFromIso(phase === 'empty' ? todayIso : cart.dates.start));
   const minMonth = monthKeyFromIso(todayIso);
   const maxMonth = addMonths(minMonth, 6);
-  const startIso = cart.dates.start;
-  const endIso = cart.dates.end;
+  // What the calendar draws: nothing until a day is tapped, the pickup day alone until the
+  // return day is tapped. The cart's placeholder range is never drawn.
+  const startIso = phase === 'empty' ? '' : cart.dates.start;
+  const endIso = phase === 'range' ? cart.dates.end : '';
 
   const isBlocked = (iso: string) =>
     iso < todayIso || (cart.vehicle.unavailableRanges ?? []).some((range) => range.start <= iso && iso <= range.end);
@@ -78,23 +108,25 @@ export function DatesStep({ cart, setCart, next }: { cart: BookingCart; setCart:
     return false;
   };
   // Belt and braces for a seeded selection (MP-10): whatever wrote cart.dates,
-  // Continue is only offered for a range the calendar itself would allow.
-  const canContinue = cart.totals.days >= cart.vehicle.minRentalDays && !rangeCrossesBlocked(startIso, endIso);
+  // Continue is only offered for a range the calendar itself would allow — and
+  // only once the renter has chosen both days.
+  const canContinue = phase === 'range' && cart.totals.days >= cart.vehicle.minRentalDays && !rangeCrossesBlocked(cart.dates.start, cart.dates.end);
 
-  // Explicit two-tap selection. `awaitingEnd` tracks the phase directly rather
-  // than inferring it from totals — the old inference (days >= min) meant the
-  // second tap always reset instead of extending, capping every booking at the
-  // minimum stay. First tap sets the start (with a minimum-length provisional
-  // range so totals stay valid); second tap sets the end when it is after the
-  // start, long enough, and crosses no blocked day; anything else restarts.
-  const [awaitingEnd, setAwaitingEnd] = useState(false);
+  // Explicit two-tap selection. The phase is tracked directly rather than
+  // inferred from totals — the old inference (days >= min) meant the second
+  // tap always reset instead of extending, capping every booking at the
+  // minimum stay. First tap sets the pickup day (the cart takes a
+  // minimum-length provisional range underneath so totals stay valid, but
+  // nothing shows it); second tap sets the return day when it is after the
+  // pickup, long enough, and crosses no blocked day; anything else restarts.
+  const awaitingEnd = phase === 'start';
   const minDays = cart.vehicle.minRentalDays;
 
   const startNewRange = (iso: string) => {
     let end = addDays(iso, minDays);
     while (end > iso && rangeCrossesBlocked(iso, end)) end = addDays(end, -1);
     setCart(recomputeBookingCart({ ...cart, dates: { start: iso, end } }));
-    setAwaitingEnd(true);
+    setPhase('start');
   };
 
   // MP-14: a taken day (not a past one) answers a tap with an alert offer.
@@ -131,7 +163,7 @@ export function DatesStep({ cart, setCart, next }: { cart: BookingCart; setCart:
       return;
     }
     setCart(recomputeBookingCart({ ...cart, dates: { start: startIso, end: iso } }));
-    setAwaitingEnd(false);
+    setPhase('range');
   };
 
   // MP-25: the month pager. visibleMonth is the one reachable month; `neighbor` is the month sliding
@@ -264,7 +296,21 @@ export function DatesStep({ cart, setCart, next }: { cart: BookingCart; setCart:
     e.preventDefault();
   };
   const minEndIso = startIso ? addDays(startIso, cart.vehicle.minRentalDays) : '';
-  const dateLabel = formatRangeLabel(startIso, endIso);
+  const days = cart.totals.days;
+  const rangeLine = `${formatRangeLabel(cart.dates.start, cart.dates.end)} · ${days} ${days === 1 ? 'day' : 'days'}`;
+  const rateLine = `From ${formatMoney(cart.vehicle.dailyRateCents)}/day`;
+  // The pinned bar says what is still needed until both days are chosen, then shows the total.
+  // With the quote failed there is no figure: the range alone, and Review offers the retry.
+  const barSummary =
+    phase === 'empty' ? (
+      <BarSummary title="Choose your dates" caption={rateLine} />
+    ) : phase === 'start' ? (
+      <BarSummary title={`Pickup ${formatShortDate(cart.dates.start)}`} caption="Now tap your return day" />
+    ) : total.amountCents != null || total.pending ? (
+      <BarSummary amountCents={total.amountCents} pending={total.pending} caption={rangeLine} />
+    ) : (
+      <BarSummary title={rangeLine} caption="Total confirmed at review" />
+    );
   // The closing tap: its end disc is the one just tapped and the range is no longer awaiting an end.
   const washIn = springIso !== null && springIso === endIso && !awaitingEnd;
 
@@ -309,7 +355,7 @@ export function DatesStep({ cart, setCart, next }: { cart: BookingCart; setCart:
             >
               {iso === todayIso && !inRange && !blocked && <span className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-line2" aria-hidden />}
               {inRange && !isStart && !isEnd && <span className={`absolute inset-y-[5px] left-0 right-0 bg-gold/10${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
-              {isStart && !isEnd && <span className={`absolute inset-y-[5px] left-1/2 right-0 bg-gold/10${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
+              {isStart && !isEnd && endIso !== '' && <span className={`absolute inset-y-[5px] left-1/2 right-0 bg-gold/10${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
               {isEnd && !isStart && <span className={`absolute inset-y-[5px] left-0 right-1/2 bg-gold/10${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
               {(isStart || isEnd) && <span className={`absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold${iso === springIso ? ' animate-day-spring' : ''}`} onAnimationEnd={() => setSpringIso(null)} />}
               {!inRange && !blocked && isMinHint && <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 translate-y-[15px] rounded-full bg-faint" />}
@@ -345,7 +391,7 @@ export function DatesStep({ cart, setCart, next }: { cart: BookingCart; setCart:
           </div>
         </div>
         {/* One line, in sentence case: the minimum stays in the subtitle above, where it already is. */}
-        <div className="mt-2.5 text-center text-micro text-faint">Tap start, then end{hasBlockedDays ? (captureOn ? ' · Crossed-out dates are taken — tap one for an alert' : ' · Crossed-out dates are unavailable') : ''}</div>
+        <div className="mt-2.5 text-center text-micro text-faint">Tap your pickup day, then your return day{hasBlockedDays ? (captureOn ? ' · Crossed-out dates are taken — tap one for an alert' : ' · Crossed-out dates are unavailable') : ''}</div>
         {/* One sentence announces the card's arrival; the form below keeps its own status line (MP-14). */}
         <div aria-live="polite" className="sr-only">{alertWindow && captureOn ? `Alert offer for ${formatRangeLabel(alertWindow.start, alertWindow.end)} added below.` : ''}</div>
         <div>
@@ -369,8 +415,9 @@ export function DatesStep({ cart, setCart, next }: { cart: BookingCart; setCart:
         </span>
       </ScreenShell>
       <Sticky>
-        <RunningTotalCard label={`${dateLabel} · ${cart.totals.days} ${cart.totals.days === 1 ? 'day' : 'days'}`} detail={`${formatMoney(cart.vehicle.dailyRateCents)}/day × ${cart.totals.days}`} amountCents={cart.totals.rentalSubtotalCents} />
-        <PrimaryButton onClick={next} disabled={!canContinue}>Continue</PrimaryButton>
+        <PinnedRow summary={barSummary}>
+          <PrimaryButton onClick={next} disabled={!canContinue}>Continue</PrimaryButton>
+        </PinnedRow>
       </Sticky>
     </>
   );

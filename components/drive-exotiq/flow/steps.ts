@@ -17,14 +17,18 @@ export const COMMIT_STEP = 3;
 export const stepEyebrow = (n: number): string => `Step ${n} of ${FLOW_STEPS.length}`;
 
 /**
- * Whether the flow should fetch a fresh quote now. Below the commit step it never
- * does (a quote per date tap burns the anonymous rate limit). On it, an idle state
- * fetches, and so does any state held for a different selection: quoteKey includes
- * the protection tier, so the T-12 toggle re-quotes. A state for the current key —
- * loading, ready or failed — does not: a failure waits for the renter's retry.
+ * Whether the flow should fetch a fresh quote now. The renter sees the real total
+ * as soon as a date range is complete (owner decision, 2026-12-01), so a quote is
+ * fetched once per COMPLETED range — never per tap: a first tap that only sets the
+ * pickup day leaves `datesReady` false. On the commit step a quote is always
+ * wanted. An idle state fetches, and so does any state held for a different
+ * selection: quoteKey includes the protection tier, so the T-12 toggle re-quotes.
+ * A state for the current key — loading, ready or failed — does not: a failure
+ * waits for the renter's retry.
  */
-export function shouldRequestQuote({ step, enabled, state, currentKey }: { step: number; enabled: boolean; state: QuoteState; currentKey: string }): boolean {
-  if (!enabled || step < COMMIT_STEP) return false;
+export function shouldRequestQuote({ step, enabled, state, currentKey, datesReady = false }: { step: number; enabled: boolean; state: QuoteState; currentKey: string; datesReady?: boolean }): boolean {
+  if (!enabled) return false;
+  if (step < COMMIT_STEP && !datesReady) return false;
   if (state.status === 'idle') return true;
   return state.key !== currentKey;
 }
