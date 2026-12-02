@@ -126,8 +126,10 @@ export function ReviewStep({
             photo behind the title, a car card, round-icon detail rows, one dark price card with the
             total in its footer strip, and a pill button. Every sentence and figure is the same as
             the step it replaces; only the presentation differs. */}
-        <div className="relative -mx-4 -mt-2 overflow-hidden px-4 pb-5 pt-14">
-          {cart.vehicle.heroImage && <Image src={cart.vehicle.heroImage} alt="" aria-hidden fill sizes="480px" className="object-cover opacity-70" />}
+        {/* Kept short on purpose: on a 390px phone the Total row must clear the pinned button
+            without scrolling, and every row above it is in the way. */}
+        <div className="relative -mx-4 -mt-2 overflow-hidden px-4 pb-4 pt-6">
+          {cart.vehicle.heroImage && <Image src={cart.vehicle.heroImage} alt="" aria-hidden fill priority sizes="480px" className="object-cover opacity-70" />}
           <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/55 to-panel" />
           <div className="relative">
             <div className={`${microLabelClassName} text-faint`}>{stepEyebrow(3)}</div>
@@ -148,7 +150,7 @@ export function ReviewStep({
             </div>
           )}
         </div>
-        <div className="mt-5 space-y-4">
+        <div className="mt-4 space-y-3">
           <DetailRow icon={CalendarDays} label="Trip dates" value={`${dateLabel} · pickup ${cart.pickupTime}`} />
           <DetailRow icon={MapPin} label="Pickup location" value={cart.operator.city} />
           <DetailRow
@@ -163,7 +165,7 @@ export function ReviewStep({
           />
         </div>
 
-        <div data-money="card" className={`mt-6 overflow-hidden ${card}`}>
+        <div data-money="card" className={`mt-4 overflow-hidden ${card}`}>
           <button
             type="button"
             data-money="details-toggle"
