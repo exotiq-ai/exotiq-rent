@@ -1,5 +1,5 @@
 {
- "cutFrom": "8fb418a",
+ "cutFrom": "1366661",
  "gold": {
   "app/globals.css": 6,
   "app/preview/page.tsx": 4,
@@ -186,7 +186,7 @@
   "components/drive-exotiq/flow/ReviewStep.tsx": "f85397fcd4990946750b8918ec903494e4cf29f32b76456ca9439d2ebd3fc365",
   "components/drive-exotiq/flow/gold.tsx": "28bc0a6f5831496c48b2ddeb5d26a4b5271b5dd11c045b7b252b2c682ec24bf6",
   "components/drive-exotiq/flow/state.ts": "ee6faffc37266a32f9d187cd3688b9e8dedf4d6daa0ca9b388d3302e44a66c24",
-  "components/drive-exotiq/fonts.ts": "5f37d51f180d7fc059c2584afbaf17bd23b206fbe93d51e0da56a836ac32f448",
+  "components/drive-exotiq/fonts.ts": "3ae70c1ab0a2ebc0d5513f7103f2cbecd48bac32dd1a31f8f7eed690c72828df",
   "components/renters/EmailCaptureForm.tsx": "5b9ee834f12fa0e2969e29463ecc53bbb10c7990723cc16ca745e8404353e035",
   "components/renters/SaveButton.tsx": "3f5d21af50f21157081413db68812395a0d58eef2c49ebae66c6edf3d3f4df9a",
   "components/renters/SavedLink.tsx": "9d1c6c8e601c35eaa8b05387085effef3dbc9d73498bec4a308b05e29c5272d9",
