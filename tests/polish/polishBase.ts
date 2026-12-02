@@ -76,9 +76,11 @@ export function guardedSelection(src: string): string {
 
 /** AC3: the semantics of every day button in a rendered DatesStep (the visible month: the only one rendered at rest). */
 export type DaySem = { name: string; pressed: string | null; current: string | null; disabled: boolean; taken: boolean };
+/** A day button lives in the month grid: since 2026-12-02 the month chevrons are 44px muted buttons too, so the grid scopes it. */
+const inMonthGrid = (e: ReturnType<typeof parseHtml>): boolean => { for (let n = e.parent; n; n = n.parent) if (n.attrs['data-calendar'] === 'month') return true; return false; };
 export const daySemantics = (html: string): DaySem[] =>
   elements(parseHtml(html))
-    .filter((e) => e.tag === 'button' && classes(e).includes('h-11') && classes(e).includes('text-muted'))
+    .filter((e) => e.tag === 'button' && classes(e).includes('h-11') && classes(e).includes('text-muted') && inMonthGrid(e))
     .map((e) => ({ name: e.attrs['aria-label'] ?? '', pressed: e.attrs['aria-pressed'] ?? null, current: e.attrs['aria-current'] ?? null, disabled: 'disabled' in e.attrs, taken: 'data-taken' in e.attrs }));
 
 // ---- globals.css: the polish fence, keyframes, animation shorthands ---------------------------
@@ -222,8 +224,9 @@ export const baseCensus = (): CensusFile => readGolden<CensusFile>('census.base.
 export function censusProblems(base: Census, now: Census): string[] {
   const p: string[] = [];
   for (const f of Array.from(new Set([...Object.keys(base.gold), ...Object.keys(now.gold)]))) if ((now.gold[f] ?? 0) !== (base.gold[f] ?? 0)) p.push(`gold ${f}: ${now.gold[f] ?? 0}, base ${base.gold[f] ?? 0}`);
-  // The ceiling mirrors GOLD_TOTAL_CEILING in tests/restraint/restraint.gold.test.ts (49 since booking clarity's pinned row).
-  if (now.goldTotal !== base.goldTotal || now.goldTotal > 49) p.push(`gold total ${now.goldTotal}, base ${base.goldTotal}, ceiling 49`);
+  // The ceiling mirrors GOLD_TOTAL_CEILING in tests/restraint/restraint.gold.test.ts (49 since booking clarity's
+  // pinned row; 69 since the next-generation look, whose budget rows name each addition).
+  if (now.goldTotal !== base.goldTotal || now.goldTotal > 69) p.push(`gold total ${now.goldTotal}, base ${base.goldTotal}, ceiling 69`);
   for (const f of Array.from(new Set([...Object.keys(base.boxes), ...Object.keys(now.boxes)]))) if ((now.boxes[f] ?? 0) !== (base.boxes[f] ?? 0)) p.push(`boxes ${f}: ${now.boxes[f] ?? 0}, base ${base.boxes[f] ?? 0}`);
   if (JSON.stringify(now.shadows) !== JSON.stringify(base.shadows)) p.push(`shadow sites changed: ${now.shadows.filter((s) => !base.shadows.includes(s)).join(', ') || 'one removed'}`);
   if (JSON.stringify(now.toneKeys) !== JSON.stringify(base.toneKeys)) p.push(`tone keys changed: ${now.toneKeys.join(',')}`);

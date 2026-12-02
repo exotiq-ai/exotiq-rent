@@ -224,7 +224,8 @@ describe('MP-25 calendar', () => {
   it('the range wash either fades in on the closing tap or is unchanged', () => {
     const problems: string[] = [];
     const src = stripComments(read(DATES));
-    const washes = (lits: string[]) => lits.filter((s) => /\bbg-gold\/10\b/.test(s));
+    // The wash layers: 10% gold until 2026-12-01, 15% in the gold look (one gold, the same three layers).
+    const washes = (lits: string[]) => lits.filter((s) => /\bbg-gold\/1[05]\b/.test(s));
     if (src.includes('animate-wash-in')) {
       const f = fence(read(CSS));
       const k = keyframes(f, 'washIn');

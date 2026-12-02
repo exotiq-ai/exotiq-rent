@@ -65,9 +65,13 @@ const GUESSES = ['pb-52', 'pb-48', 'pb-64'];
 const SCROLLER = 'min-h-0 flex-1 overflow-y-auto';
 
 /** Every lg: token in each page's source on main, in source order (derived once with lgTokens(), then pinned). */
-const LG_VEP = ['lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_22rem]', 'lg:items-start', 'lg:gap-x-12', 'lg:mt-6', 'lg:grid-cols-4', 'lg:hidden', 'lg:block', 'lg:hidden'];
+// Re-derived 2026-12-02 for the next-generation look. Vehicle page: the phone's facts card (lg:hidden)
+// now comes before the specs, and the footer brings lg:mt-14. Storefront (cars first): no hero, no
+// lg:grid with an About/Why aside; the policies section's three-column grid, the empty state, the
+// scroller, the operator line and the filter row's margin are its whole desktop layout.
+const LG_VEP = ['lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_22rem]', 'lg:items-start', 'lg:gap-x-12', 'lg:hidden', 'lg:mt-6', 'lg:grid-cols-4', 'lg:mt-14', 'lg:block', 'lg:hidden'];
 // The storefront's trailing lg:hidden (its pinned Call bar) left with the bar: operator contact is shared after payment (owner decision, 2026-12-01).
-const LG_SF = ['lg:py-32', 'lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_20rem]', 'lg:items-start', 'lg:gap-x-12', 'lg:mx-0', 'lg:mt-0', 'lg:aspect-[21/9]', 'lg:rounded-2xl', 'lg:mt-6', 'lg:text-display', 'lg:leading-[1.12]', 'lg:hidden', 'lg:mt-8', 'lg:hidden', 'lg:hidden', 'lg:-mx-1', 'lg:-my-1', 'lg:block', 'lg:space-y-4', 'lg:px-1', 'lg:py-1'];
+const LG_SF = ['lg:grid-cols-3', 'lg:py-32', 'lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:text-title-sm', 'lg:mt-4'];
 const lgTokens = (rel: string) => prepared(rel).split(/[\s'"`{}]+/).filter((t) => /(^|:)lg:/.test(t));
 
 /** Repo-relative source files under `dir` (recursive); tests and the legacy marketplace mockup skipped. */
@@ -191,7 +195,9 @@ const vehicleClearance = (tag: string) => tokensOf(classOfTag(tag)).find((t) => 
 /** A scroller's class string with its one phone bottom-padding token blanked (AC6: only that token may change). */
 const blank = (cls: string) => cls.replace(/ pb-\d+ /, ' «pb» ');
 const WANT_VEP = 'min-h-0 flex-1 overflow-y-auto px-4 «pb» pt-1 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8';
-const WANT_SF = 'min-h-0 flex-1 overflow-y-auto px-4 pt-2 [scrollbar-width:none] overscroll-y-contain «pb» lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8';
+// 2026-12-02: the storefront scroller opens 12px down (pt-3, was pt-2) and lists its padding first; the
+// desktop tokens are unchanged.
+const WANT_SF = 'min-h-0 flex-1 overflow-y-auto px-4 «pb» pt-3 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8';
 /**
  * The storefront is not a bar surface since 2026-12-01: its only pinned bar held the operator's Call
  * button, and operator contact is shared after payment (owner decision). Live storefronts never had a
@@ -359,9 +365,11 @@ describe('MP-28 pinned bar recipe (AC1, AC2, AC3, AC4, AC6, AC7)', () => {
     // asides, the lg:hidden bars, every other desktop class), plus the literals the spec names.
     if (JSON.stringify(lgTokens(VEP)) !== JSON.stringify(LG_VEP)) problems.push(`vehicle page lg tokens: ${JSON.stringify(lgTokens(VEP))}`);
     if (JSON.stringify(lgTokens(SF)) !== JSON.stringify(LG_SF)) problems.push(`storefront lg tokens: ${JSON.stringify(lgTokens(SF))}`);
-    for (const [rel, grid] of [[VEP, 'lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-12'], [SF, 'lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-12']] as const) if (!prepared(rel).includes(`className="${grid}"`)) problems.push(`${rel}: the lg:grid wrapper changed`);
+    for (const [rel, grid] of [[VEP, 'lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-12']] as const) if (!prepared(rel).includes(`className="${grid}"`)) problems.push(`${rel}: the lg:grid wrapper changed`);
     if (!prepared(VEP).includes('<aside className={`hidden lg:block ${stickyBelowBarClassName}`}>')) problems.push('vehicle aside changed');
-    if (!prepared(SF).includes('<aside className={`scroll-quiet hidden lg:-mx-1 lg:-my-1 lg:block lg:space-y-4 lg:px-1 lg:py-1 ${stickyBelowBarClassName}`}>')) problems.push('storefront aside changed');
+    // Retired 2026-12-02: the storefront's lg:grid wrapper and its sticky aside (About, policies, Why);
+    // the cars-first storefront has neither. Pinned instead: no aside comes back unnoticed.
+    if (/<aside\b/.test(prepared(SF))) problems.push('storefront: an aside is back; re-pin its desktop classes');
     // MP-24's recipe, byte for byte.
     if (tokens.stickyBelowBarClassName !== 'lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:[scrollbar-width:thin]') problems.push(`stickyBelowBarClassName: ${tokens.stickyBelowBarClassName}`);
     // The vehicle bar stays hidden from lg (the hook is not needed to see this); the storefront has none.

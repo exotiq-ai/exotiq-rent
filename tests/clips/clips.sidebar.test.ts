@@ -89,7 +89,8 @@ export function consumerProblems(files: Files): string[] {
   only(BROWSE, files.browse, 'div', BROWSE_RAIL);
   only(VEHICLE, files.vehicle, 'aside', VEHICLE_ASIDE);
   const users = files.others.filter((s) => s.rel !== TOKENS && s.text.includes(COMPOSED)).map((s) => s.rel).sort();
-  const want = [BROWSE, PAGE, VEHICLE].sort();
+  // The storefront left the consumers with its sidebar (2026-12-02).
+  const want = [BROWSE, VEHICLE].sort();
   if (JSON.stringify(users) !== JSON.stringify(want)) problems.push(`the recipe's consumers are ${JSON.stringify(users)}, expected ${JSON.stringify(want)}`);
   return problems;
 }
@@ -100,23 +101,33 @@ const edit = (files: Files, key: 'page' | 'tokens' | 'browse' | 'vehicle', from:
   return { ...files, [key]: files[key].replace(from, to) };
 };
 
-describe('MP-24 sidebar (AC2, AC3)', () => {
-  it('storefront sidebar keeps the shared cap, its end allowance and its quiet scroll', () => {
-    const files = realFiles();
-    const planted: [string, Files][] = [
-      ['the aside drops the shared cap', edit(files, 'page', `lg:py-1 ${COMPOSED}`, 'lg:py-1')],
-      ['the aside loses scroll-quiet', edit(files, 'page', 'scroll-quiet hidden lg:-mx-1', 'hidden lg:-mx-1')],
-      ['the aside loses lg:px-1', edit(files, 'page', 'lg:px-1 lg:py-1', 'lg:py-1')],
-      ['the aside loses its end allowance', edit(files, 'page', 'lg:px-1 lg:py-1', 'lg:px-1 lg:py-0')],
-      ['a card leaves the aside', edit(files, 'page', '              <WhyCard />\n            </aside>', '            </aside>')],
-      ['a private copy of the cap appears', { ...files, others: [...files.others, { rel: 'components/browse/Rail.tsx', text: '<div className="lg:max-h-[calc(100dvh-7rem)]" />' }] }],
-    ];
-    for (const [what, bad] of planted) expect(sidebarProblems(bad).length, `planted "${what}" was not caught`).toBeGreaterThan(0);
-    // Planted, allowed: a different vertical rhythm on the aside is not this scan's business (the probe measures the fit).
-    expect(sidebarProblems({ ...files, page: files.page.replace(/lg:space-y-\d+/, 'lg:space-y-2') })).toEqual([]);
+/**
+ * 2026-12-02 (cars first): the storefront has no sidebar. Its About, policies and Why cards are gone
+ * or moved below the cars, so AC2's aside contract has no subject. What still holds: the cap lives
+ * only in tokens.ts, and no aside comes back on the storefront without its contract (sidebarProblems
+ * reports a missing or extra aside, so it is re-armed the moment one returns).
+ */
+export function noSidebarProblems(files: Files): string[] {
+  const problems: string[] = [];
+  const page = stripComments(files.page);
+  if (openTags(page, 'aside').length) problems.push(...sidebarProblems(files).map((p) => `an aside is back on the storefront: ${p}`));
+  if (page.includes(COMPOSED)) problems.push('the storefront composes the sticky cap again without an aside contract');
+  const copies = files.others.filter((s) => CAP_COPY.test(s.text)).map((s) => s.rel).filter((rel) => rel !== TOKENS);
+  if (copies.length) problems.push(`a private copy of the cap exists in: ${copies.join(', ')}`);
+  return problems;
+}
 
-    expect(sidebarProblems(files)).toEqual([]);
+describe('MP-24 sidebar (AC2, AC3)', () => {
+  it('the storefront has no sidebar, and the shared cap has no private copy', () => {
+    const files = realFiles();
+    expect(noSidebarProblems({ ...files, others: [...files.others, { rel: 'components/browse/Rail.tsx', text: '<div className="lg:max-h-[calc(100dvh-7rem)]" />' }] }).join()).toContain('private copy');
+    expect(noSidebarProblems({ ...files, page: files.page.replace('</section>', '<aside className="hidden lg:block"></aside></section>') }).join()).toContain('an aside is back');
+    expect(noSidebarProblems(files)).toEqual([]);
   });
+
+  // Retired 2026-12-02: 'storefront sidebar keeps the shared cap, its end allowance and its quiet
+  // scroll' (planted edits of the aside's classes and cards). The cars-first storefront has no aside;
+  // sidebarProblems stays and re-arms through noSidebarProblems if one returns.
 
   it('the shared sticky recipe and its other two call sites are unchanged', () => {
     const files = realFiles();
