@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { addDays, addMonths, compareMonthKeys, daysInMonth, firstWeekdayOfMonth, formatRangeLabel, formatShortDate, isoDate, monthKeyFromIso, monthLabel, type MonthKey } from '@/domain/booking/dates';
-import { ctaClassName, microLabelClassName } from './tokens';
+import { ctaClassName, elevatedClassName, microLabelClassName } from './tokens';
 
 export type DateRange = { start: string; end: string };
 
@@ -86,12 +86,12 @@ export function RangeCalendar({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[480px] rounded-t-2xl border border-line bg-panel px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-3 shadow-[0_-12px_40px_rgba(0,0,0,.45)] lg:absolute lg:inset-x-auto lg:bottom-auto lg:left-0 lg:top-full lg:mt-2 lg:w-[22rem] lg:rounded-2xl lg:pb-4"
+        className={`fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[480px] rounded-t-2xl border border-line bg-panel px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-3 ${elevatedClassName} lg:absolute lg:inset-x-auto lg:bottom-auto lg:left-0 lg:top-full lg:mt-2 lg:w-[22rem] lg:rounded-2xl lg:pb-4`}
       >
         <div className="flex items-center justify-between">
           <button type="button" onClick={onClose} aria-label="Close" className="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink"><X size={18} /></button>
           <h2 id={titleId} className="text-body font-semibold text-ink">Select dates</h2>
-          <button type="button" onClick={() => { setStart(''); setEnd(''); }} disabled={!start} className="h-10 rounded-lg px-2 text-body-sm font-semibold text-gold transition disabled:text-faint disabled:opacity-60">Reset</button>
+          <button type="button" onClick={() => { setStart(''); setEnd(''); }} disabled={!start} className="h-10 rounded-lg px-2 text-body-sm font-semibold text-ink underline decoration-faint underline-offset-4 transition disabled:text-faint disabled:no-underline disabled:opacity-60">Reset</button>
         </div>
         <div className="mt-2 flex items-center justify-between px-1">
           <button type="button" onClick={() => setMonth(addMonths(month, -1))} disabled={!canPrev} aria-label="Previous month" className="grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink disabled:opacity-30"><ChevronLeft size={16} /></button>

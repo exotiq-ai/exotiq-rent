@@ -174,9 +174,9 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
             aria-haspopup="dialog"
             aria-expanded={calendarOpen}
             aria-describedby={`${idPrefix}-dates-hint`}
-            className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-body font-medium transition hover:border-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 active:scale-[0.97] motion-reduce:active:scale-100 ${hasWindow ? 'border-gold/70 bg-surface2 text-ink' : 'border-line2 bg-field text-muted'}`}
+            className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-body font-medium transition hover:border-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60 active:scale-[0.97] motion-reduce:active:scale-100 ${hasWindow ? 'border-ink bg-surface2 text-ink' : 'border-line2 bg-field text-muted'}`}
           >
-            <CalendarDays size={16} className={hasWindow ? 'text-gold' : 'text-muted'} aria-hidden />
+            <CalendarDays size={16} className={hasWindow ? 'text-ink' : 'text-muted'} aria-hidden />
             {hasWindow ? formatRangeLabel(query.start!, query.end!) : 'Add dates'}
           </button>
           <RangeCalendar open={calendarOpen} initial={hasWindow ? { start: query.start!, end: query.end! } : null} today={today} onApply={applyDates} onClose={closeCalendar} />

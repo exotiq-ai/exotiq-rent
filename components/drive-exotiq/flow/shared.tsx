@@ -40,39 +40,12 @@ export function Sticky({ children }: { children: ReactNode }) {
 }
 
 /**
- * The running total in the Dates bar: a hairline row, the gold on the figure, not the frame
- * (MP-16, D2). Its rule separates it from the cookie row above. When that row renders nothing
- * (before hydration, or no row on this host) the wrapper it sits in becomes the bar's first
- * child, and the rule and its padding drop so the bar's own border is the only line.
- */
-export function RunningTotalCard({
-  label,
-  detail,
-  amountCents,
-}: {
-  label: string;
-  detail?: string;
-  amountCents: number;
-}) {
-  return (
-    <div className="border-t border-line pt-2 [:first-child>&]:border-t-0 [:first-child>&]:pt-0">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="min-w-0">
-          <div className="truncate text-body-sm font-medium text-ink">{label}</div>
-          {detail && <div className="mt-1 text-label text-muted">{detail}</div>}
-        </div>
-        <span className="text-gold"><Money cents={amountCents} large /></span>
-      </div>
-    </div>
-  );
-}
-
-/**
  * One pinned row, the booking-app pattern renters already know: what they are agreeing to on
  * the left, the one action on the right. Replaces the stacked total card + full-width button
- * on the flow's steps, which took two rows of the phone's pinned bar. The hairline rule follows
- * RunningTotalCard's: it separates the row from the cookie row above and drops when that row
- * renders nothing.
+ * on the flow's steps, which took two rows of the phone's pinned bar. Its hairline separates it
+ * from the cookie row above. When that row renders nothing (before hydration, or no row on this
+ * host) the wrapper it sits in becomes the bar's first child, and the rule and its padding drop
+ * so the bar's own border is the only line.
  */
 export function PinnedRow({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (

@@ -138,7 +138,7 @@ export function ReviewStep({
           <button type="button" onClick={toDriver} disabled={requesting} className="shrink-0 rounded-lg px-3 py-2 text-body-sm font-semibold text-ink underline decoration-faint underline-offset-4 transition hover:bg-surface disabled:opacity-45">Edit</button>
         </div>
         <div className="mt-4 border-t border-line pt-4">
-          <div data-money="total" className="flex items-baseline justify-between gap-3"><span className="text-body font-medium text-ink">Total</span><span className="text-gold"><Money cents={m.grandTotalCents} large /></span></div>
+          <div data-money="total" className="flex items-baseline justify-between gap-3"><span className="text-body font-medium text-ink">Total once approved</span><span className="text-gold"><Money cents={m.grandTotalCents} large /></span></div>
           <div className="mt-1 flex items-center justify-between gap-3">
             <span className="text-body-sm text-muted">Includes all fees{m.operatorTaxesCents > 0 ? ' and taxes' : ''}.</span>
             <button
