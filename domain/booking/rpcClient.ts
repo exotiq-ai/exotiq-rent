@@ -288,6 +288,8 @@ export type CreateBookingRequest = {
   pickup_time: string;
   protection: 'premium' | 'standard' | 'decline';
   driver: { name: string; email: string; phone: string };
+  /** Renter accounts: proof that a signed-in renter verified driver.email (domain/accounts/proof.ts). Optional. */
+  renter_proof?: string;
 };
 
 export type CreateBookingResponse = {
@@ -295,6 +297,8 @@ export type CreateBookingResponse = {
   confirmation_token: string;
   status: string;
   identity_verified: boolean;
+  /** True when the backend accepted renter_proof for this address. Older backends leave it out. */
+  renter_email_verified?: boolean;
 };
 
 export async function postCreateBooking(request: CreateBookingRequest): Promise<CreateBookingResponse> {
