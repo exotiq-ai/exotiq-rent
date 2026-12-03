@@ -42,7 +42,7 @@ export default async function SharePage({ params }: Props) {
   const { team, vehicle } = result;
 
   return (
-    <main className={`${driveFontClassName} min-h-dvh bg-shareGround font-[var(--font-drive-inter)] text-ink`}>
+    <main className={`${driveFontClassName} min-h-dvh bg-shareGround font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif] text-ink`}>
       <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-5 pb-10 pt-8">
         <div className={`text-center ${eyebrowClassName} text-faint`}>Drive Exotiq</div>
         <div className={`relative mt-6 overflow-hidden rounded-2xl border border-line ${elevatedClassName}`}>

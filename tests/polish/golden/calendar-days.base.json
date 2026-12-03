@@ -1,18 +1,18 @@
 {
- "cutFrom": "8184db2f4d5d967c571f868fc5a93137ea2ee741",
+ "cutFrom": "9dbc1592e6cb71cf016cdf01c45eb43876f2754a",
  "clock": "2026-11-01T18:00:00.000Z",
  "semantics": {
   "capture-on": {
    "fixed": [
     {
-     "name": "Sunday, November 1, 2026",
+     "name": "Sunday, November 1, 2026, pickup day",
      "pressed": "true",
      "current": "date",
      "disabled": false,
      "taken": false
     },
     {
-     "name": "Monday, November 2, 2026",
+     "name": "Monday, November 2, 2026, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -280,7 +280,7 @@
      "taken": false
     },
     {
-     "name": "Tuesday, November 10, 2026",
+     "name": "Tuesday, November 10, 2026, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -301,7 +301,7 @@
      "taken": false
     },
     {
-     "name": "Friday, November 13, 2026",
+     "name": "Friday, November 13, 2026, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -492,7 +492,7 @@
      "taken": false
     },
     {
-     "name": "Thursday, December 10, 2026",
+     "name": "Thursday, December 10, 2026, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -513,7 +513,7 @@
      "taken": false
     },
     {
-     "name": "Sunday, December 13, 2026",
+     "name": "Sunday, December 13, 2026, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -711,7 +711,7 @@
      "taken": false
     },
     {
-     "name": "Sunday, January 10, 2027",
+     "name": "Sunday, January 10, 2027, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -732,7 +732,7 @@
      "taken": false
     },
     {
-     "name": "Wednesday, January 13, 2027",
+     "name": "Wednesday, January 13, 2027, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -930,7 +930,7 @@
      "taken": false
     },
     {
-     "name": "Wednesday, February 10, 2027",
+     "name": "Wednesday, February 10, 2027, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -951,7 +951,7 @@
      "taken": false
     },
     {
-     "name": "Saturday, February 13, 2027",
+     "name": "Saturday, February 13, 2027, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -1128,7 +1128,7 @@
      "taken": false
     },
     {
-     "name": "Wednesday, March 10, 2027",
+     "name": "Wednesday, March 10, 2027, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -1149,7 +1149,7 @@
      "taken": false
     },
     {
-     "name": "Saturday, March 13, 2027",
+     "name": "Saturday, March 13, 2027, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -1347,7 +1347,7 @@
      "taken": false
     },
     {
-     "name": "Saturday, April 10, 2027",
+     "name": "Saturday, April 10, 2027, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -1368,7 +1368,7 @@
      "taken": false
     },
     {
-     "name": "Tuesday, April 13, 2027",
+     "name": "Tuesday, April 13, 2027, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -1559,7 +1559,7 @@
      "taken": false
     },
     {
-     "name": "Monday, May 10, 2027",
+     "name": "Monday, May 10, 2027, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -1580,7 +1580,7 @@
      "taken": false
     },
     {
-     "name": "Thursday, May 13, 2027",
+     "name": "Thursday, May 13, 2027, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -1717,14 +1717,14 @@
   "capture-off": {
    "fixed": [
     {
-     "name": "Sunday, November 1, 2026",
+     "name": "Sunday, November 1, 2026, pickup day",
      "pressed": "true",
      "current": "date",
      "disabled": false,
      "taken": false
     },
     {
-     "name": "Monday, November 2, 2026",
+     "name": "Monday, November 2, 2026, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -1992,7 +1992,7 @@
      "taken": false
     },
     {
-     "name": "Tuesday, November 10, 2026",
+     "name": "Tuesday, November 10, 2026, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -2013,7 +2013,7 @@
      "taken": false
     },
     {
-     "name": "Friday, November 13, 2026",
+     "name": "Friday, November 13, 2026, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -2204,7 +2204,7 @@
      "taken": false
     },
     {
-     "name": "Thursday, December 10, 2026",
+     "name": "Thursday, December 10, 2026, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -2225,7 +2225,7 @@
      "taken": false
     },
     {
-     "name": "Sunday, December 13, 2026",
+     "name": "Sunday, December 13, 2026, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -2423,7 +2423,7 @@
      "taken": false
     },
     {
-     "name": "Sunday, January 10, 2027",
+     "name": "Sunday, January 10, 2027, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -2444,7 +2444,7 @@
      "taken": false
     },
     {
-     "name": "Wednesday, January 13, 2027",
+     "name": "Wednesday, January 13, 2027, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -2642,7 +2642,7 @@
      "taken": false
     },
     {
-     "name": "Wednesday, February 10, 2027",
+     "name": "Wednesday, February 10, 2027, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -2663,7 +2663,7 @@
      "taken": false
     },
     {
-     "name": "Saturday, February 13, 2027",
+     "name": "Saturday, February 13, 2027, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -2840,7 +2840,7 @@
      "taken": false
     },
     {
-     "name": "Wednesday, March 10, 2027",
+     "name": "Wednesday, March 10, 2027, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -2861,7 +2861,7 @@
      "taken": false
     },
     {
-     "name": "Saturday, March 13, 2027",
+     "name": "Saturday, March 13, 2027, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -3059,7 +3059,7 @@
      "taken": false
     },
     {
-     "name": "Saturday, April 10, 2027",
+     "name": "Saturday, April 10, 2027, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -3080,7 +3080,7 @@
      "taken": false
     },
     {
-     "name": "Tuesday, April 13, 2027",
+     "name": "Tuesday, April 13, 2027, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -3271,7 +3271,7 @@
      "taken": false
     },
     {
-     "name": "Monday, May 10, 2027",
+     "name": "Monday, May 10, 2027, pickup day",
      "pressed": "true",
      "current": null,
      "disabled": false,
@@ -3292,7 +3292,7 @@
      "taken": false
     },
     {
-     "name": "Thursday, May 13, 2027",
+     "name": "Thursday, May 13, 2027, return day",
      "pressed": "true",
      "current": null,
      "disabled": false,

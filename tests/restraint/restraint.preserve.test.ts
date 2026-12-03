@@ -47,7 +47,9 @@ const FROZEN_CSS = [
 const FOCUS: Record<string, number> = {
   'components/browse/tokens.ts': 4,
   // 2026-12-02: 3 -> 2. The pickup-time select (its focus edge and ring) became time chips with one ring.
-  'components/drive-exotiq/flow/DatesStep.tsx': 2,
+  // Later the same day (owner decision: one pickup-time line below the laptop layout): 2 -> 3, the
+  // line holds the phone's own picker, undrawn, so the line itself shows the keyboard's ring.
+  'components/drive-exotiq/flow/DatesStep.tsx': 3,
   // 2026-12-01: DriverStep's two (the field's focus edge and ring) moved into gold.tsx's field recipe.
   'components/drive-exotiq/flow/gold.tsx': 2,
   'components/renters/EmailCaptureForm.tsx': 2,
@@ -66,8 +68,10 @@ const MOUNTS: Record<string, string[]> = {
   // 2026-12-01: the storefront has no pinned bar, so its one mount shows the cookie row on every viewport.
   // 2026-12-02: after the policies, 32px above it instead of 24.
   'app/[operatorSlug]/page.tsx': ['<CookieControls viewport="all" className="mt-8 max-w-sm border-t border-line" />'],
-  'components/drive-exotiq/VehicleEntryPage.tsx': ['<CookieControls viewport="desktop" className="border-t border-line" />', '<CookieControls viewport="mobile" />'],
-  'components/drive-exotiq/flow/shared.tsx': ['<CookieControls />'],
+  // 2026-12-02 (owner decision): the car page and the booking steps carry the storefront's mount, at
+  // the foot of the page, in place of the rows inside their action bars.
+  'components/drive-exotiq/VehicleEntryPage.tsx': ['<CookieControls viewport="all" className="mt-8 max-w-sm border-t border-line" />'],
+  'components/drive-exotiq/flow/shared.tsx': ['<CookieControls viewport="all" className="mt-8 max-w-sm border-t border-line" />'],
   'app/privacy/page.tsx': ['<CookieControls manual className="mt-4 max-w-sm border-t border-line" />'],
 };
 
@@ -117,7 +121,11 @@ describe('MP-16 preservation (AC13)', () => {
     }
     const sticky = sliceFunction(src('components/drive-exotiq/flow/shared.tsx'), 'Sticky');
     const outer = openTags(sticky, 'div')[0] ?? '';
-    if (!sticky.slice(sticky.indexOf(outer) + outer.length).trimStart().startsWith('<CookieControls />')) problems.push('(g) Sticky: CookieControls is not the first child');
+    // Since 2026-12-02 the flow's mount is the last thing in the step's scroller, never in the bar.
+    void outer;
+    if (/CookieControls/.test(sticky)) problems.push('(g) Sticky: the cookie row is back in the bar');
+    const shell = sliceFunction(src('components/drive-exotiq/flow/shared.tsx'), 'ScreenShell');
+    if (!/\{children\}[\s{}]*<CookieControls viewport="all" className="mt-8 max-w-sm border-t border-line" \/>\s*<\/div>/.test(shell)) problems.push('(g) ScreenShell: the cookie row is not the last thing in the scroller');
     // The privacy page renders the consent dialog inside LegalPage's prose: its anchor rules must not reach it (LD4).
     const legal = classOf(openTags(src('components/browse/LegalPage.tsx'), 'div').find((t) => t.includes('[&_h2]')) ?? '');
     if (/\[&_a\]:/.test(legal)) problems.push('(g) LegalPage: a bare anchor rule cascades into the consent dialog');

@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowLeft, X } from 'lucide-react';
 import Image from 'next/image';
 import { SiteBar } from '@/components/browse/SiteBar';
@@ -23,6 +24,29 @@ import { FLOW_STEPS } from './flow/steps';
  *   named progress; the confirmation passes none.
  */
 export type FrameLayout = 'page' | 'panel';
+
+/** Below 1024px a section inside the frame scrolls, not the window. Pages mark theirs with the
+ * `data-scroll-root` attribute (written out at each page: a server component cannot read a
+ * constant from this client module). */
+const SCROLL_ROOT = '[data-scroll-root]';
+
+// What this tab has been doing, kept outside React because it outlives every page:
+// - `lastSeen`: the address (path and query) of the page now on screen;
+// - `cameByHistory`: the address just changed through Back or Forward. The router restores the
+//   window's scroll on such a visit but not a section's, so the frame does that itself (below);
+// - `trail`: the addresses visited, newest last, so an on-screen Back can tell whether the page it
+//   leads to is the one the renter just came from. Then it goes back in history and they land
+//   where they were; otherwise it is an ordinary link.
+let lastSeen = '';
+let cameByHistory = false;
+let firstFrame = true;
+const trail: string[] = [];
+if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', () => {
+    // Back from a #fragment jump (the storefront's "Rental policies" link) is not a visit to another page.
+    if (window.location.pathname + window.location.search !== lastSeen) cameByHistory = true;
+  });
+}
 
 /**
  * The booking flow's progress (MP-17): one named item per FLOW_STEPS entry, so the count and
@@ -59,6 +83,10 @@ export function PhoneViewport({
   layout,
   rail,
   desktopNav,
+  backHref,
+  backLabel = 'Back',
+  flow = false,
+  roomy = false,
 }: {
   /** 'panel' only: the flow step the progress marks current. Without it no progress renders. */
   step?: number;
@@ -74,6 +102,23 @@ export function PhoneViewport({
   rail?: ReactNode;
   /** 'page' only: right-hand links in the desktop site bar. */
   desktopNav?: ReactNode;
+  /** Where Back leads when there is no step behind this one: the first booking step goes back to
+   * the car, and a car page's phone bar goes back to the cars (owner decision 2026-12-02; the
+   * storefront's own bar stays the lockup alone). */
+  backHref?: string;
+  backLabel?: string;
+  /** 'panel' only, the booking flow: in a short window (a phone held sideways) the frame takes
+   * its step's height and the page scrolls, so the header, progress and action bar no longer
+   * hold most of the screen. The bar stays where it always is, the last thing in the column.
+   * The same layout applies when large text leaves the step too little room: the step's shell
+   * measures that and marks this frame `data-cramped` (flow/shared.tsx, ScreenShell). */
+  flow?: boolean;
+  /** 'page' only, the storefront and the car page: from 640px wide and below the laptop layout (a
+   * tablet, not a phone on its side) the phone column opens from 480px to 720px, so two columns of
+   * cars and the car's photo use the screen instead of leaving a third of it empty. The rule names
+   * its upper bound: an arbitrary media variant is emitted after the `lg:` rules and would
+   * otherwise also win on every laptop (tests/chrome/chrome.widths.test.tsx reads the cascade). */
+  roomy?: boolean;
 }) {
   const page = layout === 'page';
   const panel = layout === 'panel';
@@ -90,20 +135,85 @@ export function PhoneViewport({
     const frame = frameRef.current;
     if (!frame) return;
     const onScroll = (event: Event) => {
-      if (event.target instanceof HTMLElement) setCondensed(event.target.scrollTop > 40);
+      if (!(event.target instanceof HTMLElement)) return;
+      // Where the page marks its scroller, only that one condenses the bar: a panel that scrolls
+      // inside the page (the open filters) or a photo strip swiped sideways must not move it.
+      if (frame.querySelector(SCROLL_ROOT) && !event.target.matches(SCROLL_ROOT)) return;
+      setCondensed(event.target.scrollTop > 40);
     };
     frame.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => frame.removeEventListener('scroll', onScroll, { capture: true });
   }, [page]);
+  // A renter who opens a car from far down the list and comes back must land where they were, and
+  // one who changes the sort or a filter must see the new list from its top. The window does both
+  // by itself from 1024px; below that a section inside the frame scrolls, so the frame does it:
+  // each address keeps its place for the browser session, put back only on a Back or Forward
+  // visit, and any other new address starts at the top. Runs after every render and returns at
+  // once unless the address changed (a filter changes the query without remounting this frame).
+  useEffect(() => {
+    const here = window.location.pathname + window.location.search;
+    if (here === lastSeen) return;
+    const byHistory = cameByHistory || (firstFrame && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward');
+    cameByHistory = false;
+    firstFrame = false;
+    const at = trail.lastIndexOf(here);
+    if (byHistory && at >= 0) trail.length = at + 1;
+    else trail.push(here);
+    if (trail.length > 50) trail.splice(0, trail.length - 50);
+    lastSeen = here;
+    if (!page) return;
+    const root = frameRef.current?.querySelector<HTMLElement>(SCROLL_ROOT);
+    if (!root) return;
+    let saved = 0;
+    try { if (byHistory) saved = Number(window.sessionStorage.getItem(`de:scroll:${here}`)) || 0; } catch { /* storage unavailable: the page starts at the top */ }
+    root.scrollTop = saved;
+  });
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!page) return;
+    const root = frameRef.current?.querySelector<HTMLElement>(SCROLL_ROOT);
+    if (!root) return;
+    let frameId = 0;
+    const remember = () => {
+      window.cancelAnimationFrame(frameId);
+      // `lastSeen` is the page on screen, also in the moment a tapped link has already changed the address.
+      frameId = window.requestAnimationFrame(() => {
+        try { window.sessionStorage.setItem(`de:scroll:${lastSeen}`, String(Math.round(root.scrollTop))); } catch { /* same */ }
+      });
+    };
+    root.addEventListener('scroll', remember, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      root.removeEventListener('scroll', remember);
+    };
+  }, [page, pathname]);
+  // An on-screen Back to the page the renter just came from goes back in history, so they return to
+  // it as they left it (their place in the list, their filters) and the browser's own Back is not
+  // left pointing at the page they just left. A page's Back matches on the path alone (the list may
+  // carry filters); a step's Back must lead to exactly the address it names, which may carry dates
+  // chosen since. Anything else (a direct visit, a modified click) is the plain link.
+  const goBack = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!backHref || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const previous = trail[trail.length - 2];
+    if (!previous) return;
+    const target = new URL(backHref, window.location.origin);
+    const from = new URL(previous, window.location.origin);
+    if (from.pathname !== target.pathname || (!page && from.search !== target.search)) return;
+    event.preventDefault();
+    window.history.back();
+  };
   // The frame carries no shadow (MP-16: the sticky bar or aside card is each
   // surface's one elevated element). From 481px, where the 480px cage stops
   // filling the viewport, a side hairline frames it; 'page' cancels it from lg,
   // where the frame opens into the transparent 1200px page.
   const frameDesktop = page
-    ? 'lg:h-auto lg:max-w-[1200px] lg:overflow-visible lg:border-0 lg:bg-transparent'
+    ? `${roomy ? 'sm:max-lg:[@media(min-height:600px)]:max-w-[720px] ' : ''}lg:h-auto lg:max-w-[1200px] lg:overflow-visible lg:border-0 lg:bg-transparent`
     : panel
-      ? 'lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'
+      ? flow
+        ? 'group/frame data-[cramped]:h-auto data-[cramped]:min-h-dvh data-[cramped]:overflow-visible [@media(max-height:31.25em)]:h-auto [@media(max-height:31.25em)]:min-h-dvh [@media(max-height:31.25em)]:overflow-visible lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'
+        : 'lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'
       : '';
+  const iconControl = 'grid h-11 w-11 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink';
 
   // MP-11: the ground + vignette as two utilities (see groundClassName) — the
   // old single background value compiled to an invalid background-color that
@@ -128,24 +238,32 @@ export function PhoneViewport({
             scroll internally — with min-h alone the frame grows to content and
             the "sticky" footer lands below the fold. Compact cookie controls
             are inside that footer, not above the frame. */}
-        <div ref={frameRef} className={`relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-panel min-[481px]:border-x min-[481px]:border-line ${frameDesktop}`}>
+        <div ref={frameRef} data-flow-frame={flow ? '' : undefined} className={`relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-panel min-[481px]:border-x min-[481px]:border-line ${frameDesktop}`}>
           {page
             ? (
               // Below lg the storefront and vehicle detail are pages, not booking
-              // steps: the lockup alone, linking home. No Back, no Close, no steps.
+              // steps: the lockup, linking home. No Close, no steps. A page that says
+              // where Back leads (the car page: back to the cars) shows a Back arrow
+              // on the left; the lockup stays centred either way.
               // No `priority`: the bar is lg:hidden, and a preload for a 17KB logo
               // competes with the hero's LCP preload on every load.
-              <div data-chrome="mobile-bar" className={`flex flex-shrink-0 items-center justify-center px-4 transition-[padding] duration-300 motion-reduce:transition-none ${condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} lg:hidden`}>
-                <Link href={closeHref} className="flex h-10 items-center">
+              <div data-chrome="mobile-bar" className={`${backHref ? 'relative ' : ''}flex flex-shrink-0 items-center justify-center px-4 transition-[padding] duration-300 motion-reduce:transition-none ${condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} lg:hidden`}>
+                {backHref && <Link href={backHref} onClick={goBack} aria-label={backLabel} className={`absolute bottom-0 left-3 ${condensed ? 'mb-0.5' : 'mb-1'} ${iconControl}`}><ArrowLeft size={20} /></Link>}
+                <Link href={closeHref} className="flex h-11 items-center px-2">
                   <Image src="/images/logos/drive-exotiq-lockup-transparent.png" alt="Drive Exotiq" width={110} height={22} style={{ height: 22, width: 'auto' }} className="opacity-95" />
                 </Link>
               </div>
             )
             : (
-              <div className={`grid flex-shrink-0 grid-cols-[40px_1fr_40px] items-center px-4 transition-[padding] duration-300 motion-reduce:transition-none ${page && condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} ${page ? 'lg:hidden' : ''}`}>
-                <button type="button" onClick={onBack} disabled={!onBack} className="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink disabled:opacity-30" aria-label="Back">
-                  <ArrowLeft size={20} />
-                </button>
+              <div className={`grid flex-shrink-0 grid-cols-[44px_1fr_44px] items-center px-3 transition-[padding] duration-300 motion-reduce:transition-none ${page && condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} ${page ? 'lg:hidden' : ''}`}>
+                {/* A step with nothing behind it in the flow goes back to where the renter came from, when the caller says where that is. */}
+                {!onBack && backHref ? (
+                  <Link href={backHref} onClick={goBack} aria-label={backLabel} className={iconControl}><ArrowLeft size={20} /></Link>
+                ) : (
+                  <button type="button" onClick={onBack} disabled={!onBack} className={`${iconControl} disabled:opacity-30`} aria-label="Back">
+                    <ArrowLeft size={20} />
+                  </button>
+                )}
                 <div className={`flex items-center justify-center ${panel ? 'lg:invisible' : ''}`}>
                   {/* The Drive Exotiq lockup at 22px sits at the same optical size the
                       old 26px mark did inside the 40px header row (MP-12). */}
@@ -153,21 +271,21 @@ export function PhoneViewport({
                       hero's LCP preload on every load. */}
                   <Image src="/images/logos/drive-exotiq-lockup-transparent.png" alt="Drive Exotiq" width={110} height={22} style={{ height: 22, width: 'auto' }} className="opacity-95" />
                 </div>
-                <Link href={closeHref} className="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink" aria-label="Close booking flow">
+                <Link href={closeHref} className={iconControl} aria-label="Close booking flow">
                   <X size={20} />
                 </Link>
               </div>
             )}
           {panel && step !== undefined && <FlowProgress step={step} />}
-          <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+          <div className={`flex min-h-0 flex-1 flex-col${flow ? ' group-data-[cramped]/frame:flex-none [@media(max-height:31.25em)]:flex-none' : ''}`}>{children}</div>
         </div>
       </div>
     </main>
   );
 }
 
-export function BookingChrome({ step, children, onBack, closeHref, rail }: { step: number; children: ReactNode; onBack?: () => void; closeHref?: string; rail?: ReactNode }) {
-  return <PhoneViewport step={step} onBack={onBack} closeHref={closeHref} layout="panel" rail={rail}>{children}</PhoneViewport>;
+export function BookingChrome({ step, children, onBack, closeHref, rail, backHref, backLabel }: { step: number; children: ReactNode; onBack?: () => void; closeHref?: string; rail?: ReactNode; backHref?: string; backLabel?: string }) {
+  return <PhoneViewport step={step} onBack={onBack} closeHref={closeHref} layout="panel" rail={rail} backHref={backHref} backLabel={backLabel} flow className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]">{children}</PhoneViewport>;
 }
 
 /**

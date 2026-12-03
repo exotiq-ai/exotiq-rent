@@ -1,31 +1,79 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { HTitle, Money } from '../BookingChrome';
-import { microLabelClassName, stickyBarClassName } from '@/components/browse/tokens';
+import { stickyBarClassName } from '@/components/browse/tokens';
 import { CookieControls } from '@/components/analytics/CookieControls';
 
 export function StepHeader({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {
   return (
     <div className="mb-4">
-      <div className={`${microLabelClassName} text-faint`}>{eyebrow}</div>
-      <HTitle className="mt-2">{title}</HTitle>
+      {/* Read out before the title, not drawn: the progress bar above already shows the step. */}
+      <div className="sr-only">{eyebrow}</div>
+      <HTitle>{title}</HTitle>
       {sub && <p className="mt-2 text-body-sm leading-5 text-muted">{sub}</p>}
     </div>
   );
 }
 
 export function ScreenShell({ children, stickySafe = true }: { children: ReactNode; stickySafe?: boolean }) {
+  // Below 1024px: is there too little room left for the step once the header, the progress and
+  // the action bar under this shell have taken theirs? A short window answers that with a media
+  // query. Large text changes no media query on a phone but makes the bar and header taller, so
+  // this measures instead: with less room than 260px or 45% of the window, whichever is more, the
+  // booking frame is marked `data-cramped` and
+  // takes the same un-pinned layout (the page scrolls; the bar stays the last thing in it).
+  // The bar's height changes with what it says (a prompt, then a total), and at very large text the
+  // window's own measure differs a little between the two layouts. So the two directions have
+  // different limits: once the page scrolls, it goes back to a pinned bar only with a clear 120px
+  // to spare. Without that the layout flipped under the renter between one tap and the next.
+  const shell = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = shell.current;
+    const frame = box?.closest<HTMLElement>('[data-flow-frame]');
+    const stepBox = box?.parentElement;
+    if (!box || !frame || !stepBox) return;
+    const measure = () => {
+      const bar = box.nextElementSibling instanceof HTMLElement ? box.nextElementSibling : null;
+      const wide = window.matchMedia('(min-width: 1024px)').matches;
+      // The bar is measured with a quarter more than its present height: its words change as days
+      // are chosen (a prompt, then a longer prompt, then a total), and at large text the longer
+      // ones wrap. Deciding from the bar as first painted left a step 3px inside the limit, which
+      // then switched layout on the renter's first tap.
+      const barRoom = bar ? bar.offsetHeight * 1.25 : 0;
+      const limit = Math.max(260, window.innerHeight * 0.45) + (frame.hasAttribute('data-cramped') ? 120 : 0);
+      frame.toggleAttribute('data-cramped', !wide && window.innerHeight - stepBox.offsetTop - barRoom < limit);
+    };
+    // Decided when the step is first painted, again once its fonts are in, and when the window
+    // changes (a rotation, a zoom). Not when the bar's own height changes: that is the renter
+    // choosing days, and the layout must hold still under them.
+    measure();
+    let live = true;
+    document.fonts?.ready.then(() => { if (live) measure(); });
+    window.addEventListener('resize', measure);
+    return () => {
+      live = false;
+      window.removeEventListener('resize', measure);
+      frame.removeAttribute('data-cramped');
+    };
+  }, []);
   return (
     <div
+      ref={shell}
       // min-h-0 is load-bearing: without it this flex child grows to its
       // content instead of scrolling, pushing the "sticky" footer below the
       // fold on long steps (review/pay).
-      className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 [scrollbar-width:none] ${stickySafe ? 'pb-5' : 'pb-20'} overscroll-y-contain animate-step-in`}
-      style={{ fontFamily: 'var(--font-drive-inter), system-ui, sans-serif' }}
+      // No scrollbar under a finger. From 1024px a thin one in the palette: a laptop too short for
+      // the whole step must show that there is more below. Where the frame has too little room for
+      // the step (a short window, or large text: see PhoneViewport) the page scrolls instead and
+      // this box takes its content's height.
+      className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 max-lg:[scrollbar-width:none] lg:scroll-quiet ${stickySafe ? 'pb-5' : 'pb-20'} overscroll-y-contain animate-step-in group-data-[cramped]/frame:flex-none group-data-[cramped]/frame:overflow-visible [@media(max-height:31.25em)]:flex-none [@media(max-height:31.25em)]:overflow-visible`}
     >
       {children}
+      {/* Owner decision 2026-12-02: the cookie line sits at the foot of the step, as on the
+          storefront, not inside the action bar above the button. */}
+      <CookieControls viewport="all" className="mt-8 max-w-sm border-t border-line" />
     </div>
   );
 }
@@ -33,7 +81,6 @@ export function ScreenShell({ children, stickySafe = true }: { children: ReactNo
 export function Sticky({ children }: { children: ReactNode }) {
   return (
     <div data-chrome="pinned-bar" className={stickyBarClassName}>
-      <CookieControls />
       <div className="space-y-3">{children}</div>
     </div>
   );
@@ -42,16 +89,20 @@ export function Sticky({ children }: { children: ReactNode }) {
 /**
  * One pinned row, the booking-app pattern renters already know: what they are agreeing to on
  * the left, the one action on the right. Replaces the stacked total card + full-width button
- * on the flow's steps, which took two rows of the phone's pinned bar. Its hairline separates it
- * from the cookie row above. When that row renders nothing (before hydration, or no row on this
- * host) the wrapper it sits in becomes the bar's first child, and the rule and its padding drop
- * so the bar's own border is the only line.
+ * on the flow's steps, which took two rows of the phone's pinned bar. The bar's own border is
+ * the only line above it (the cookie row that once sat above it is at the foot of the page).
  */
 export function PinnedRow({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (
-    <div data-chrome="pinned-row" className="flex items-center gap-4 border-t border-line pt-3 [:first-child>&]:border-t-0 [:first-child>&]:pt-0">
-      <div className="min-w-0 flex-1">{summary}</div>
-      <div className="w-[48%] shrink-0">{children}</div>
+    <div data-chrome="pinned-row" className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+      {/* The words take the room the button does not need, so a caption stays on one line where it
+          can. Both are sized in rem and follow the reader's text size: at ordinary sizes they
+          share one row down to a 320px phone; with large text the button takes its own row
+          instead of the words sliding under it. */}
+      <div className="min-w-0 flex-[100_1_8.75rem]">{summary}</div>
+      {/* Under 360px the button's floor drops to 7rem, which leaves the words room for the total and
+          its caption on two lines: the bar is then the same height before and after a total arrives. */}
+      <div className="min-w-[max(8.25rem,42%)] flex-[1_0_auto] max-[359px]:min-w-[7rem]">{children}</div>
     </div>
   );
 }
@@ -62,22 +113,24 @@ export function PinnedRow({ summary, children }: { summary: ReactNode; children:
  * prompt (title + caption). The figure passed in must be one the renter can rely on — the
  * server quote in live mode — never a daily rate multiplied up in the browser.
  */
-export function BarSummary({ amountCents, pending = false, title, caption }: { amountCents?: number; pending?: boolean; title?: string; caption?: string }) {
+export function BarSummary({ amountCents, pending = false, title, caption }: { amountCents?: number; pending?: boolean; title?: string; caption?: ReactNode }) {
+  // From 1024px the summary beside the step shows the total and its caption, and announces them
+  // (it is a live region too), so the bar neither draws nor announces them a second time.
+  const figure = amountCents != null || pending;
   return (
-    <div className="min-w-0" aria-live="polite">
+    <div className={figure ? 'min-w-0 lg:hidden' : 'min-w-0'} aria-live="polite">
       {amountCents != null ? (
-        <div className="flex items-baseline gap-1.5">
+        <div className="flex flex-wrap items-baseline gap-x-1.5">
           {/* 22px, not Money's 28px: the figure must fit beside the button on a 320px phone. */}
-          {/* GOLD MOCK: the Figma file's metallic gold, the same as the pill beside it. */}
           <span className="text-title font-semibold text-gold"><Money cents={amountCents} /></span>
           <span className="text-body-sm text-muted">total</span>
         </div>
       ) : pending ? (
         <div className="flex h-[1.86rem] items-center"><span className="sr-only">Getting your total…</span><span aria-hidden className="animate-shimmer h-5 w-28 rounded bg-surface2" /></div>
       ) : title ? (
-        <div className="truncate text-body font-medium text-ink">{title}</div>
+        <div className="text-body font-medium text-ink">{title}</div>
       ) : null}
-      {caption && <div className="mt-0.5 truncate text-body-sm text-muted">{caption}</div>}
+      {caption && <div className="mt-0.5 text-body-sm text-muted">{caption}</div>}
     </div>
   );
 }

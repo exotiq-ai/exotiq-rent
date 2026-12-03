@@ -22,12 +22,17 @@ export const goldDisplay = { fontFamily: "var(--font-drive-inter), system-ui, -a
 export const goldFieldClassName =
   'mt-1.5 w-full rounded-2xl border border-white/[.08] bg-surface px-4 py-3.5 text-body-lg text-ink outline-none transition placeholder:text-faint/[.85] hover:border-white/20 focus:border-gold focus-visible:ring-2 focus-visible:ring-gold/40 aria-[invalid=true]:border-danger/70 [color-scheme:dark]';
 
-/** Eyebrow plus the Dfaalt page title, with an optional line under it. */
-export function GoldTitle({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {
+/**
+ * A step's title, with an optional line under it. The step count ("Step 1 of 3") is still in the
+ * markup right before the title, for a screen reader arriving at the heading; it is not drawn,
+ * because the named progress bar directly above already shows it.
+ */
+export function GoldTitle({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: ReactNode }) {
   return (
     <div className="mb-5">
-      <div className={`${microLabelClassName} text-faint`}>{eyebrow}</div>
-      <h1 className="mt-2 text-heading leading-tight text-ink" style={goldDisplay}>{title}</h1>
+      <div className="sr-only">{eyebrow}</div>
+      {/* One line on a 320px phone too: the smaller step below 360px keeps the calendar on the first screen. */}
+      <h1 className="text-heading leading-tight text-ink max-[359px]:text-title" style={goldDisplay}>{title}</h1>
       {sub && <p className="mt-1.5 text-body text-muted">{sub}</p>}
     </div>
   );

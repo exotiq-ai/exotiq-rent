@@ -13,7 +13,7 @@ import { SiteFooter } from './SiteFooter';
  */
 export function PageFrame({ homeHref, children }: { homeHref: string; children: ReactNode }) {
   return (
-    <div data-chrome="page-frame" className={`${driveFontClassName} flex min-h-dvh flex-col ${groundClassName} text-ink font-[var(--font-drive-inter)]`}>
+    <div data-chrome="page-frame" className={`${driveFontClassName} flex min-h-dvh flex-col ${groundClassName} text-ink font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]`}>
       <SiteBar homeHref={homeHref} />
       <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 py-10 sm:px-6">{children}</main>
       <div className="mx-auto w-full max-w-[1120px] px-5 sm:px-6 lg:px-8"><SiteFooter /></div>

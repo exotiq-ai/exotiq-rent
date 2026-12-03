@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { GoldPill, GoldTitle, goldCard } from './gold';
@@ -28,6 +28,7 @@ import { stepEyebrow } from './steps';
 import { SETTLE_MS, SWALLOW_MS, type PageDir, type Sample, dragOffset, lockAxis, markInert, pageDecision, prefersReducedMotion, releaseVelocity, settleTransition, swallowsClick } from './monthPager';
 import { microLabelClassName } from '@/components/browse/tokens';
 import { displayDailyRateCents, feesIncludedInDailyRate } from '@/domain/booking/displayPrice';
+import { calendarKeyTarget, calendarTabStop, isCalendarKey } from '@/components/browse/calendarKeys';
 
 // value is what the booking stores and what the backend casts into a
 // timestamp (`<date> <value>`), so every value MUST be a parseable time.
@@ -66,6 +67,11 @@ function todayIsoDate(): string {
   return isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
+/** The date in UTC: what a server says "today" is, and what a browser can say too. */
+function utcTodayIsoDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 /**
  * What the renter has chosen so far. 'empty': nothing (the calendar shows no selection);
  * 'start': a pickup day, waiting for the return day; 'range': both. Held by BookingFlow so it
@@ -96,8 +102,21 @@ export function DatesStep({
   const setPhase = setPhaseProp ?? setLocalPhase;
   // Calendar opens on the month of the selected start date (this month when
   // nothing is chosen) and browses up to six months out.
-  const [todayIso] = useState(todayIsoDate);
+  // "Today" is the renter's own date. The server cannot know it: it renders in UTC, which is already
+  // tomorrow through an evening in the Americas. A first paint that disagreed with the server's page
+  // made React discard that page and build it again in the browser, on every evening load. So the
+  // first paint uses the UTC date, on both sides, and the renter's own date takes over right after
+  // (with the month on screen, if nothing is chosen and it was still the opening month).
+  const [todayIso, setTodayIso] = useState(utcTodayIsoDate);
   const [visibleMonth, setVisibleMonth] = useState<MonthKey>(() => monthKeyFromIso(phase === 'empty' ? todayIso : cart.dates.start));
+  useEffect(() => {
+    const local = todayIsoDate();
+    if (local === todayIso) return;
+    const opened = monthKeyFromIso(todayIso);
+    setTodayIso(local);
+    if (phase === 'empty') setVisibleMonth((shown) => (compareMonthKeys(shown, opened) === 0 ? monthKeyFromIso(local) : shown));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, after the first paint
+  }, []);
   const minMonth = monthKeyFromIso(todayIso);
   const maxMonth = addMonths(minMonth, 6);
   // What the calendar draws: nothing until a day is tapped, the pickup day alone until the
@@ -107,7 +126,11 @@ export function DatesStep({
 
   const isBlocked = (iso: string) =>
     iso < todayIso || (cart.vehicle.unavailableRanges ?? []).some((range) => range.start <= iso && iso <= range.end);
-  const hasBlockedDays = (cart.vehicle.unavailableRanges ?? []).length > 0;
+  // Does the month on screen hold a day that is taken, from today on? The line under the calendar
+  // explains the crossed-out mark, so it shows only when such a mark is in view.
+  const monthFirstIso = isoDate(visibleMonth.year, visibleMonth.month, 1);
+  const monthLastIso = isoDate(visibleMonth.year, visibleMonth.month, daysInMonth(visibleMonth));
+  const monthHasTakenDay = (cart.vehicle.unavailableRanges ?? []).some((range) => range.end >= (monthFirstIso > todayIso ? monthFirstIso : todayIso) && range.start <= monthLastIso);
 
   const rangeCrossesBlocked = (fromIso: string, toIso: string) => {
     for (let iso = fromIso; iso <= toIso; iso = addDays(iso, 1)) if (isBlocked(iso)) return true;
@@ -190,6 +213,48 @@ export function DatesStep({
 
   const canGoPrev = compareMonthKeys(visibleMonth, minMonth) > 0;
   const canGoNext = compareMonthKeys(visibleMonth, maxMonth) < 0;
+
+  // Keyboard: the grid is one Tab stop. `cursor` is the keyboard's place in it; a day that cannot
+  // take focus (past, or taken with alerts off) is stepped over in the direction of travel.
+  const [cursor, setCursor] = useState('');
+  const focusCursor = useRef(false);
+  const lastIso = isoDate(maxMonth.year, maxMonth.month, daysInMonth(maxMonth));
+  const dayTakesFocus = (iso: string) => iso >= todayIso && iso <= lastIso && !(isBlocked(iso) && !captureOn);
+  useEffect(() => {
+    if (!focusCursor.current) return;
+    focusCursor.current = false;
+    trackRef.current?.querySelector<HTMLElement>(`[data-iso="${cursor}"]`)?.focus();
+  }, [cursor, visibleMonth]);
+  // A pill is a button only while pressing it changes something, so the one just pressed is
+  // replaced by a plain readout and the keyboard's place would fall to the page. It goes to the
+  // calendar's own Tab stop instead: the day the next key acts on. No scrolling comes with it.
+  const pillPressed = useRef(false);
+  useEffect(() => {
+    if (!pillPressed.current) return;
+    pillPressed.current = false;
+    trackRef.current?.querySelector<HTMLElement>('[data-iso][tabindex="0"]')?.focus({ preventScroll: true });
+  }, [phase]);
+  const onGridKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const from = e.target instanceof HTMLElement ? e.target.getAttribute('data-iso') : null;
+    if (!from || !isCalendarKey(e.key)) return;
+    e.preventDefault();
+    let target = calendarKeyTarget(e.key, from, todayIso, lastIso);
+    const step = target && target < from ? -1 : 1;
+    while (target && !dayTakesFocus(target)) {
+      const nextDay = addDays(target, step);
+      target = nextDay < todayIso || nextDay > lastIso ? null : nextDay;
+    }
+    if (!target || target === from) return;
+    // A month change from the keyboard lands at once: a slide would leave focus on a day that is leaving.
+    if (settling.current) finishSettle();
+    focusCursor.current = true;
+    setCursor(target);
+    const targetMonth = monthKeyFromIso(target);
+    if (compareMonthKeys(targetMonth, visibleMonth) !== 0) {
+      setVisibleMonth(targetMonth);
+      setSpringIso(null);
+    }
+  };
 
   const setTrack = (transform: string, transition: string) => {
     const el = trackRef.current;
@@ -304,6 +369,9 @@ export function DatesStep({
   const minEndIso = startIso ? addDays(startIso, cart.vehicle.minRentalDays) : '';
   const days = cart.totals.days;
   const rangeLine = `${formatRangeLabel(cart.dates.start, cart.dates.end)} · ${days} ${days === 1 ? 'day' : 'days'}`;
+  // Owner decision 2026-12-02: under the total the bar says what the laptop rail already says
+  // under its own ("3 days, all fees included"). The dates themselves are in the pills above.
+  const totalLine = `${days} ${days === 1 ? 'day' : 'days'}, all fees included`;
   // Demo 2026-12-02: the same fee-included daily figure the car page showed (see displayPrice).
   const shownRate = formatMoney(displayDailyRateCents(cart.vehicle.dailyRateCents, cart.operator));
   const rateLine = `From ${shownRate}/day${feesIncludedInDailyRate() ? ', fees included' : ''}`;
@@ -311,11 +379,11 @@ export function DatesStep({
   // With the quote failed there is no figure: the range alone, and Review offers the retry.
   const barSummary =
     phase === 'empty' ? (
-      <BarSummary title="Choose your dates" caption={rateLine} />
+      <BarSummary title="Choose your dates" caption={<span className="lg:hidden">{rateLine}</span>} />
     ) : phase === 'start' ? (
-      <BarSummary title={`Pickup ${formatShortDate(cart.dates.start)}`} caption="Now tap your return day" />
+      <BarSummary title={`Pickup ${formatShortDate(cart.dates.start)}`} caption="Now choose your return day" />
     ) : total.amountCents != null || total.pending ? (
-      <BarSummary amountCents={total.amountCents} pending={total.pending} caption={rangeLine} />
+      <BarSummary amountCents={total.amountCents} pending={total.pending} caption={totalLine} />
     ) : (
       <BarSummary title={rangeLine} caption="Total confirmed at review" />
     );
@@ -327,6 +395,8 @@ export function DatesStep({
   const renderMonth = (month: MonthKey) => {
     const totalDays = daysInMonth(month);
     const leadingBlanks = firstWeekdayOfMonth(month);
+    const monthPrefix = isoDate(month.year, month.month, 1).slice(0, 7);
+    const tabStop = calendarTabStop([cursor, startIso, todayIso], monthPrefix, dayTakesFocus, isoDate(month.year, month.month, 1), isoDate(month.year, month.month, totalDays));
     return (
       <div data-calendar="month" className="grid grid-cols-7 px-0.5 text-center text-body">
         {Array.from({ length: leadingBlanks }).map((_, index) => <span key={`blank-${index}`} className="h-11" />)}
@@ -336,7 +406,7 @@ export function DatesStep({
           const isStart = iso === startIso;
           const isEnd = iso === endIso;
           const inRange = !blocked && iso >= startIso && iso <= endIso;
-          const isMinHint = iso === minEndIso && countRentalDays(startIso, iso) === cart.vehicle.minRentalDays;
+          const isMinHint = cart.vehicle.minRentalDays > 1 && iso === minEndIso && countRentalDays(startIso, iso) === cart.vehicle.minRentalDays;
           return (
             <button
               key={day}
@@ -346,28 +416,32 @@ export function DatesStep({
                   setSpringIso(iso);
                   setWashFrom(endIso);
                 }
+                setCursor(iso);
                 selectDay(iso);
               }}
               // Past days are disabled. With capture on, a taken future day is
               // a real control that offers an alert, and says so in its name;
               // with capture off it is disabled like before (MP-14).
               disabled={iso < todayIso || (blocked && !captureOn)}
+              tabIndex={iso === tabStop ? 0 : -1}
+              data-iso={iso}
               data-taken={blocked && iso >= todayIso ? '' : undefined}
               // MP-11: hover fill and keyboard ring are drawn on the same 34px
               // disc the selected/today states use (a `before:` layer under
               // the number), so the grid never mixes two circle sizes.
               className="relative h-11 text-muted outline-none transition-colors before:pointer-events-none before:absolute before:left-1/2 before:top-1/2 before:h-[34px] before:w-[34px] before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full enabled:hover:text-ink enabled:hover:before:bg-surface focus-visible:before:ring-2 focus-visible:before:ring-gold/60 disabled:cursor-not-allowed disabled:text-dim data-[taken]:text-dim data-[taken]:hover:text-dim2 before:transition-transform before:duration-100 enabled:active:before:bg-surface active:before:scale-[0.96] motion-reduce:active:before:scale-100"
               aria-pressed={inRange}
-              aria-label={`${longDate(iso)}${blocked ? (iso >= todayIso && captureOn ? ', taken — get an alert' : ', unavailable') : ''}`}
+              aria-label={`${longDate(iso)}${blocked ? (iso >= todayIso && captureOn ? ', taken — get an alert' : ', unavailable') : isStart ? ', pickup day' : isEnd ? ', return day' : ''}`}
               aria-current={iso === todayIso ? 'date' : undefined}
             >
-              {iso === todayIso && !inRange && !blocked && <span className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-line2" aria-hidden />}
+              {iso === todayIso && !inRange && !blocked && <span className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dim2" aria-hidden />}
               {inRange && !isStart && !isEnd && <span className={`absolute inset-y-[5px] left-0 right-0 bg-gold/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
               {isStart && !isEnd && endIso !== '' && <span className={`absolute inset-y-[5px] left-1/2 right-0 bg-gold/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
               {isEnd && !isStart && <span className={`absolute inset-y-[5px] left-0 right-1/2 bg-gold/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
               {(isStart || isEnd) && <span className={`absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold${iso === springIso ? ' animate-day-spring' : ''}`} onAnimationEnd={() => setSpringIso(null)} />}
               {!inRange && !blocked && isMinHint && <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 translate-y-[15px] rounded-full bg-faint" />}
-              <span className={`absolute inset-0 grid place-items-center tabular-nums${isStart || isEnd ? ' font-semibold text-goldInk' : inRange ? ' text-ink' : ''}${blocked ? ' line-through decoration-dim2' : ''}`}>{day}</span>
+              {/* The numeral follows the reader's text size up to 22px and no further: the columns are a seventh of the card and cannot grow, and past that size two-digit days ran into each other and out of their discs. */}
+              <span className={`absolute inset-0 grid place-items-center tabular-nums [font-size:min(1em,22px)]${isStart || isEnd ? ' font-semibold text-goldInk' : inRange ? ' text-ink' : ''}${blocked && iso >= todayIso ? ' line-through decoration-dim2' : ''}`}>{day}</span>
             </button>
           );
         })}
@@ -379,30 +453,53 @@ export function DatesStep({
   return (
     <>
       <ScreenShell>
-        <GoldTitle eyebrow={stepEyebrow(1)} title="When are you driving?" sub={cart.vehicle.minRentalDays > 1 ? `${cart.vehicle.minRentalDays}-day minimum · from ${shownRate}/day` : rateLine} />
-        {/* GOLD MOCK: the Figma "Select dates" frame's two pills. They show what is chosen so far, and
-            the gold edge moves to the one the next tap fills. Text only: the calendar is the control. */}
+        {/* Below 1024px there is no summary rail, so the step names the car itself. The daily rate
+            shows once per screen (owner decision 2026-12-02): in the bar below, and in the rail
+            from 1024px. A minimum stay is still said here, on every size. */}
+        <GoldTitle
+          eyebrow={stepEyebrow(1)}
+          title="When are you driving?"
+          sub={<><span className="line-clamp-2 lg:hidden">{cart.vehicle.name} · {cart.operator.name}</span>{cart.vehicle.minRentalDays > 1 && <span className="block">{cart.vehicle.minRentalDays}-day minimum</span>}</>}
+        />
+        {/* The two pills show what is chosen so far, and a lighter edge marks the one the next tap on
+            the calendar fills (owner decision 2026-12-02: not gold, which is for the price, the one
+            action and the chosen days). Each is also a button: Pickup starts the choice again, Return asks
+            for the return day again and keeps the pickup day. The pickup time is not on the Pickup
+            pill: pressing that pill starts the dates again, and a renter who pressed it to change
+            the time lost both days. The time has its own line under the calendar (chips on a
+            laptop, where the summary beside the step says it too). */}
         <div className="grid grid-cols-2 gap-2.5">
           {[
-            { key: 'pickup', label: 'Pickup', value: phase === 'empty' ? null : pillDate(cart.dates.start), next: phase === 'empty' },
-            { key: 'return', label: 'Return', value: phase === 'range' ? pillDate(cart.dates.end) : null, next: phase === 'start' },
-          ].map((p) => (
-            <div key={p.key} data-dates-pill={p.key} className={`rounded-full border bg-surface px-4 py-2 text-center transition-colors ${p.next ? 'border-gold' : 'border-white/[.08]'}`}>
-              <div className="text-body-sm text-faint">{p.label}</div>
-              <div className={`text-body font-medium ${p.value ? 'text-ink' : 'text-faint'}`}>{p.value ?? (p.next ? 'Tap a day' : '—')}</div>
-            </div>
-          ))}
+            { key: 'pickup', label: 'Pickup', value: phase === 'empty' ? null : pillDate(cart.dates.start), next: phase === 'empty', change: phase === 'empty' ? undefined : () => { pillPressed.current = true; setPhase('empty'); }, name: 'Change pickup day' },
+            { key: 'return', label: 'Return', value: phase === 'range' ? pillDate(cart.dates.end) : null, next: phase === 'start', change: phase === 'range' ? () => { pillPressed.current = true; setPhase('start'); } : undefined, name: 'Change return day' },
+          ].map((p) => {
+            // The radius is half the pill's height at ordinary text sizes, set in rem: with large text, where
+            // the words wrap, it stays a rounded box instead of closing into a circle.
+            const shape = `rounded-[1.75rem] border bg-surface px-3 py-2 text-center ${p.next ? 'border-faint' : 'border-line'}`;
+            const words = (
+              <>
+                <span className="block text-body-sm text-faint">{p.label}</span>
+                <span className={`block text-body font-medium ${p.value ? 'text-ink' : 'text-faint'}`}>{p.value ?? (p.next ? 'Choose a day' : '—')}</span>
+              </>
+            );
+            // A button only once it holds a day to change; before that it is a plain readout.
+            return p.change ? (
+              <button key={p.key} type="button" data-dates-pill={p.key} onClick={p.change} aria-label={`${p.label}, ${p.value}. ${p.name}`} className={`${shape} transition-colors hover:bg-surface2`}>{words}</button>
+            ) : (
+              <div key={p.key} data-dates-pill={p.key} className={shape}>{words}</div>
+            );
+          })}
         </div>
-        <div className={`mt-4 px-2 pb-2 pt-1 ${goldCard}`}>
+        <div className={`mt-4 px-2 pb-2 pt-1 max-[359px]:px-0 ${goldCard}`}>
           <div className="flex items-center justify-between">
             <button type="button" onClick={() => page(-1)} disabled={!canGoPrev} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Previous month"><ChevronLeft size={18} /></button>
-            <span className={`${microLabelClassName} text-muted`}>{monthLabel(visibleMonth)}</span>
+            <span className={`${microLabelClassName} whitespace-nowrap text-muted`} aria-live="polite">{monthLabel(visibleMonth)}</span>
             <button type="button" onClick={() => page(1)} disabled={!canGoNext} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Next month"><ChevronRight size={18} /></button>
           </div>
-          <div className={`grid grid-cols-7 px-0.5 text-center ${microLabelClassName} text-faint`}>
+          <div aria-hidden className={`grid grid-cols-7 px-0.5 text-center ${microLabelClassName} text-faint`}>
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, index) => <span key={`${d}-${index}`} className="py-1.5">{d}</span>)}
           </div>
-          <div ref={viewportRef} data-calendar="viewport" className="relative overflow-hidden touch-pan-y" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onClickCapture={onClickCapture}>
+          <div ref={viewportRef} data-calendar="viewport" className="relative overflow-hidden touch-pan-y" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onClickCapture={onClickCapture} onKeyDown={onGridKey}>
             <div ref={trackRef} className="relative">
               {renderMonth(visibleMonth)}
               {neighbor && (
@@ -413,8 +510,16 @@ export function DatesStep({
             </div>
           </div>
         </div>
-        {/* One line, in sentence case: the minimum stays in the subtitle above, where it already is. */}
-        <div className="mt-3 text-center text-body-sm leading-5 text-faint">Tap your pickup day, then your return day{hasBlockedDays ? (captureOn ? ' · Crossed-out dates are taken — tap one for an alert' : ' · Crossed-out dates are unavailable') : ''}</div>
+        {/* The pills and the bar already say what to tap next. This line only explains the two
+            marks a renter cannot guess: crossed-out days, and the dot on the earliest return day. */}
+        {(monthHasTakenDay || (cart.vehicle.minRentalDays > 1 && phase === 'start')) && (
+          <div className="mt-3 text-center text-body-sm leading-5 text-faint">
+            {[monthHasTakenDay ? (captureOn ? 'Crossed-out dates are taken — choose one for an alert' : 'Crossed-out dates are unavailable') : null, cart.vehicle.minRentalDays > 1 && phase === 'start' ? 'The dot marks the earliest return day' : null].filter(Boolean).join(' · ')}
+          </div>
+        )}
+        {/* Owner decision 2026-12-02: the rail's own sentence, on the sizes that have no rail. Right
+            under the calendar, so it is read before the choice is made rather than after the last scroll. */}
+        <p className="mt-3 text-body leading-6 text-muted lg:hidden">Nothing is charged until {cart.operator.name} approves your request and you pay from the secure link.</p>
         {/* One sentence announces the card's arrival; the form below keeps its own status line (MP-14). */}
         <div aria-live="polite" className="sr-only">{alertWindow && captureOn ? `Alert offer for ${formatRangeLabel(alertWindow.start, alertWindow.end)} added below.` : ''}</div>
         <div>
@@ -428,10 +533,43 @@ export function DatesStep({
         </div>
         {/* GOLD MOCK: the Figma frame's row of time chips in place of the native select. The values
             are the same list the select offered (each one a parseable time the backend casts); only
-            the after-hours chip is shortened, with its full wording shown under the row once chosen. */}
-        <div className="mt-5">
-          <div id="pickup-time-label" className="text-body-sm text-faint">Pickup time</div>
-          <div role="radiogroup" aria-labelledby="pickup-time-label" className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+            the after-hours chip is shortened, with its full wording shown under the row once chosen.
+            Owner decision 2026-12-02: below the laptop layout the eleven chips, which ran off the
+            side of a phone and half under its bar, give way to one line that says the chosen time.
+            Pressing it opens the same eleven times in the phone's own picker, so nothing has to open
+            under the bar. From 1024px the chips stay, wrapped onto rows. */}
+        <div className="mt-3 lg:mt-5">
+          <div className="relative flex min-h-11 items-center justify-between gap-3 rounded-lg focus-within:ring-2 focus-within:ring-gold/60 lg:block lg:min-h-0">
+            <div id="pickup-time-label" className="text-body-sm text-faint">Pickup time</div>
+            <div aria-hidden className="flex items-baseline gap-2 text-body lg:hidden">
+              <span className="font-medium tabular-nums text-ink">{PICKUP_TIMES.some((t) => t.value === cart.pickupTime && t.label !== t.value) ? `${cart.pickupTime}+` : cart.pickupTime}</span>
+              <span className="text-body-sm text-muted underline decoration-line underline-offset-4">Change</span>
+            </div>
+            {/* The picker itself, laid over the whole line and not drawn. 16px, or iOS zooms the page when it opens. */}
+            <select
+              aria-labelledby="pickup-time-label"
+              value={cart.pickupTime}
+              onChange={(e) => setCart(recomputeBookingCart({ ...cart, pickupTime: e.target.value }))}
+              className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-body-lg opacity-0 lg:hidden"
+            >
+              {PICKUP_TIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
+          </div>
+          <div
+            role="radiogroup"
+            aria-labelledby="pickup-time-label"
+            className="mt-2 hidden flex-wrap gap-2 lg:flex"
+            onKeyDown={(e) => {
+              // One Tab stop; the arrows move and choose, as in any radio group.
+              const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+              if (!delta) return;
+              e.preventDefault();
+              const at = Math.max(0, PICKUP_TIMES.findIndex((t) => t.value === cart.pickupTime));
+              const to = PICKUP_TIMES[(at + delta + PICKUP_TIMES.length) % PICKUP_TIMES.length];
+              setCart(recomputeBookingCart({ ...cart, pickupTime: to.value }));
+              e.currentTarget.querySelector<HTMLElement>(`[data-time="${to.value}"]`)?.focus();
+            }}
+          >
             {PICKUP_TIMES.map((t) => {
               const on = cart.pickupTime === t.value;
               const afterHours = t.label !== t.value;
@@ -441,9 +579,11 @@ export function DatesStep({
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  aria-label={t.label}
+                  aria-label={afterHours ? `${t.value}+. ${t.label}` : t.label}
+                  tabIndex={on ? 0 : -1}
+                  data-time={t.value}
                   onClick={() => setCart(recomputeBookingCart({ ...cart, pickupTime: t.value }))}
-                  className={`shrink-0 rounded-xl border px-3.5 py-2.5 text-body tabular-nums outline-none transition focus-visible:ring-2 focus-visible:ring-gold/50 ${on ? 'border-white/30 bg-line font-medium text-ink' : 'border-white/[.08] bg-surface text-faint hover:text-ink'}`}
+                  className={`shrink-0 rounded-xl border px-3.5 py-2.5 text-body tabular-nums outline-none transition focus-visible:ring-2 focus-visible:ring-gold/60 ${on ? 'border-ink bg-surface2 font-semibold text-ink' : 'border-line bg-surface text-faint hover:border-line2 hover:text-ink'}`}
                 >
                   {afterHours ? `${t.value}+` : t.label}
                 </button>

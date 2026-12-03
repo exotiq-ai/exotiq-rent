@@ -98,6 +98,12 @@ export const groundClassName =
 export const cardShellClassName =
   'relative overflow-hidden rounded-2xl border border-line bg-surface transition-[transform,border-color,box-shadow] duration-300 ease-out ' +
   'hover:-translate-y-1 hover:border-line2 hover:shadow-[0_18px_40px_-18px_rgba(0,0,0,.75)] ' +
+  // Under a finger there is no hover: the press itself answers, and so does a card that has been
+  // tapped and is waiting for its page (CardLink marks it).
+  'active:border-line2 active:bg-surface2 has-[a[data-pending]]:border-line2 has-[a[data-pending]]:bg-surface2 ' +
+  // ...and a hairline across the top of the waiting card, the same pulse the filters show while a list loads.
+  'after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:z-10 after:h-0.5 after:bg-ink after:opacity-0 ' +
+  'has-[a[data-pending]]:after:animate-pulse has-[a[data-pending]]:after:opacity-100 motion-reduce:has-[a[data-pending]]:after:animate-none ' +
   'has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-gold/70 has-[a:focus-visible]:ring-offset-2 has-[a:focus-visible]:ring-offset-ground ' +
   'motion-reduce:transition-none motion-reduce:hover:translate-y-0';
 
@@ -164,7 +170,7 @@ export const ctaOutlineClassName =
  * surface's one elevated element.
  */
 export const stickyBarClassName =
-  'relative z-10 shrink-0 border-t border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-24px_42px_rgba(13,15,20,.96)]';
+  'relative z-10 shrink-0 border-t border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_16px_rgba(13,15,20,.85)]';
 
 /** The one floating card on a surface that has no sticky bar there (vehicle aside from lg, the browse filters popover, the share card). Neutral, never gold. */
 export const elevatedClassName = 'shadow-[0_24px_60px_-20px_rgba(0,0,0,.8)]';

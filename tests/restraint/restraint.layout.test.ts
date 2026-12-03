@@ -115,7 +115,7 @@ export const SHADOW_ALLOWLIST = [
   ...GOLD_SHADOW_ALLOWLIST,
   `${TOKENS} hover:shadow-[0_18px_40px_-18px_rgba(0,0,0,.75)]`, // cardShellClassName, hover only
   `${TOKENS} after:shadow-[inset_0_0_0_1px_rgba(255,255,255,.05)]`, // photoFrameClassName inset hairline
-  `${TOKENS} shadow-[0_-24px_42px_rgba(13,15,20,.96)]`, // stickyBarClassName
+  `${TOKENS} shadow-[0_-8px_16px_rgba(13,15,20,.85)]`, // stickyBarClassName (shortened 2026-12-02: see tests/bars/bars.recipe.test.ts)
   `${TOKENS} shadow-[0_24px_60px_-20px_rgba(0,0,0,.8)]`, // elevatedClassName
   `${REVIEW} shadow-[0_1px_2px_rgba(0,0,0,.4)]`, // the Protect switch thumb
   `${CSS} checked:shadow-[inset_0_0_0_3px_var(--tone-field)]`, // .control-radio checked state ring
@@ -164,15 +164,18 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
     const n = boxesByFile()[VEP] ?? 0;
     if (n > BOX_BUDGET[VEP]) problems.push(`${VEP}: ${n} boxes, ceiling ${BOX_BUDGET[VEP]}`);
 
-    // The phone facts ("Booking preview", "Rental details" since 2026-12-02): one divided
-    // three-up row of ink figures, no tiles. Retired: the flat wrapper. The redesign puts the
-    // facts in a card (VEP budget row); its figures stay flat inside it.
+    // The phone facts ("Booking preview", "Rental details" since 2026-12-02). Retired: the flat
+    // wrapper (the facts are in a card: VEP budget row), and, by the owner's decision of 2026-12-02
+    // that the daily rate shows once per screen, the divided row of figures. What is left (minimum
+    // stay, drivers) is plain rows with ink values, flat inside the card: no tiles, no figures.
     const wrapper = wrapperOf(page, 'Rental details');
     problems.push(...missing('Rental details wrapper', wrapper, 'lg:hidden'));
     const preview = between(page, 'Rental details', 'specs.length');
-    problems.push(...missing('Rental details', preview, 'divide-x divide-line'), ...present('Rental details', preview, 'bg-surface2'));
+    problems.push(...missing('Rental details', preview, '<dl className="space-y-2.5 text-body">'), ...present('Rental details', preview, 'bg-surface2', 'divide-x'));
     const figures = literals(preview).filter((s) => s.includes('font-medium leading-none'));
-    if (figures.length !== 3 || figures.some((s) => !s.includes('text-ink'))) problems.push(`Rental details: ink figures ${figures.filter((s) => s.includes('text-ink')).length}/3`);
+    if (figures.length !== 0) problems.push(`Rental details: ${figures.length} stat figures are back`);
+    const values = (preview.match(/<dd className="[^"]*"/g) ?? []);
+    if (values.length !== 2 || values.some((s) => !s.includes('text-ink'))) problems.push(`Rental details: ink values ${values.filter((s) => s.includes('text-ink')).length}/2`);
     if (!/<span className="text-faint">0\{index \+ 1\}<\/span>/.test(page)) problems.push('How it works numerals are not text-faint');
 
     // D10: the spec tiles, Pickup, How it works and the desktop aside keep their boxes.
@@ -189,10 +192,16 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
     // Each flattened body separates its sections with a hairline.
     const hair = (label: string, text: string) => (/border-[ty] border-line|divide-line/.test(text) ? [] : [`${label}: no hairline`]);
     const shared = src(SHARED);
-    for (const [name, body] of [['PinnedRow', sliceFunction(shared, 'PinnedRow')], ['TwoPartyBreakdown', sliceFunction(src(FEE), 'TwoPartyBreakdown')]] as const) {
+    for (const [name, body] of [['TwoPartyBreakdown', sliceFunction(src(FEE), 'TwoPartyBreakdown')]] as const) {
       problems.push(...hair(name, body));
       if (literals(body).some(isBox)) problems.push(`${name}: still boxed`);
     }
+    // PinnedRow: flat, and since 2026-12-02 without a rule of its own. Its hairline only separated it
+    // from the cookie row above it; that row is at the foot of the page now (owner decision), so the
+    // bar's own top border is the one line (tests/restraint/restraint.sticky.test.tsx counts it).
+    const pinned = sliceFunction(shared, 'PinnedRow');
+    if (literals(pinned).some(isBox)) problems.push('PinnedRow: still boxed');
+    if (/border-[ty]\b/.test(pinned)) problems.push('PinnedRow: a rule of its own is back');
     for (const rel of [REVIEW, FEE]) problems.push(...hair(rel, src(rel)));
     // Summary grids take a top rule only: the hairline section that follows supplies the one
     // below (a border-y there drew a double rule 16px apart, seen in the S06 and S08 captures).
@@ -258,8 +267,8 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
 
     // The two shared recipes.
     if (recipes.elevatedClassName !== 'shadow-[0_24px_60px_-20px_rgba(0,0,0,.8)]') problems.push(`elevatedClassName: ${recipes.elevatedClassName}`);
-    problems.push(...missing('stickyBarClassName', recipes.stickyBarClassName ?? '', 'relative z-10 shrink-0 border-t border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3', 'shadow-[0_-24px_42px_rgba(13,15,20,.96)]'));
-    for (const rel of renterFiles()) if (rel !== TOKENS && src(rel).includes('0_-24px_42px')) problems.push(`${rel}: a private copy of the sticky-bar shadow`);
+    problems.push(...missing('stickyBarClassName', recipes.stickyBarClassName ?? '', 'relative z-10 shrink-0 border-t border-line bg-panel px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3', 'shadow-[0_-8px_16px_rgba(13,15,20,.85)]'));
+    for (const rel of renterFiles()) if (rel !== TOKENS && src(rel).includes('0_-8px_16px_rgba(13,15,20')) problems.push(`${rel}: a private copy of the sticky-bar shadow`);
 
     // The flow frame: no shadow, a hairline where it stops filling the viewport.
     const frame = lits(CHROME, 'relative mx-auto flex h-dvh');
@@ -273,16 +282,18 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
     if (book.length !== 2) problems.push(`VEP Book links: ${book.length}`);
     for (const t of book) if (classOf(t).includes('shadow-')) problems.push(`VEP Book link shadow: ${classOf(t)}`);
 
-    // The three sticky bars share the recipe and keep their CookieControls child.
+    // The sticky bars share the recipe. Since 2026-12-02 (owner decision) none of them holds the
+    // cookie row: it sits at the foot of the page.
     const sticky = sliceFunction(src(SHARED), 'Sticky');
-    problems.push(...missing('Sticky', sticky, 'data-chrome="pinned-bar" className={stickyBarClassName}', '<CookieControls />'));
+    problems.push(...missing('Sticky', sticky, 'data-chrome="pinned-bar" className={stickyBarClassName}'));
+    if (sticky.includes('<CookieControls')) problems.push('Sticky: the cookie row is back in the bar');
     // The storefront has no sticky bar since 2026-12-01 (its only content was the operator's Call button).
     if (src(SF).includes('${stickyBarClassName}')) problems.push(`${SF}: a sticky bar is back`);
-    for (const [rel, child] of [[VEP, '<CookieControls viewport="mobile" />']] as const) {
+    for (const rel of [VEP]) {
       const bar = lits(rel, '${stickyBarClassName}');
       if (bar.length !== 1) problems.push(`${rel}: sticky bar literal count ${bar.length}`);
       for (const s of bar) problems.push(...missing(`${rel} sticky bar`, s, 'lg:hidden'));
-      if (bar.length) problems.push(...missing(`${rel} sticky bar child`, between(src(rel), '${stickyBarClassName}', '</div>'), child));
+      if (bar.length && between(src(rel), '${stickyBarClassName}', '</div>').includes('<CookieControls')) problems.push(`${rel}: the cookie row is back in the bar`);
     }
 
     // One elevated element per surface: VEP bar below lg, aside card from lg; storefront flat on desktop.

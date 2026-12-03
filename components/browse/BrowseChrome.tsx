@@ -22,7 +22,7 @@ import { containerClassName, eyebrowClassName, groundClassName, serifStyle } fro
  */
 export function BrowseChrome({ children, view = 'browse_view', footerSignup = true }: { children: ReactNode; /** Funnel event fired on mount; null for pages that are not a funnel step (legal). */ view?: FunnelEvent | null; /** Off on the confirm/unsubscribe pages: no opt-in prompt inside an opt-out flow. */ footerSignup?: boolean }) {
   return (
-    <div className={`${driveFontClassName} min-h-screen ${groundClassName} text-ink font-[var(--font-drive-inter)]`}>
+    <div className={`${driveFontClassName} min-h-screen ${groundClassName} text-ink font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]`}>
       <SiteBar homeHref={browseEnabled() ? '/browse' : '/'} homeLabel="Drive Exotiq — browse the fleet">
         <div className="flex items-center gap-4">
           <p className={`hidden ${eyebrowClassName} text-faint sm:block`}>Curated exotic &amp; luxury rentals</p>

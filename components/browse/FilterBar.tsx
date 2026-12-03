@@ -16,12 +16,16 @@ let pendingFocusId: string | null = null;
 /** Whether the mobile filter sheet was open, surviving the keyed remount a
  * chip tap causes — otherwise the sheet slams shut after every selection. */
 let pendingFiltersOpen = false;
+/** The same for the rest of the makes, once a renter has asked to see them. */
+let pendingMoreMakes = false;
+/** Makes shown before "More makes": the fleet's biggest four, so no group in the panel asks a renter to weigh more than a handful. */
+const MAKES_SHOWN = 4;
 
 function datesHint(start: string, end: string): string {
   if (start && end) return 'Cars shown are free for these dates.';
-  if (start) return 'Add a drop-off date to filter by availability.';
+  if (start) return 'Add a return date to filter by availability.';
   if (end) return 'Add a pickup date to filter by availability.';
-  return 'Pick pickup and drop-off days to see what is free.';
+  return 'Pick pickup and return days to see what is free.';
 }
 
 const SORT_LABELS: Record<MarketplaceQuery['sort'], string> = {
@@ -41,7 +45,7 @@ const SORT_LABELS: Record<MarketplaceQuery['sort'], string> = {
  * to the query so uncontrolled inputs never keep stale state across
  * search-param navigations.
  */
-export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: MarketplaceFacets; query: MarketplaceQuery; action: string; idPrefix?: string }) {
+export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount, live }: { facets: MarketplaceFacets; query: MarketplaceQuery; action: string; idPrefix?: string; /** What each chip would give with the other groups as they are now, keyed by the chip's value in lower case. `facets` still decides which chips exist and their order. */ live?: { makes: Record<string, number>; types: Record<string, number>; bands: Record<string, number> }; /** How many cars the page shows for this query: names the button that closes the panel. */ resultCount?: number }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   // MP-12: a chip flipped and then nothing happened for the RPC round-trip.
@@ -67,6 +71,8 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
   const chipActive = query.makes.length + query.types.length + (currentBand ? 1 : 0);
   const active = chipActive + (hasWindow ? 1 : 0);
   const [moreOpen, setMoreOpen] = useState(() => pendingFiltersOpen);
+  const [moreMakes, setMoreMakes] = useState(() => pendingMoreMakes);
+  const filtersButton = useRef<HTMLButtonElement>(null);
   const today = localTodayIso();
   const [hint, setHint] = useState(() => datesHint(query.start ?? '', query.end ?? ''));
 
@@ -143,20 +149,32 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
     if (startInput.current) startInput.current.value = range?.start ?? '';
     if (endInput.current) endInput.current.value = range?.end ?? '';
     pendingFocusId = `${idPrefix}-dates-button`;
+    // When the dates did not change no navigation follows to hand the focus back, and it would
+    // fall to the page with the sheet gone. So it goes to the dates button now, either way.
+    datesButton.current?.focus({ preventScroll: true });
     navigate();
   };
-  const closeCalendar = () => {
+  const closeCalendar = (restoreFocus = true) => {
     setCalendarOpen(false);
-    datesButton.current?.focus();
+    if (restoreFocus) datesButton.current?.focus();
   };
 
   const row = 'flex flex-wrap items-center gap-2';
   const label = `mr-1 ${microLabelClassName} text-faint`;
   const chip = 'relative cursor-pointer group-data-[pending]:opacity-75 group-data-[pending]:cursor-progress transition-opacity';
   const face =
-    'inline-flex select-none items-center gap-1.5 rounded-full border border-line2 bg-field px-3 py-1.5 text-body-sm text-muted transition active:scale-[0.97] active:bg-surface2 ' +
-    'peer-checked:border-ink peer-checked:bg-surface2 peer-checked:font-semibold peer-checked:text-ink peer-focus-visible:ring-2 peer-focus-visible:ring-gold/60 hover:border-faint hover:text-ink';
-  const count = 'text-micro tabular-nums text-faint';
+    'inline-flex select-none items-center gap-1.5 rounded-full border border-line2 bg-field px-3 py-1.5 text-body-sm text-muted transition active:scale-[0.97] active:bg-surface2 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-3.5 ' +
+    'peer-checked:border-ink peer-checked:bg-surface2 peer-checked:font-semibold peer-checked:text-ink peer-focus-visible:ring-2 peer-focus-visible:ring-gold/60 hover:border-faint hover:text-ink ' +
+    'peer-disabled:cursor-not-allowed peer-disabled:opacity-40 peer-disabled:hover:border-line2 peer-disabled:hover:text-muted';
+  // Each count says what that chip would give with the other groups as they are now (see `live`),
+  // so the numbers stay true once a filter is on, and a chip that would empty the list is
+  // switched off instead of leading to "Show 0 cars". A chosen chip can always be un-chosen.
+  // With dates on, the list also drops cars that are busy, which no count here knows: then the
+  // counts are hidden, as before.
+  const count = `text-micro tabular-nums text-faint${hasWindow ? ' hidden' : ''}`;
+  // A make or type with no car under the other filters has no row in `live` at all: that is a
+  // count of 0, not a reason to fall back to the fleet's number.
+  const liveCount = (group: 'makes' | 'types' | 'bands', value: string, fallback: number) => (live ? live[group][value.toLowerCase()] ?? 0 : fallback);
 
   return (
     <form ref={form} method="get" action={action} onSubmit={onSubmit} onChange={navigate} className="group relative space-y-2.5" aria-busy={isPending} data-pending={isPending ? '' : undefined} aria-label="Filter the fleet">
@@ -210,18 +228,25 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
           remount via pendingFiltersOpen. Without JavaScript the pill is inert
           and phones see dates only — the chips are an enhancement there. */}
       <button
+        ref={filtersButton}
         type="button"
-        onClick={() => { pendingFiltersOpen = !moreOpen; setMoreOpen(!moreOpen); }}
+        onClick={() => {
+          pendingFiltersOpen = !moreOpen;
+          setMoreOpen(!moreOpen);
+          // The panel opens in the page, under this row at the top of the list (the row stops
+          // following the scroll while it is open), so the list goes back to its top with it.
+          if (!moreOpen) form.current?.closest<HTMLElement>('[data-scroll-root]')?.scrollTo({ top: 0 });
+        }}
         aria-expanded={moreOpen}
         aria-controls={`${idPrefix}-more-filters`}
         className={`inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-body font-medium transition hover:border-faint active:scale-[0.97] motion-reduce:active:scale-100 ${chipActive > 0 || moreOpen ? 'border-ink bg-surface2 text-ink' : 'border-line2 bg-field text-muted'}`}
       >
         <SlidersHorizontal size={16} className={chipActive > 0 ? 'text-ink' : 'text-muted'} aria-hidden />
         Filters &amp; sort
-        {chipActive > 0 && <span className="rounded-full bg-gold px-1.5 py-0.5 text-micro font-semibold tabular-nums text-goldInk">{chipActive}</span>}
+        {chipActive > 0 && <><span aria-hidden className="rounded-full bg-ink px-1.5 py-0.5 text-micro font-semibold tabular-nums text-ground">{chipActive}</span><span className="sr-only">, {chipActive} {chipActive === 1 ? 'filter' : 'filters'} on</span></>}
       </button>
       </div>
-      <div id={`${idPrefix}-more-filters`} className={`space-y-2.5 rounded-2xl border border-line bg-panel p-3.5 ${moreOpen ? 'block' : 'hidden'}`}>
+      <div id={`${idPrefix}-more-filters`} data-filters-open={moreOpen ? '' : undefined} className={`space-y-2.5 rounded-2xl border border-line bg-panel p-3.5 ${moreOpen ? 'block' : 'hidden'}`}>
       <div className={row} role="group" aria-labelledby={`${idPrefix}-sort-label`}>
         <span id={`${idPrefix}-sort-label`} className={label}>Sort</span>
         {MARKETPLACE_SORTS.map((s) => (
@@ -237,8 +262,8 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
           <span id={`${idPrefix}-type-label`} className={label}>Type</span>
           {facets.types.map((t) => (
             <label key={t.value} className={chip}>
-              <input id={`${idPrefix}-type-${t.value}`} type="checkbox" name="type" value={t.value} defaultChecked={query.types.includes(t.value)} className="peer sr-only" />
-              <span className={face}>{t.label}<span className={count}> {t.count}</span></span>
+              <input id={`${idPrefix}-type-${t.value}`} type="checkbox" name="type" value={t.value} defaultChecked={query.types.includes(t.value)} disabled={!query.types.includes(t.value) && liveCount('types', t.value, t.count) === 0} className="peer sr-only" />
+              <span className={face}>{t.label}<span className={count}> {liveCount('types', t.value, t.count)}</span></span>
             </label>
           ))}
         </div>
@@ -247,12 +272,28 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
       {facets.makes.length > 1 && (
         <div className={row} role="group" aria-labelledby={`${idPrefix}-make-label`}>
           <span id={`${idPrefix}-make-label`} className={label}>Make</span>
-          {facets.makes.map((m) => (
-            <label key={m.value} className={chip}>
-              <input id={`${idPrefix}-make-${m.value.replace(/\s+/g, '-')}`} type="checkbox" name="make" value={m.value} defaultChecked={query.makes.some((x) => x.toLowerCase() === m.value.toLowerCase())} className="peer sr-only" />
-              <span className={face}>{m.label}<span className={count}> {m.count}</span></span>
-            </label>
-          ))}
+          {facets.makes.map((m, index) => {
+            const checked = query.makes.some((x) => x.toLowerCase() === m.value.toLowerCase());
+            // The biggest makes first; the rest wait behind one button. A chosen make always shows.
+            const tucked = index >= MAKES_SHOWN && !moreMakes && !checked;
+            return (
+              <label key={m.value} className={`${chip}${tucked ? ' hidden' : ''}`}>
+                <input id={`${idPrefix}-make-${m.value.replace(/\s+/g, '-')}`} type="checkbox" name="make" value={m.value} defaultChecked={checked} disabled={!checked && liveCount('makes', m.value, m.count) === 0} className="peer sr-only" />
+                <span className={face}>{m.label}<span className={count}> {liveCount('makes', m.value, m.count)}</span></span>
+              </label>
+            );
+          })}
+          {facets.makes.length > MAKES_SHOWN && (
+            <button
+              type="button"
+              id={`${idPrefix}-more-makes`}
+              onClick={() => { pendingMoreMakes = !moreMakes; setMoreMakes(!moreMakes); }}
+              aria-expanded={moreMakes}
+              className="rounded-full px-2 py-1.5 text-body-sm font-medium text-ink underline decoration-faint underline-offset-4 transition hover:decoration-ink [@media(pointer:coarse)]:min-h-11"
+            >
+              {moreMakes ? 'Fewer makes' : `More makes (${facets.makes.length - MAKES_SHOWN})`}
+            </button>
+          )}
         </div>
       )}
 
@@ -264,12 +305,12 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
         </label>
         {facets.priceBands.filter((b) => b.count > 0).map((b) => (
           <label key={b.value} className={chip}>
-            <input id={`${idPrefix}-band-${b.value}`} type="radio" name="band" value={b.value} defaultChecked={currentBand === b.value} className="peer sr-only" />
-            <span className={face}>{b.label}<span className={count}> {b.count}</span></span>
+            <input id={`${idPrefix}-band-${b.value}`} type="radio" name="band" value={b.value} defaultChecked={currentBand === b.value} disabled={currentBand !== b.value && liveCount('bands', b.value, b.count) === 0} className="peer sr-only" />
+            <span className={face}>{b.label}<span className={count}> {liveCount('bands', b.value, b.count)}</span></span>
           </label>
         ))}
         {active > 0 && (
-          <Link href={action} className="ml-1 text-body-sm text-faint underline decoration-line underline-offset-4 transition hover:text-ink">
+          <Link href={action} className="ml-1 text-body-sm text-faint underline decoration-line underline-offset-4 transition hover:text-ink [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center">
             {hasWindow && active === 1 ? 'Clear dates' : `Clear ${active === 1 ? 'filter' : 'filters'}`}
           </Link>
         )}
@@ -277,6 +318,15 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf' }: { facets: 
           <button type="submit" className={`rounded-full px-3 py-1.5 text-body-sm font-semibold ${ctaOutlineClassName}`}>Apply</button>
         </noscript>
       </div>
+      {resultCount !== undefined && (
+        <button
+          type="button"
+          onClick={() => { pendingFiltersOpen = false; setMoreOpen(false); filtersButton.current?.focus(); }}
+          className={`w-full rounded-full px-4 py-2.5 text-body font-medium lg:hidden ${ctaOutlineClassName}`}
+        >
+          {resultCount === 1 ? 'Show 1 car' : `Show ${resultCount} cars`}
+        </button>
+      )}
       </div>
     </form>
   );

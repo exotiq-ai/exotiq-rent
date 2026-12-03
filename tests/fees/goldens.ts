@@ -61,12 +61,17 @@ export const identitySentenceEl = (root: El): El | undefined => {
   return sibling;
 };
 
-/** The Dates calendar (MP-25): navigation row, weekday row and month pager, everything between the step header and the hint line. */
+/**
+ * The Dates calendar (MP-25): the pickup and return pills, the navigation row, the weekday row and
+ * the month pager; everything from the end of the step header to the end of the calendar card.
+ * Until 2026-12-02 the range ended at the hint line under the card ("Tap your pickup day, then your
+ * return day"); that line now shows only when it has something to explain, so the card's own end
+ * (the box around the month pager) is the anchor.
+ */
 export function calendarRange(root: El): { start: number; end: number } | undefined {
   const header = eyebrowEl(root)?.parent;
-  // The hint line reads "Tap your pickup day, then your return day" since 2026-12-01 ("Tap start, then end" before).
-  const hint = elements(root).find((e) => e.tag === 'div' && /^Tap (?:start, then end|your pickup day, then your return day)/.test(norm(textOf(e))));
-  return header && hint && header.end <= hint.start ? { start: header.end, end: hint.start } : undefined;
+  const card = elements(root).find((e) => e.attrs['data-calendar'] === 'viewport')?.parent;
+  return header && card && header.end <= card.start ? { start: header.end, end: card.end } : undefined;
 }
 /** DatesStep with its eyebrow cut and its calendar cut to one placeholder (MP-25: tests/polish pins the pager). */
 export function cutDates(html: string): string {
@@ -116,7 +121,8 @@ export const progressEl = (root: El): El | undefined => elements(root).find((e) 
 /** The panel frame's header row through the progress, the progress replaced by a placeholder. */
 export function panelHeaderRow(html: string): string {
   const root = parseHtml(html);
-  const row = elements(root).find((e) => e.tag === 'div' && hasClass(e, 'grid', 'flex-shrink-0', 'grid-cols-[40px_1fr_40px]'));
+  // 44px columns since 2026-12-02 (full-size Back and Close); 40px before.
+  const row = elements(root).find((e) => e.tag === 'div' && hasClass(e, 'grid', 'flex-shrink-0', 'grid-cols-[44px_1fr_44px]'));
   const progress = progressEl(root);
   if (!row || !progress) throw new Error('panel header row or progress element not found');
   return `${html.slice(row.start, progress.start)}«step-strip»`;

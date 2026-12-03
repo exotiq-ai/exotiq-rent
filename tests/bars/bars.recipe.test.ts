@@ -47,7 +47,10 @@ const STEPS = ['components/drive-exotiq/flow/DatesStep.tsx', 'components/drive-e
 
 const HOOK = 'data-chrome="pinned-bar"';
 const SAFE_PAD = 'pb-[max(1rem,env(safe-area-inset-bottom))]';
-const SHADOW = 'shadow-[0_-24px_42px_rgba(13,15,20,.96)]';
+// 2026-12-02 (design review): the bar's fade was 24px up with a 42px blur at 96%, which greyed about
+// 45px of live content above the bar (a calendar week, the time chips) so it read as switched off.
+// It is the same panel-coloured fade, shorter and lighter: the bar is still the surface's one elevated element.
+const SHADOW = 'shadow-[0_-8px_16px_rgba(13,15,20,.85)]';
 /** The recipe as the spec writes it: the positive control for the checker, never read from the repo. */
 const GOOD = `relative z-10 shrink-0 border-t border-line bg-panel px-4 ${SAFE_PAD} pt-3 ${SHADOW}`;
 /** The recipe on main before MP-28. */
@@ -69,7 +72,7 @@ const SCROLLER = 'min-h-0 flex-1 overflow-y-auto';
 // now comes before the specs, and the footer brings lg:mt-14. Storefront (cars first): no hero, no
 // lg:grid with an About/Why aside; the policies section's three-column grid, the empty state, the
 // scroller, the operator line and the filter row's margin are its whole desktop layout.
-const LG_VEP = ['lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_22rem]', 'lg:items-start', 'lg:gap-x-12', 'lg:hidden', 'lg:mt-6', 'lg:grid-cols-4', 'lg:mt-14', 'lg:block', 'lg:hidden'];
+const LG_VEP = ['lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_22rem]', 'lg:items-start', 'lg:gap-x-12', 'lg:hidden', 'lg:mt-6', 'lg:grid-cols-4', 'lg:block', 'lg:hidden'];
 // The storefront's trailing lg:hidden (its pinned Call bar) left with the bar: operator contact is shared after payment (owner decision, 2026-12-01).
 const LG_SF = ['lg:grid-cols-3', 'lg:py-32', 'lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:text-title-sm', 'lg:mt-4'];
 const lgTokens = (rel: string) => prepared(rel).split(/[\s'"`{}]+/).filter((t) => /(^|:)lg:/.test(t));
@@ -249,7 +252,10 @@ describe('MP-28 pinned bar recipe (AC1, AC2, AC3, AC4, AC6, AC7)', () => {
     const sticky = sliceFunction(prepared(SHARED), 'Sticky');
     if (openTags(sticky, 'div')[0] !== FLOW_TAG) problems.push(`Sticky root is ${openTags(sticky, 'div')[0] ?? 'missing'}, expected ${FLOW_TAG}`);
     const stickyBody = sticky.slice(sticky.indexOf(FLOW_TAG) + FLOW_TAG.length);
-    if (!/^\s*<CookieControls \/>\s*<div className="space-y-3">\{children\}<\/div>\s*<\/div>/.test(stickyBody)) problems.push('Sticky changed shape: <CookieControls /> first, then the space-y-3 content div, nothing else');
+    // Owner decision 2026-12-02: the cookie row left the bar for the foot of the step (ScreenShell), so
+    // the bar holds its content and nothing else.
+    if (!/^\s*<div className="space-y-3">\{children\}<\/div>\s*<\/div>/.test(stickyBody)) problems.push('Sticky changed shape: the space-y-3 content div and nothing else');
+    if (/CookieControls/.test(sticky)) problems.push('Sticky mounts the cookie row again');
     for (const rel of [VEP]) {
       const bars = openTags(prepared(rel), 'div').filter((t) => t.includes('stickyBarClassName'));
       if (bars.length !== 1 || bars[0] !== PAGE_TAG) problems.push(`${rel}: bar tag is ${bars.join(' | ') || 'missing'}, expected ${PAGE_TAG}`);

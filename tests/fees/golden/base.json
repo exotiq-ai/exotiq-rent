@@ -3,10 +3,10 @@
  "recordedAt": "67c8744024391cc22421b2827864e7ef4e42ac36",
  "recordedOn": "2026-10-06T03:22:10.630Z",
  "files": {
-  "dates-step.html": "ec4342535cae16216b43090fc35dc8a943dccc169d27b4d138f3ea1c24bcea0c",
-  "driver-step.html": "c3ecb98ef068b86c0a6d89ac56ef43b5a2c2b95e5f2d407c3f26e66c18b8058a",
-  "sticky-footer.html": "06110e8e16a3cfc0b35cea86cae9367a7bd780c3b0a0b759c21a68146b708b7e",
-  "panel-header-row.html": "923a7797ce690d8b54708c4c641715de917f1a2175dd9b0440bae9c40be19034",
+  "dates-step.html": "bdfb077ab74c1077a1d15088d6eca298af727319f50fe440169a2046effd53d2",
+  "driver-step.html": "9ac3c6bdd67706924a63c73db0e00eac1177f7f168a914ff5d30bdf469bc5774",
+  "sticky-footer.html": "ccd5786e4460ffc00122bb00c82cd65efc4496471d6e7c2e1b550bba1578ff81",
+  "panel-header-row.html": "b733c4f7e96ff9c8d265925cd828692f8af7526fb420eacebdda72cd45a2d6a9",
   "protect-switch-on.html": "97b55e73f02c19d14ff37290acbbb2fb10b8cb3a76411101ffc696fbb956c4f2",
   "protect-switch-off.html": "85f9ecbbf8e01b35c04b26c8b7bf4f32c3b8597ede56beb97ac499e1c49b17f4"
  },
@@ -37,6 +37,61 @@
     "dates-step.html",
     "driver-step.html",
     "panel-header-row.html"
+   ]
+  },
+  {
+   "why": "Design review fixes (2026-12-02): Inter is applied by family name; the step count is read out, not drawn; 44px header controls; the pinned row wraps instead of clipping; the Dates step names the car, shows the pickup time in its pill, and takes arrow keys.",
+   "on": "2026-12-02",
+   "files": [
+    "dates-step.html",
+    "driver-step.html",
+    "panel-header-row.html"
+   ]
+  },
+  {
+   "why": "Owner decisions (2026-12-02): the cookie line sits at the foot of each page, not in the action bars; the daily rate shows once per screen; the phone Dates step says the total includes all fees and that nothing is charged until the request is approved.",
+   "on": "2026-12-02",
+   "files": [
+    "dates-step.html",
+    "driver-step.html"
+   ]
+  },
+  {
+   "why": "2026-12-02 design review, round 3: large-text and short-window fallback moved onto the step shell, bar fade shortened, bar summary and button share the row by content, pickup time always on the rail, storefront filter panel flows with the page",
+   "on": "2026-12-02",
+   "files": [
+    "dates-step.html",
+    "driver-step.html",
+    "sticky-footer.html"
+   ]
+  },
+  {
+   "why": "2026-12-02 design review, round 3 fixes: large-text threshold as a share of the window, button floor under 360px so the bar keeps one height, the trust line at body size, pill radius in rem",
+   "on": "2026-12-03",
+   "files": [
+    "dates-step.html",
+    "driver-step.html"
+   ]
+  },
+  {
+   "why": "2026-12-02 owner decisions in the design review: below the laptop layout the pickup time is one line over the phone's own picker; the pill awaiting a tap has a neutral edge (gold is for the price, the one action and the chosen days)",
+   "on": "2026-12-03",
+   "files": [
+    "dates-step.html"
+   ]
+  },
+  {
+   "why": "2026-12-02 design review, round 4 fixes: first paint on the UTC date (hydration), the time off the Pickup pill, the total drawn once from 1024px, weekday letters hidden from screen readers, counts per chip against the current selection, the summary photo without a preload",
+   "on": "2026-12-03",
+   "files": [
+    "dates-step.html"
+   ]
+  },
+  {
+   "why": "2026-12-02 design review, round 5 fixes: carried dates judged by the UTC date at first paint, calendar numerals capped at 22px, today's ring at 3:1, the car and operator line on two lines, one live region for the total from 1024px, the site bar's logo link 44px under a finger",
+   "on": "2026-12-03",
+   "files": [
+    "dates-step.html"
    ]
   }
  ]

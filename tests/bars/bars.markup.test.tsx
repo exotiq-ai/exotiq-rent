@@ -1,7 +1,8 @@
 // MP-28 markup test (AC5): the bar's height is whatever it holds, and nothing sizes the scroller from
 // it. The real `Sticky` is rendered with react-dom/server holding each of the contents the bar can
-// hold (the cookie row, the Dates running total, a request-error banner) and the opening tag, its
-// attributes and its class string are compared across all of them. The scroller side is a source
+// hold (the Dates running total, a request-error banner; with the cookie row rendering or not) and the
+// opening tag, its attributes and its class string are compared across all of them. Since 2026-12-02
+// (owner decision) the cookie row is at the foot of the step, in ScreenShell, and never in the bar. The scroller side is a source
 // check: `ScreenShell` and the two page scrollers read no prop or condition derived from the bar.
 // The measured half (ground between 16 and 24px in every bar state) is the verify lane's probe.
 //
@@ -88,17 +89,15 @@ describe('MP-28 bar states (AC5)', () => {
     const shapes = STATES.map((s) => shapeOf(renderBar(s)));
     problems.push(...shapeProblems(shapes));
 
-    // Positive control: the harness really puts a cookie row, a running total and a banner in the bar.
+    // Positive control: the harness really puts a running total and a banner in the bar, and the cookie
+    // row (when it renders at all) is not one of the bar's contents.
     for (const s of STATES) {
       const root = parseHtml(renderBar(s));
       const bar = byAttr(root, 'data-chrome', 'pinned-bar')[0] ?? root;
-      const first = bar.children.find((c): c is El => typeof c !== 'string');
-      const row = elements(bar).some((e) => e.attrs['data-cookie-controls'] === 'row');
-      if (row !== s.cookie) problems.push(`${s.name}: cookie row ${row ? 'rendered' : 'missing'}`);
-      if (s.cookie && first?.attrs['data-cookie-controls'] !== 'row') problems.push(`${s.name}: the cookie row is not the bar's first child`);
+      if (elements(bar).some((e) => e.attrs['data-cookie-controls'] === 'row')) problems.push(`${s.name}: the cookie row is in the bar`);
       const content = bar.children.filter((c): c is El => typeof c !== 'string').pop();
       if (!content || !classes(content).includes('space-y-3')) problems.push(`${s.name}: the content div is not the bar's last child`);
-      const hasTotal = elements(bar).some((e) => e.tag === 'div' && e.attrs['data-chrome'] === 'pinned-row' && classes(e).includes('border-t') && e !== bar);
+      const hasTotal = elements(bar).some((e) => e.tag === 'div' && e.attrs['data-chrome'] === 'pinned-row' && e !== bar);
       if (s.name.includes('running total') !== hasTotal) problems.push(`${s.name}: running total ${hasTotal ? 'rendered' : 'missing'}`);
       if (s.name.includes('error banner') !== elements(bar).some((e) => e.tag === 'p' && classes(e).includes('border-danger/45'))) problems.push(`${s.name}: banner state wrong`);
     }

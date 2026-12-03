@@ -361,6 +361,14 @@
     transform: scale(1.03);
   }
 
+  /* The part of the page the browser draws: selected text wears the palette (the raised line
+     grey under ink) instead of the system's blue on a near-black page. Not gold: gold stays for
+     the price, the one action and the chosen days. */
+  ::selection {
+    background: var(--tone-line-2);
+    color: var(--tone-ink);
+  }
+
   /* Reduced motion, globally: every hover transition, the card lift, the
      photo zoom and smooth scrolling collapse to instant — not only the two
      confirmation classes (MP-11). */
@@ -373,6 +381,13 @@
     }
     .animate-gold-sheen { animation: none; opacity: 0; }
     .animate-reserve-pop { animation: none; }
+  }
+  /* A staggered entrance waits out its delay invisible and then appears, so under reduced motion
+     there is no delay either. In a block of its own: the one above is kept byte for byte (MP-16). */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-delay: 0s !important;
+    }
   }
 }
 
@@ -415,9 +430,15 @@
      aside). The site-wide ::-webkit-scrollbar rules above paint the old
      site's 10px #1B1B1B/#3A3A3A bar inside a #0D0F14 panel; this scopes a
      thin, palette-coloured one. */
-  .scroll-quiet {
-    scrollbar-width: thin;
-    scrollbar-color: var(--tone-line) transparent;
+  /* The standard properties only where the engine has no ::-webkit-scrollbar (Firefox). Where it
+     has, they would switch the rules below off and leave an overlay bar that hides at rest, and
+     a panel that holds more than it shows must say so without being scrolled first. */
+  @supports not selector(::-webkit-scrollbar) {
+    .scroll-quiet {
+      scrollbar-width: thin;
+      /* The raised grey, not the hairline: at 1.4:1 the thumb could not be told from its panel. */
+      scrollbar-color: var(--tone-dim-2) transparent;
+    }
   }
   .scroll-quiet::-webkit-scrollbar {
     width: 6px;
@@ -426,7 +447,7 @@
     background: transparent;
   }
   .scroll-quiet::-webkit-scrollbar-thumb {
-    background: var(--tone-line);
+    background: var(--tone-dim-2);
     border-radius: 9999px;
   }
 }
