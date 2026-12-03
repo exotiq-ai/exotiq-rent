@@ -114,11 +114,13 @@ export function PhoneViewport({
    * The same layout applies when large text leaves the step too little room: the step's shell
    * measures that and marks this frame `data-cramped` (flow/shared.tsx, ScreenShell). */
   flow?: boolean;
-  /** 'page' only, the storefront and the car page: from 640px wide and below the laptop layout (a
-   * tablet, not a phone on its side) the phone column opens from 480px to 720px, so two columns of
-   * cars and the car's photo use the screen instead of leaving a third of it empty. The rule names
-   * its upper bound: an arbitrary media variant is emitted after the `lg:` rules and would
-   * otherwise also win on every laptop (tests/chrome/chrome.widths.test.tsx reads the cascade). */
+  /** The pages (storefront, car page, confirmation); the booking steps always have it. From 568px
+   * wide, below the laptop layout and taller than the sideways layout reaches (an upright tablet),
+   * the phone column opens from 480px to 720px, so two columns of cars, the car's photo and the
+   * booking steps use the screen instead of leaving a third of it empty. The rule names its upper
+   * bound: an arbitrary media variant is emitted after the `lg:` rules and would otherwise also
+   * win on every laptop (tests/chrome/chrome.widths.test.tsx reads the cascade). Its lower height
+   * bound is where `sideways:` ends (45em, tailwind.config.ts): the two never both apply. */
   roomy?: boolean;
   /** Extra classes for the frame itself (the column that holds the header, the page and the
    * action bar). The car page and the booking steps use it for their sideways layouts. */
@@ -216,14 +218,26 @@ export function PhoneViewport({
   // Sideways, a phone's notch and its home indicator sit at the two ends of the screen. A frame
   // that lays itself out there (`frameClassName`) has dropped its page's own side padding, so the
   // frame holds the gutters: 16px, or the inset where that is more. A frame that only widens keeps
-  // its page's padding and adds the inset alone.
-  const sidewaysGutters = 'sideways:pl-[max(1rem,env(safe-area-inset-left))] sideways:pr-[max(1rem,env(safe-area-inset-right))]';
+  // its page's padding and adds the inset alone. Such a frame scrolls with the window and pins
+  // nothing, so it also keeps the foot of the page clear of the home indicator.
+  const sidewaysGutters = 'sideways:pb-[env(safe-area-inset-bottom)] sideways:pl-[max(1rem,env(safe-area-inset-left))] sideways:pr-[max(1rem,env(safe-area-inset-right))]';
   const sidewaysPage = `sideways:max-w-none sideways:border-x-0${frameClassName ? '' : ' sideways:pl-[env(safe-area-inset-left)] sideways:pr-[env(safe-area-inset-right)]'}`;
+  const roomyColumn = 'min-[568px]:max-lg:[@media(min-height:45.01em)]:max-w-[720px]';
+  // The booking steps from 1024px (a laptop, and a tablet held sideways): the panel is as tall as
+  // its step and the page scrolls, with the action bar staying at the foot of the window (the
+  // last lines of this comment). It was a panel of fixed height with the step scrolling inside it:
+  // on an ordinary laptop and on every tablet held sideways that cut the calendar's last weeks and
+  // hid the pickup times under the bar, with a thin scrollbar as the only sign. The panel keeps
+  // its old height as a floor, so a short step still fills it and the bar still sits at its foot.
+  // The bar's own recipe does not change (tests/bars pin it): the frame, here, makes it stay at the
+  // foot of the window while the page scrolls under it, and gives it the panel's lower corners,
+  // which the panel no longer clips.
+  const flowBarFromLaptop = 'lg:[&_[data-chrome=pinned-bar]]:sticky lg:[&_[data-chrome=pinned-bar]]:bottom-0 lg:[&_[data-chrome=pinned-bar]]:rounded-b-3xl';
   const frameDesktop = page
-    ? `${roomy ? 'sm:max-lg:[@media(min-height:600px)]:max-w-[720px] ' : ''}${sidewaysPage} lg:h-auto lg:max-w-[1200px] lg:overflow-visible lg:border-0 lg:bg-transparent`
+    ? `${roomy ? roomyColumn : ''} ${sidewaysPage} lg:h-auto lg:max-w-[1200px] lg:overflow-visible lg:border-0 lg:bg-transparent`
     : panel
       ? flow
-        ? 'group/frame data-[cramped]:h-auto data-[cramped]:min-h-dvh data-[cramped]:overflow-visible [@media(max-height:31.25em)]:h-auto [@media(max-height:31.25em)]:min-h-dvh [@media(max-height:31.25em)]:overflow-visible lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'
+        ? `group/frame ${roomyColumn} data-[cramped]:h-auto data-[cramped]:min-h-dvh data-[cramped]:overflow-visible [@media(max-height:31.25em)]:h-auto [@media(max-height:31.25em)]:min-h-dvh [@media(max-height:31.25em)]:overflow-visible lg:mx-0 lg:h-auto lg:min-h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:overflow-visible lg:rounded-3xl lg:border lg:border-line ${flowBarFromLaptop}`
         : 'lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'
       : '';
   const iconControl = 'grid h-11 w-11 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink';
@@ -268,7 +282,7 @@ export function PhoneViewport({
               </div>
             )
             : (
-              <div className={`grid flex-shrink-0 grid-cols-[44px_1fr_44px] items-center px-3 transition-[padding] duration-300 motion-reduce:transition-none ${page && condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} ${page ? 'lg:hidden' : ''}`}>
+              <div className={`grid flex-shrink-0 grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center px-3 transition-[padding] duration-300 motion-reduce:transition-none ${page && condensed ? 'pb-0.5 pt-[calc(env(safe-area-inset-top)+4px)]' : 'pb-1 pt-[calc(env(safe-area-inset-top)+10px)]'} ${page ? 'lg:hidden' : ''}`}>
                 {/* A step with nothing behind it in the flow goes back to where the renter came from, when the caller says where that is. */}
                 {!onBack && backHref ? (
                   <Link href={backHref} onClick={goBack} aria-label={backLabel} className={iconControl}><ArrowLeft size={20} /></Link>
@@ -290,7 +304,7 @@ export function PhoneViewport({
               </div>
             )}
           {panel && step !== undefined && <FlowProgress step={step} />}
-          <div className={`flex min-h-0 flex-1 flex-col${flow ? ' group-data-[cramped]/frame:flex-none [@media(max-height:31.25em)]:flex-none' : ''}`}>{children}</div>
+          <div className={`flex min-h-0 flex-1 flex-col${flow ? ' group-data-[cramped]/frame:flex-none [@media(max-height:31.25em)]:flex-none lg:flex-auto' : ''}`}>{children}</div>
         </div>
       </div>
     </main>

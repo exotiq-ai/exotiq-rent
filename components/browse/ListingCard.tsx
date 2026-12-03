@@ -56,7 +56,10 @@ export function ListingCard({
   // Owner decision later the same day (design review): the same 16:10 on phones, one shape at every
   // size and a shorter list. Written as two variants, not as a plain class: a plain `aspect-[16/10]`
   // is emitted before the frame's own `aspect-[4/3]` in the stylesheet and would lose to it.
-  const aspect = context === 'storefront' ? ' max-sm:aspect-[16/10] sm:aspect-[16/10]' : '';
+  // Sideways (`sideways:`) the photo is 16:9, a tenth lower, so the name and the price under it are
+  // on the first screen of a phone whose browser bar is showing. Stacked on the width variants for
+  // the same reason as above: on its own it would lose to them.
+  const aspect = context === 'storefront' ? ' max-sm:aspect-[16/10] sm:aspect-[16/10] max-sm:sideways:aspect-[16/9] sm:sideways:aspect-[16/9]' : '';
   const facts = [vehicle.specs?.power, vehicle.specs?.zeroToSixty ? `0–60 in ${vehicle.specs.zeroToSixty}` : null].filter(Boolean).join(' · ');
   return (
     <div
@@ -98,8 +101,9 @@ export function ListingCard({
               ) : (
                 <span className="truncate">{team.name} <span className="text-faint">· {team.city}, {team.state}</span></span>
               )}
+              {/* Three across on a sideways screen the card is about 250px: the count gives way so the words before it are not cut. */}
               {photoCount > 1 && (
-                <span className="flex shrink-0 items-center gap-1 text-faint">
+                <span className="flex shrink-0 items-center gap-1 text-faint md:sideways:hidden">
                   <Images size={14} strokeWidth={1.75} aria-hidden />
                   <span className="tabular-nums">{photoCount}</span>
                   <span className="sr-only">photos</span>

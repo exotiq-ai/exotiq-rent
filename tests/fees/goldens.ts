@@ -122,7 +122,7 @@ export const progressEl = (root: El): El | undefined => elements(root).find((e) 
 export function panelHeaderRow(html: string): string {
   const root = parseHtml(html);
   // 44px columns since 2026-12-02 (full-size Back and Close); 40px before.
-  const row = elements(root).find((e) => e.tag === 'div' && hasClass(e, 'grid', 'flex-shrink-0', 'grid-cols-[44px_1fr_44px]'));
+  const row = elements(root).find((e) => e.tag === 'div' && hasClass(e, 'grid', 'flex-shrink-0', 'grid-cols-[2.75rem_minmax(0,1fr)_2.75rem]'));
   const progress = progressEl(root);
   if (!row || !progress) throw new Error('panel header row or progress element not found');
   return `${html.slice(row.start, progress.start)}«step-strip»`;

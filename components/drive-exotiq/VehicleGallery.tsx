@@ -222,7 +222,10 @@ export function VehicleGallery({
   );
 }
 
-/** The full-screen viewer: swipe or arrows between photos, tap to zoom, Escape to close. */
+/** The full-screen viewer: swipe or arrows between photos, tap to zoom, Escape to close.
+ *  On a short, wide screen (`sideways:`) the photo has the whole screen and the controls sit over
+ *  its corners, each on its own backdrop: with a row above and a row below, the photo there was
+ *  barely larger than on the page it was opened from. */
 function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start: number; name: string; onClose: (at: number) => void }) {
   const [at, setAt] = useState(start);
   const [zoomed, setZoomed] = useState(false);
@@ -294,9 +297,9 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
 
   return (
     <div ref={dialog} role="dialog" aria-modal="true" aria-label={`${name} photos`} className="fixed inset-0 z-[80] flex animate-[stepIn_240ms_ease-out] flex-col bg-black pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] motion-reduce:animate-none">
-      <div className="flex items-center justify-between px-4 pb-2 pt-[calc(env(safe-area-inset-top)+12px)]">
-        <span className="text-body tabular-nums text-muted" aria-live="polite">{count > 1 ? `${at + 1} / ${count}` : ''}</span>
-        <button ref={closeButton} type="button" onClick={() => onClose(at)} aria-label="Close photos" className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-ink transition hover:bg-white/10">
+      <div className="flex items-center justify-between px-4 pb-2 pt-[calc(env(safe-area-inset-top)+12px)] sideways:pointer-events-none sideways:absolute sideways:inset-x-0 sideways:top-0 sideways:z-10 sideways:pl-[max(1rem,env(safe-area-inset-left))] sideways:pr-[max(1rem,env(safe-area-inset-right))] sideways:pt-2">
+        <span className="text-body tabular-nums text-muted empty:hidden sideways:rounded-full sideways:border sideways:border-white/15 sideways:bg-black/60 sideways:px-3 sideways:py-1 sideways:text-body-sm sideways:text-ink" aria-live="polite">{count > 1 ? `${at + 1} / ${count}` : ''}</span>
+        <button ref={closeButton} type="button" onClick={() => onClose(at)} aria-label="Close photos" className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-ink transition hover:bg-white/10 sideways:pointer-events-auto sideways:ml-auto sideways:bg-black/60">
           <X size={20} />
         </button>
       </div>
@@ -322,15 +325,15 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
           </div>
         ))}
       </div>
-      <div className="flex items-center justify-center gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-3">
+      <div className="flex items-center justify-center gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-3 sideways:pointer-events-none sideways:absolute sideways:inset-x-0 sideways:bottom-0 sideways:z-10 sideways:justify-between sideways:pb-[max(0.5rem,env(safe-area-inset-bottom))] sideways:pl-[max(1rem,env(safe-area-inset-left))] sideways:pr-[max(1rem,env(safe-area-inset-right))]">
         {count > 1 && (
-          <button type="button" onClick={() => show(at - 1)} aria-label="Previous photo" className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-ink transition hover:bg-white/10">
+          <button type="button" onClick={() => show(at - 1)} aria-label="Previous photo" className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-ink transition hover:bg-white/10 sideways:pointer-events-auto sideways:bg-black/60">
             <ChevronLeft size={20} />
           </button>
         )}
-        <span className="text-body-sm text-faint" aria-live="polite">{zoomed ? 'Select the photo to zoom out' : 'Select the photo to zoom'}</span>
+        <span className="text-body-sm text-faint sideways:rounded-full sideways:bg-black/60 sideways:px-3 sideways:py-1 sideways:text-muted" aria-live="polite">{zoomed ? 'Select the photo to zoom out' : 'Select the photo to zoom'}</span>
         {count > 1 && (
-          <button type="button" onClick={() => show(at + 1)} aria-label="Next photo" className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-ink transition hover:bg-white/10">
+          <button type="button" onClick={() => show(at + 1)} aria-label="Next photo" className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-ink transition hover:bg-white/10 sideways:pointer-events-auto sideways:bg-black/60">
             <ChevronRight size={20} />
           </button>
         )}

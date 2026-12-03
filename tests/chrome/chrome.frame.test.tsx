@@ -116,8 +116,9 @@ const child = <p data-probe>child</p>;
  */
 export function splitProgress(html: string): { without: string; cut: string } {
   const root = parseHtml(html);
-  // 40px columns at the base and in the golden; 44px in a render since the tap-target edits below.
-  const row = elements(root).find((e) => e.tag === 'div' && hasClass(e, 'grid', 'flex-shrink-0') && (hasClass(e, 'grid-cols-[40px_1fr_40px]') || hasClass(e, 'grid-cols-[44px_1fr_44px]')));
+  // 40px columns at the base and in the golden; 44px since the tap-target edits below; 2.75rem (the
+  // same 44px, following the reader's text size) in a render since the text-size edit below.
+  const row = elements(root).find((e) => e.tag === 'div' && hasClass(e, 'grid', 'flex-shrink-0') && (hasClass(e, 'grid-cols-[40px_1fr_40px]') || hasClass(e, 'grid-cols-[44px_1fr_44px]') || hasClass(e, 'grid-cols-[2.75rem_minmax(0,1fr)_2.75rem]')));
   const wrap = elements(root).find((e) => e.tag === 'div' && classes(e).join(' ') === 'flex min-h-0 flex-1 flex-col');
   if (!row || !wrap) throw new Error('panel header row or children wrapper not found');
   if (wrap.start < row.end) throw new Error('children wrapper precedes the header row');
@@ -167,6 +168,18 @@ export function withTapTargetEdits(without: string): string {
   return without.replace(row, 'grid-cols-[44px_1fr_44px] items-center px-3').split(control).join('class="grid h-11 w-11 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink');
 }
 
+/**
+ * The header row's columns follow the reader's text size (2026-12-03, phone and tablet sizes): Back
+ * and Close are sized in rem, their columns were 44px, so at twice the text size the controls were
+ * wider than their columns and the page was wider than the screen. The columns are 2.75rem now (the
+ * same 44px at the usual size) and the middle one may shrink. One exact substitution.
+ */
+export function withTextSizeEdits(without: string): string {
+  const row = 'grid-cols-[44px_1fr_44px] items-center px-3';
+  if (without.split(row).length !== 2) throw new Error('text-size edit: the header row is not there exactly once');
+  return without.replace(row, 'grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center px-3');
+}
+
 describe('MP-17 AC14 golden (recorded from the base)', () => {
   it.skipIf(!process.env.MP17_RECORD_GOLDEN)('records the panel-frame golden before any source edit (MP17_RECORD_GOLDEN, never overwrites)', () => {
     const committed = lines(git('diff', '--name-only', BASE_SHA, 'HEAD')).filter(isSource);
@@ -204,7 +217,7 @@ describe('MP-17 frame', () => {
     // laptop layout's named edits (withLaptopEdits).
     for (const [name, c] of Object.entries(CASES)) {
       const base = golden.cases[name]?.without;
-      const want = base === undefined ? undefined : withTapTargetEdits(withLaptopEdits(base, c.now.closeHref as string | undefined));
+      const want = base === undefined ? undefined : withTextSizeEdits(withTapTargetEdits(withLaptopEdits(base, c.now.closeHref as string | undefined)));
       if (want === undefined) { problems.push(`${name}: no golden`); continue; }
       const { without, cut } = splitProgress(renderFrame(c.now, child));
       if (without !== want) {

@@ -8,6 +8,7 @@ import { HTitle, PhoneViewport } from '@/components/drive-exotiq/BookingChrome';
 import { FilterBar } from '@/components/browse/FilterBar';
 import { EmptyState } from '@/components/browse/EmptyState';
 import { ListingGrid } from '@/components/browse/ListingGrid';
+import { storefrontSidewaysFrameClassName } from '@/components/browse/storefrontFrame';
 import { serifStyle } from '@/components/browse/tokens';
 import { browseEnabled, getSiteMode } from '@/domain/booking/config';
 import { formatRangeLabel, formatShortDate } from '@/domain/booking/dates';
@@ -143,18 +144,21 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
   return (
     <div className={driveFontClassName}>
       <TrackView event="storefront_view" properties={{ team: team.slug }} />
-      <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${team.slug}`} layout="page" desktopNav={desktopNav} roomy>
+      <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${team.slug}`} layout="page" desktopNav={desktopNav} roomy frameClassName={storefrontSidewaysFrameClassName}>
         {/* Demo 2026-12-02 (cars first, the marketplace layout): no hero photo, operator story or
             fleet figures above the cars. The operator is one quiet line; at marketplace launch that
             line becomes the city. The cars follow the dates and filters row immediately, one per
             row on a phone and a two- or three-column grid on wide screens. */}
         <section data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
-          {/* Held sideways the screen is short and wide: the operator's name and the two pills share one
-              row (the pills take a row of their own again while the filter panel is open), so the
-              cars start higher. Every other block keeps a full row. The pills keep their own width
-              (`basis-auto`): where the row is too short for the name and both pills, they move to
-              the next row together instead of stacking beside the name. */}
-          <div className="mx-auto w-full max-w-[1136px] sideways:flex sideways:flex-wrap sideways:items-center sideways:gap-x-4 sideways:[&>*]:basis-full sideways:[&>h1]:basis-auto sideways:[&>div:nth-child(2)]:mx-0 sideways:[&>div:nth-child(2)]:mt-0 sideways:[&>div:nth-child(2)]:min-w-0 sideways:[&>div:nth-child(2)]:flex-1 sideways:[&>div:nth-child(2)]:basis-auto sideways:[&>div:nth-child(2)]:px-0 sideways:[&>div:nth-child(2):has([data-filters-open])]:basis-full">
+          {/* Held sideways the screen is short and wide: the lockup, the operator's name, the car count
+              and the two pills share one row (the pills take a row of their own again while the
+              filter panel is open), so the cars start right under it. Every other block keeps a
+              full row. In the row's order the count comes before the pills; in the markup it stays
+              after them. The jump link to the rental policies is not drawn in that row (the
+              policies themselves are where they always are, after the cars). The pills keep their own width (`basis-auto`): where the row is too short
+              they move to the next row together instead of stacking beside the name. The row does
+              not stay at the top while the page scrolls (there the screen cannot spare it). */}
+          <div className="mx-auto w-full max-w-[1136px] sideways:flex sideways:flex-wrap sideways:items-center sideways:gap-x-4 sideways:[&>*]:order-2 sideways:[&>*]:basis-full sideways:[&>h1]:order-none sideways:[&>h1]:basis-auto sideways:[&>h1]:pl-[8.5rem] sideways:[&>[data-count-row]]:order-none sideways:[&>[data-count-row]]:mt-0 sideways:[&>[data-count-row]]:basis-auto sideways:[&>[data-count-row]>a]:hidden sideways:[&>div:nth-child(2)]:static sideways:[&>div:nth-child(2)]:order-1 sideways:[&>div:nth-child(2)]:mx-0 sideways:[&>div:nth-child(2)]:mt-0 sideways:[&>div:nth-child(2)]:min-w-0 sideways:[&>div:nth-child(2)]:flex-1 sideways:[&>div:nth-child(2)]:basis-auto sideways:[&>div:nth-child(2)]:px-0 sideways:[&>div:nth-child(2)]:py-1 sideways:[&>div:nth-child(2)]:after:hidden sideways:[&>div:nth-child(2):has([data-filters-open])]:basis-full">
             <h1 className="flex animate-rise-in flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6">
               <span className="text-body-lg text-ink lg:text-title-sm" style={serifStyle}>{team.name}</span>
               <span className="text-body text-muted">{team.city}, {team.state}</span>
@@ -175,7 +179,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
                 We couldn&apos;t check availability for {formatRangeLabel(availability.start, availability.end)} just now, so every car is shown. We&apos;ll confirm your exact dates when you book.
               </p>
             )}
-            <div className="mt-3 flex items-baseline justify-between gap-3 px-0.5 max-lg:mt-1">
+            <div data-count-row className="mt-3 flex items-baseline justify-between gap-3 px-0.5 max-lg:mt-1">
               <h2 className="text-body text-muted" aria-live="polite">
                 {availability?.checked ? (
                   <>

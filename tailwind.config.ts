@@ -74,13 +74,18 @@ const config: Config = {
     },
   },
   plugins: [
-    // `sideways:` is a phone held on its side: wide, short, and below the laptop layout. Owner
-    // decision 2026-12-02 (he held his own phone sideways and the pages stayed a narrow column in the
-    // middle of the screen): these sizes get a layout of their own, in two columns.
+    // `sideways:` is a screen that is wide, short, and below the laptop layout: a phone held on its
+    // side, and a small tablet or a folding phone held that way. Owner decision 2026-12-02 (he held
+    // his own phone sideways and the pages stayed a narrow column in the middle of the screen):
+    // these sizes get a layout of their own, in two columns.
     // The lower width bound matters: on an upright phone the on-screen keyboard can leave a window
-    // that is wider than it is tall, and that must not count. A named variant, not a raw screen:
-    // a raw screen would switch off `max-lg:` and the other max- variants the pages rely on.
-    plugin(({ addVariant }) => addVariant("sideways", "@media (min-width: 568px) and (max-width: 1023.98px) and (max-height: 31.25em)")),
+    // that is wider than it is tall, and that must not count. The height bound is 45em (720px at
+    // the usual text size), 2026-12-03: it was 31.25em, and a window 500 to 720px tall and under
+    // 1024px wide got neither this layout nor room for the upright one (a car page there was a
+    // photo and a bar). From 45em up the upright tablet column takes over (`roomy` in PhoneViewport
+    // names the same number). A named variant, not a raw screen: a raw screen would switch off
+    // `max-lg:` and the other max- variants the pages rely on.
+    plugin(({ addVariant }) => addVariant("sideways", "@media (min-width: 568px) and (max-width: 1023.98px) and (max-height: 45em)")),
   ],
 };
 export default config;

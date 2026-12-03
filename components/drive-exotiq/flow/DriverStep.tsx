@@ -107,7 +107,9 @@ export function DriverStep({
     <>
       <ScreenShell>
         <GoldTitle eyebrow={stepEyebrow(2)} title="Who's driving?" sub="Takes about a minute." />
-        <div className="space-y-4">
+        {/* Sideways (`sideways:`, see driverSidewaysFrameClassName in shared.tsx) the four fields sit
+            two to a row across the whole screen, each error line still under its own field. */}
+        <div className="space-y-4 sideways:col-span-full sideways:grid sideways:grid-cols-2 sideways:gap-x-6 sideways:gap-y-2 sideways:space-y-0">
           <div>
           <label className="block">
             <span className={label}>Full name</span>
@@ -161,7 +163,7 @@ export function DriverStep({
           {msgs.email && <p id="driver-email-error" className="mt-1.5 text-body-sm leading-5 text-danger">{msgs.email}</p>}
           </div>
         </div>
-        <div className="mt-6 space-y-5">
+        <div className="mt-6 space-y-5 sideways:mt-3 sideways:space-y-3">
           {tooYoung ? (
             <div className="rounded-3xl border border-danger/45 bg-danger/10 p-4 text-body-sm leading-5 text-ink">
               <p>{ageMessage}</p>

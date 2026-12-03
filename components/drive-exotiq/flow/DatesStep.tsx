@@ -459,7 +459,9 @@ export function DatesStep({
         <GoldTitle
           eyebrow={stepEyebrow(1)}
           title="When are you driving?"
-          sub={<><span className="line-clamp-2 lg:hidden">{cart.vehicle.name} · {cart.operator.name}</span>{cart.vehicle.minRentalDays > 1 && <span className="block">{cart.vehicle.minRentalDays}-day minimum</span>}</>}
+          // Two lines at most where the step is pinned between the header and the bar; where the
+          // page scrolls (sideways, or large text: `data-cramped`) the line wraps as far as it needs.
+          sub={<><span className="line-clamp-2 sideways:line-clamp-none group-data-[cramped]/frame:line-clamp-none lg:hidden">{cart.vehicle.name} · {cart.operator.name}</span>{cart.vehicle.minRentalDays > 1 && <span className="block">{cart.vehicle.minRentalDays}-day minimum</span>}</>}
         />
         {/* The two pills show what is chosen so far, and a lighter edge marks the one the next tap on
             the calendar fills (owner decision 2026-12-02: not gold, which is for the price, the one
@@ -490,7 +492,7 @@ export function DatesStep({
             );
           })}
         </div>
-        <div className={`mt-4 px-2 pb-2 pt-1 max-[359px]:px-0 sideways:col-start-2 sideways:row-start-1 sideways:row-end-[span_20] sideways:mt-3 ${goldCard}`}>
+        <div className={`mt-4 px-2 pb-2 pt-1 max-[359px]:px-0 sideways:col-start-2 sideways:row-start-1 sideways:row-end-[span_20] sideways:mt-1 ${goldCard}`}>
           <div className="flex items-center justify-between">
             <button type="button" onClick={() => page(-1)} disabled={!canGoPrev} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Previous month"><ChevronLeft size={18} /></button>
             <span className={`${microLabelClassName} whitespace-nowrap text-muted`} aria-live="polite">{monthLabel(visibleMonth)}</span>
@@ -513,16 +515,16 @@ export function DatesStep({
         {/* The pills and the bar already say what to tap next. This line only explains the two
             marks a renter cannot guess: crossed-out days, and the dot on the earliest return day. */}
         {(monthHasTakenDay || (cart.vehicle.minRentalDays > 1 && phase === 'start')) && (
-          <div className="mt-3 text-center text-body-sm leading-5 text-faint">
+          <div className="mt-3 text-center text-body-sm leading-5 text-faint sideways:col-start-2 sideways:row-start-[21] sideways:mt-2">
             {[monthHasTakenDay ? (captureOn ? 'Crossed-out dates are taken — choose one for an alert' : 'Crossed-out dates are unavailable') : null, cart.vehicle.minRentalDays > 1 && phase === 'start' ? 'The dot marks the earliest return day' : null].filter(Boolean).join(' · ')}
           </div>
         )}
         {/* Owner decision 2026-12-02: the rail's own sentence, on the sizes that have no rail. Right
             under the calendar, so it is read before the choice is made rather than after the last scroll. */}
-        <p className="mt-3 text-body leading-6 text-muted lg:hidden">Nothing is charged until {cart.operator.name} approves your request and you pay from the secure link.</p>
+        <p className="mt-3 text-body leading-6 text-muted sideways:order-1 sideways:mt-1 sideways:text-body-sm lg:hidden">Nothing is charged until {cart.operator.name} approves your request and you pay from the secure link.</p>
         {/* One sentence announces the card's arrival; the form below keeps its own status line (MP-14). */}
         <div aria-live="polite" className="sr-only">{alertWindow && captureOn ? `Alert offer for ${formatRangeLabel(alertWindow.start, alertWindow.end)} added below.` : ''}</div>
-        <div>
+        <div className="sideways:order-1">
           {alertWindow && captureOn && (
             <div className="mt-4 rounded-xl border border-line bg-surface p-4">
               <div className="text-body font-medium text-ink">{formatRangeLabel(alertWindow.start, alertWindow.end)} is taken.</div>
@@ -538,10 +540,12 @@ export function DatesStep({
             side of a phone and half under its bar, give way to one line that says the chosen time.
             Pressing it opens the same eleven times in the phone's own picker, so nothing has to open
             under the bar. From 1024px the chips stay, wrapped onto rows. */}
-        <div className="mt-3 lg:mt-5">
-          <div className="relative flex min-h-11 items-center justify-between gap-3 rounded-lg focus-within:ring-2 focus-within:ring-gold/60 lg:block lg:min-h-0">
+        <div className="mt-3 sideways:mt-2 lg:mt-5">
+          {/* One row while it fits; with large text on a narrow phone the time moves under its label
+              instead of pushing the page wider than the screen. */}
+          <div className="relative flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg focus-within:ring-2 focus-within:ring-gold/60 lg:block lg:min-h-0">
             <div id="pickup-time-label" className="text-body-sm text-faint">Pickup time</div>
-            <div aria-hidden className="flex items-baseline gap-2 text-body lg:hidden">
+            <div aria-hidden className="flex flex-wrap items-baseline gap-x-2 text-body lg:hidden">
               <span className="font-medium tabular-nums text-ink">{PICKUP_TIMES.some((t) => t.value === cart.pickupTime && t.label !== t.value) ? `${cart.pickupTime}+` : cart.pickupTime}</span>
               <span className="text-body-sm text-muted underline decoration-line underline-offset-4">Change</span>
             </div>
