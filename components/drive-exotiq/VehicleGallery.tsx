@@ -91,11 +91,12 @@ export function VehicleGallery({
 
   return (
     <>
-      {/* In a short window below the laptop layout (a phone held sideways) the photo is a fixed share
-          of the height, not 3:2 of the width: the car's name fits between it and the pinned bar,
-          so the first screen says what the car is, what it costs and how to book it. A height, not
-          a max-height: with a ratio set, a max-height would narrow the box instead. */}
-      <div className="group/gallery relative -mx-4 mt-[-4px] aspect-[3/2] overflow-hidden bg-surface max-lg:[@media(max-height:31.25em)]:aspect-auto max-lg:[@media(max-height:31.25em)]:h-[42dvh] lg:mx-0 lg:mt-0 lg:aspect-[16/10] lg:rounded-3xl">
+      {/* In a short and narrow window (an upright phone with little height left) the photo is a fixed
+          share of the height, not 3:2 of the width: the car's name fits between it and the pinned
+          bar. A height, not a max-height: with a ratio set, a max-height would narrow the box
+          instead. Held sideways (`sideways:`) the photo is the page's left column and stays put
+          while the right column scrolls: see VehicleEntryPage. */}
+      <div className="group/gallery relative -mx-4 mt-[-4px] aspect-[3/2] overflow-hidden bg-surface max-[567px]:[@media(max-height:31.25em)]:aspect-auto max-[567px]:[@media(max-height:31.25em)]:h-[42dvh] sideways:sticky sideways:top-2 sideways:col-start-1 sideways:row-start-2 sideways:row-end-[span_40] sideways:mx-0 sideways:mt-0 sideways:aspect-[16/10] sideways:rounded-2xl lg:mx-0 lg:mt-0 lg:aspect-[16/10] lg:rounded-3xl">
         {count === 0 ? (
           // The card's own "no photos" tile (ListingPhotoPlaceholder), so a car without a photo looks
           // the same on the list and on its page. Written out here: the card's module is server-only.
@@ -215,7 +216,7 @@ export function VehicleGallery({
           card: gold and white type only ever sit on #0D0F14 or #161922, never on a
           photo, so contrast is a property of the design rather than a property of
           whichever image a tenant uploaded. */}
-      <div className="mt-4 animate-rise-in [animation-delay:120ms]">
+      <div className="mt-4 animate-rise-in [animation-delay:120ms] sideways:order-1 sideways:col-start-2 sideways:mt-0">
         {/* Owner decision 2026-12-02: the daily rate shows once per screen (the bar on a phone, the
             booking card on a laptop), so it is no longer above the title. The operator's name (with
             the year, where the name does not carry it) and the pickup town sit under the title. */}

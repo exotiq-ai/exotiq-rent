@@ -16,6 +16,7 @@ import { localTodayIso, rangeIsBookable } from '@/domain/booking/availability';
 import { recomputeBookingCart } from './flow/state';
 import type { BookingCart, Operator, Vehicle } from '@/domain/booking/types';
 import { DatesStep, type DatesPhase } from './flow/DatesStep';
+import { datesSidewaysFrameClassName } from './flow/shared';
 import { DriverStep } from './flow/DriverStep';
 import { ReviewStep } from './flow/ReviewStep';
 import { FLOW_STEPS, shouldRequestQuote } from './flow/steps';
@@ -224,6 +225,7 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
 
   return (
     <BookingChrome
+      frameClassName={step === 1 ? datesSidewaysFrameClassName : undefined}
       step={step}
       onBack={back}
       closeHref={`/${cart.operator.slug}`}

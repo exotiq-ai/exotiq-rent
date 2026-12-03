@@ -78,6 +78,28 @@ export function ScreenShell({ children, stickySafe = true }: { children: ReactNo
   );
 }
 
+/**
+ * The Dates step on a phone held sideways (owner decision 2026-12-02; `sideways:` in
+ * tailwind.config.ts). Classes for the booking frame, used while the Dates step is the one showing.
+ *
+ * Two columns on the frame's own grid: the calendar on the right, from the top of the screen, and
+ * everything else in reading order on the left (back and close, progress, the title, the two
+ * pills, the sentence about charging, the pickup time, then the total and Continue). The window
+ * scrolls; nothing is pinned. The frame's inner wrapper and the step's shell step aside
+ * (`contents`) so their blocks sit on the grid. The calendar card places itself in the second
+ * column (see DatesStep); the rest flow down the first. The action bar keeps its place in the
+ * markup and drops its border, shadow and side padding here; the cookie line goes after it.
+ */
+export const datesSidewaysFrameClassName = [
+  'sideways:grid sideways:max-w-none sideways:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sideways:content-start sideways:items-start sideways:gap-x-6 sideways:border-x-0',
+  'sideways:[&>div:last-child]:contents sideways:[&_.animate-step-in]:contents',
+  // The frame holds the side gutters here (see PhoneViewport), so the header row and the progress
+  // bar give up their own and line up with the title.
+  'sideways:[&>div:first-child]:px-0 sideways:[&>nav]:px-0',
+  'sideways:[&_[data-cookie-controls]]:order-1',
+  'sideways:[&_[data-chrome=pinned-bar]]:border-t-0 sideways:[&_[data-chrome=pinned-bar]]:bg-transparent sideways:[&_[data-chrome=pinned-bar]]:px-0 sideways:[&_[data-chrome=pinned-bar]]:shadow-none',
+].join(' ');
+
 export function Sticky({ children }: { children: ReactNode }) {
   return (
     <div data-chrome="pinned-bar" className={stickyBarClassName}>

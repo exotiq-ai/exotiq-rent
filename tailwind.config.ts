@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 // The palette is defined once, in components/browse/tokens.ts (MP-15). Relative
 // path on purpose: Tailwind loads this file with its own TS loader, not webpack,
 // so the `@/` alias does not resolve here.
@@ -72,6 +73,14 @@ const config: Config = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // `sideways:` is a phone held on its side: wide, short, and below the laptop layout. Owner
+    // decision 2026-12-02 (he held his own phone sideways and the pages stayed a narrow column in the
+    // middle of the screen): these sizes get a layout of their own, in two columns.
+    // The lower width bound matters: on an upright phone the on-screen keyboard can leave a window
+    // that is wider than it is tall, and that must not count. A named variant, not a raw screen:
+    // a raw screen would switch off `max-lg:` and the other max- variants the pages rely on.
+    plugin(({ addVariant }) => addVariant("sideways", "@media (min-width: 568px) and (max-width: 1023.98px) and (max-height: 31.25em)")),
+  ],
 };
 export default config;

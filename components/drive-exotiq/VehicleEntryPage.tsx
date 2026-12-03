@@ -14,6 +14,24 @@ import { CookieControls } from '@/components/analytics/CookieControls';
 import { ctaClassName, elevatedClassName, eyebrowClassName, stickyBarClassName, stickyBelowBarClassName } from '@/components/browse/tokens';
 import { SiteFooter } from '@/components/browse/SiteFooter';
 
+// A phone held sideways (owner decision 2026-12-02; `sideways:` in tailwind.config.ts). The page
+// is two columns on the frame's own grid: the photo on the left, staying put, and on the right the
+// name, then the price and the button, then the facts. The window scrolls; nothing is pinned.
+// The wrappers between the frame and those blocks step aside (`sideways:contents` below) so the
+// blocks themselves sit on the grid, and the action bar, which stays where it always is in the
+// markup, is placed by order right under the name.
+export const carSidewaysFrameClassName = [
+  'sideways:grid sideways:h-auto sideways:min-h-dvh sideways:grid-cols-[minmax(0,45%)_minmax(0,1fr)] sideways:content-start sideways:items-start sideways:gap-x-5 sideways:overflow-visible',
+  'sideways:[&>[data-chrome=mobile-bar]]:col-span-full',
+  // The boxes between the frame and the page's blocks step aside: the frame's own inner wrapper,
+  // the scroller, and the two wrappers inside it. Written here, as selectors from the frame, so
+  // the scroller's and the wrappers' own class strings stay exactly as the bar tests pin them.
+  'sideways:[&>div:last-child]:contents sideways:[&_[data-scroll-root]]:contents sideways:[&_[data-scroll-root]>div:not([data-cookie-controls])]:contents sideways:[&_[data-scroll-root]>div:not([data-cookie-controls])>div]:contents',
+  // The cookie line and the footer close the page, across both columns.
+  'sideways:[&_[data-cookie-controls]]:order-4 sideways:[&_[data-cookie-controls]]:col-span-full sideways:[&_footer]:order-4 sideways:[&_footer]:col-span-full',
+  'sideways:[&_[data-chrome=pinned-bar]]:order-2 sideways:[&_[data-chrome=pinned-bar]]:col-start-2 sideways:[&_[data-chrome=pinned-bar]]:border-t-0 sideways:[&_[data-chrome=pinned-bar]]:bg-transparent sideways:[&_[data-chrome=pinned-bar]]:px-0 sideways:[&_[data-chrome=pinned-bar]]:pb-1 sideways:[&_[data-chrome=pinned-bar]]:pt-3 sideways:[&_[data-chrome=pinned-bar]]:shadow-none',
+].join(' ');
+
 export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { operatorSlug: string; vehicleSlug: string; dates?: { start: string; end: string } }) {
   const teamSlug = operatorSlug;
   const result = await getPublicVehicleContext(teamSlug, vehicleSlug);
@@ -71,8 +89,9 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
     </>
   );
 
+
   return (
-    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${operator.slug}`} layout="page" desktopNav={desktopNav} roomy backHref={dates ? `/${operator.slug}?start=${dates.start}&end=${dates.end}` : `/${operator.slug}`} backLabel="All cars">
+    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${operator.slug}`} layout="page" desktopNav={desktopNav} roomy frameClassName={carSidewaysFrameClassName} backHref={dates ? `/${operator.slug}?start=${dates.start}&end=${dates.end}` : `/${operator.slug}`} backLabel="All cars">
       <div data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-12">
           <div className="min-w-0">
@@ -89,7 +108,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
 
             {/* Phone only — from lg the same facts live in the booking aside. Demo 2026-12-02: the renter's
                 facts (rate, minimum, age) come before the performance specs. */}
-            <div className="mt-5 rounded-2xl border border-line bg-surface p-4 lg:hidden">
+            <div className="mt-5 rounded-2xl border border-line bg-surface p-4 sideways:order-3 sideways:col-start-2 lg:hidden">
               <h2 className="mb-3 flex items-center gap-2 text-body font-medium"><CalendarDays size={16} className="text-muted" />Rental details</h2>
               {/* Owner decision 2026-12-02: the daily rate shows once per screen (the bar below on a phone).
                   This box keeps what the bar does not say, in the booking card's own rows. */}
@@ -101,7 +120,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
             </div>
 
             {specs.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 gap-2 lg:mt-6 lg:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-2 sideways:order-3 sideways:col-start-2 lg:mt-6 lg:grid-cols-4">
               {specs.map((spec) => (
                 <div key={spec.label} className="rounded-xl border border-line bg-surface p-[14px]">
                   <div className={`${eyebrowClassName} text-faint`}>{spec.label}</div>
@@ -115,7 +134,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
             </div>
             )}
 
-            <div className="mt-4 rounded-xl border border-line bg-surface p-4">
+            <div className="mt-4 rounded-xl border border-line bg-surface p-4 sideways:order-3 sideways:col-start-2">
               <h2 className="mb-3 flex items-center gap-2 text-body font-medium"><MapPin size={16} className="text-muted" />Pickup</h2>
               {/* The venue name only renders when it is real. Live reads have none, and
                   a fabricated one repeated the operator and the word "pickup". */}
@@ -126,7 +145,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
               <p className={`${pickupHasPlace ? 'mt-2 ' : ''}text-body-sm leading-5 text-muted`}>{operator.name} confirms the exact address before pickup.</p>
             </div>
 
-            <div className="mt-4 rounded-xl border border-line bg-surface p-4 tabular-nums">
+            <div className="mt-4 rounded-xl border border-line bg-surface p-4 tabular-nums sideways:order-3 sideways:col-start-2">
               <h2 className="mb-3 flex items-center gap-2 text-body font-medium"><ShieldCheck size={16} className="text-muted" />How it works</h2>
               {/* Was: "Verify driver and insurance documents" (insurance verification is
                   not built) and "before single Stripe Checkout" (there are two charges,

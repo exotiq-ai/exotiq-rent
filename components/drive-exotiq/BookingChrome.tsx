@@ -87,6 +87,7 @@ export function PhoneViewport({
   backLabel = 'Back',
   flow = false,
   roomy = false,
+  frameClassName = '',
 }: {
   /** 'panel' only: the flow step the progress marks current. Without it no progress renders. */
   step?: number;
@@ -119,6 +120,9 @@ export function PhoneViewport({
    * its upper bound: an arbitrary media variant is emitted after the `lg:` rules and would
    * otherwise also win on every laptop (tests/chrome/chrome.widths.test.tsx reads the cascade). */
   roomy?: boolean;
+  /** Extra classes for the frame itself (the column that holds the header, the page and the
+   * action bar). The car page and the booking steps use it for their sideways layouts. */
+  frameClassName?: string;
 }) {
   const page = layout === 'page';
   const panel = layout === 'panel';
@@ -206,8 +210,17 @@ export function PhoneViewport({
   // surface's one elevated element). From 481px, where the 480px cage stops
   // filling the viewport, a side hairline frames it; 'page' cancels it from lg,
   // where the frame opens into the transparent 1200px page.
+  // A phone held sideways (`sideways:`, see tailwind.config.ts): a page's frame takes the whole
+  // width and its side hairlines go. What the page does with the width is the page's own business
+  // (`frameClassName`): the car page lays itself out in two columns on this frame's grid.
+  // Sideways, a phone's notch and its home indicator sit at the two ends of the screen. A frame
+  // that lays itself out there (`frameClassName`) has dropped its page's own side padding, so the
+  // frame holds the gutters: 16px, or the inset where that is more. A frame that only widens keeps
+  // its page's padding and adds the inset alone.
+  const sidewaysGutters = 'sideways:pl-[max(1rem,env(safe-area-inset-left))] sideways:pr-[max(1rem,env(safe-area-inset-right))]';
+  const sidewaysPage = `sideways:max-w-none sideways:border-x-0${frameClassName ? '' : ' sideways:pl-[env(safe-area-inset-left)] sideways:pr-[env(safe-area-inset-right)]'}`;
   const frameDesktop = page
-    ? `${roomy ? 'sm:max-lg:[@media(min-height:600px)]:max-w-[720px] ' : ''}lg:h-auto lg:max-w-[1200px] lg:overflow-visible lg:border-0 lg:bg-transparent`
+    ? `${roomy ? 'sm:max-lg:[@media(min-height:600px)]:max-w-[720px] ' : ''}${sidewaysPage} lg:h-auto lg:max-w-[1200px] lg:overflow-visible lg:border-0 lg:bg-transparent`
     : panel
       ? flow
         ? 'group/frame data-[cramped]:h-auto data-[cramped]:min-h-dvh data-[cramped]:overflow-visible [@media(max-height:31.25em)]:h-auto [@media(max-height:31.25em)]:min-h-dvh [@media(max-height:31.25em)]:overflow-visible lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'
@@ -238,7 +251,7 @@ export function PhoneViewport({
             scroll internally — with min-h alone the frame grows to content and
             the "sticky" footer lands below the fold. Compact cookie controls
             are inside that footer, not above the frame. */}
-        <div ref={frameRef} data-flow-frame={flow ? '' : undefined} className={`relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-panel min-[481px]:border-x min-[481px]:border-line ${frameDesktop}`}>
+        <div ref={frameRef} data-flow-frame={flow ? '' : undefined} className={`relative mx-auto flex h-dvh w-full max-w-[480px] flex-col overflow-hidden bg-panel min-[481px]:border-x min-[481px]:border-line ${frameDesktop}${frameClassName ? ` ${frameClassName} ${sidewaysGutters}` : ''}`}>
           {page
             ? (
               // Below lg the storefront and vehicle detail are pages, not booking
@@ -284,8 +297,8 @@ export function PhoneViewport({
   );
 }
 
-export function BookingChrome({ step, children, onBack, closeHref, rail, backHref, backLabel }: { step: number; children: ReactNode; onBack?: () => void; closeHref?: string; rail?: ReactNode; backHref?: string; backLabel?: string }) {
-  return <PhoneViewport step={step} onBack={onBack} closeHref={closeHref} layout="panel" rail={rail} backHref={backHref} backLabel={backLabel} flow className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]">{children}</PhoneViewport>;
+export function BookingChrome({ step, children, onBack, closeHref, rail, backHref, backLabel, frameClassName }: { step: number; children: ReactNode; onBack?: () => void; closeHref?: string; rail?: ReactNode; backHref?: string; backLabel?: string; frameClassName?: string }) {
+  return <PhoneViewport step={step} onBack={onBack} closeHref={closeHref} layout="panel" rail={rail} backHref={backHref} backLabel={backLabel} flow frameClassName={frameClassName} className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]">{children}</PhoneViewport>;
 }
 
 /**

@@ -10,9 +10,10 @@ export function ListingGrid({ listings, dates, variant = 'marketplace', wide = f
   const storefront = variant === 'storefront';
   // Demo 2026-12-02 (cars first): the storefront grid uses the full page width now the side column
   // is gone. One car per row on a phone, two from 640px, three on wide screens once the fleet has
-  // six or more cars (four cars in three columns would leave one alone on its row).
+  // six or more cars (four cars in three columns would leave one alone on its row). A phone held
+  // sideways has the whole width (see `sideways:` in tailwind.config.ts): three across there too.
   return (
-    <div className={storefront ? `grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6 ${wide ? 'xl:grid-cols-3' : ''}` : 'grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3'}>
+    <div className={storefront ? `grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6 ${wide ? 'sideways:grid-cols-3 xl:grid-cols-3' : 'sideways:grid-cols-2'}` : 'grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3'}>
       {listings.map((listing, index) => (
         <ListingCard
           key={`${listing.team.slug}/${listing.vehicle.slug}`}
