@@ -11,8 +11,8 @@
   "paid-FX-T1S1P1.html": "bf4f765e201c4f1dd51d184cabccbac0f850fdc9c3a2847a2e014e07c6c4dec0",
   "requested-FX-T1S1P1.html": "13b71890cfd3feb74f88a1ab98030a6f665440d22512d4c9fe98745155ca5e28",
   "mock-confirmation.html": "2b3bd00f9cf37777a69fa37c2a0b59e7ddae457cf839f2b9101f470c967dd631",
-  "storefront-about.html": "fa82dad0074ffe48d7692400281433a81658bd482112e01775ed03baeb00201d",
-  "storefront-no-about.html": "fa82dad0074ffe48d7692400281433a81658bd482112e01775ed03baeb00201d",
+  "storefront-about.html": "91878c51a2f73e60c82d3886f0ff572e3291d7f11ca4073f0ddb06a54461b208",
+  "storefront-no-about.html": "91878c51a2f73e60c82d3886f0ff572e3291d7f11ca4073f0ddb06a54461b208",
   "bookingflow-first-render.html": "92b92c662093cf9de0afd95e9f4a3f1517a88e60c232b9898cde3d8746d2877b",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
@@ -120,6 +120,14 @@
     "storefront-about.html",
     "storefront-no-about.html",
     "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "2026-12-02 owner decisions after round 4 of the design review: the storefront card photo is 16:10 on phones as well; 'choose' in place of 'tap' in the date hints",
+   "on": "2026-12-03",
+   "files": [
+    "storefront-about.html",
+    "storefront-no-about.html"
    ]
   }
  ]

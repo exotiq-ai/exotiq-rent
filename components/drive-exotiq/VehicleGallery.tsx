@@ -320,7 +320,7 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
             <ChevronLeft size={20} />
           </button>
         )}
-        <span className="text-body-sm text-faint" aria-live="polite">{zoomed ? 'Tap the photo to zoom out' : 'Tap the photo to zoom'}</span>
+        <span className="text-body-sm text-faint" aria-live="polite">{zoomed ? 'Select the photo to zoom out' : 'Select the photo to zoom'}</span>
         {count > 1 && (
           <button type="button" onClick={() => show(at + 1)} aria-label="Next photo" className="grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/5 text-ink transition hover:bg-white/10">
             <ChevronRight size={20} />

@@ -52,11 +52,17 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   const bookHref = dates ? `/${operator.slug}/${vehicle.slug}/book?start=${dates.start}&end=${dates.end}` : `/${operator.slug}/${vehicle.slug}/book`;
   // MP-14: the heart beside the book button, desktop and phone.
   const saveCar = { team_slug: operator.slug, vehicle_slug: vehicle.slug, name: vehicle.name, href: `/${operator.slug}/${vehicle.slug}`, priceCents: vehicle.dailyRateCents, team_name: operator.name };
+  // Owner decision 2026-12-02 (design review): with dates already chosen the page still shows a
+  // daily rate, and the total, with fees, is one screen on. One line says so. It states no figure
+  // and asks nothing of the server.
   const yourDates = dates ? (
-    <p className="mb-2 flex items-center justify-between text-body-sm text-muted">
+    <>
+    <p className="flex items-center justify-between text-body-sm text-muted">
       <span>Your dates: <span className="text-ink">{formatRangeLabel(dates.start, dates.end)}</span></span>
       <Link href={`/${operator.slug}?start=${dates.start}&end=${dates.end}`} className="shrink-0 underline decoration-line underline-offset-4 hover:text-ink [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center">Change dates</Link>
     </p>
+    <p className="mb-2 text-body-sm text-muted">Total with fees on the next step.</p>
+    </>
   ) : null;
   const desktopNav = (
     <>

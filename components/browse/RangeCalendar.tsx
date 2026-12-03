@@ -108,7 +108,8 @@ export function RangeCalendar({
     setEnd(iso);
   };
 
-  const status = !start ? 'Tap your pickup day' : !end ? `Pickup ${formatShortDate(start)} · now tap your return day` : formatRangeLabel(start, end);
+  // Owner decision 2026-12-02: "choose", which reads right under a finger and under a mouse (it was "tap").
+  const status = !start ? 'Choose your pickup day' : !end ? `Pickup ${formatShortDate(start)} · now choose your return day` : formatRangeLabel(start, end);
   const canPrev = compareMonthKeys(month, minMonth) > 0;
   const canNext = compareMonthKeys(month, maxMonth) < 0;
   const total = daysInMonth(month);

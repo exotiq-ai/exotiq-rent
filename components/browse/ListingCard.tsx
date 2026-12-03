@@ -52,7 +52,10 @@ export function ListingCard({
   // Storefront: only what the headline does not already say (see storefrontProvenance).
   const provenance = context === 'storefront' ? storefrontProvenance(vehicle.name, vehicle.year, vehicle.make) : null;
   // Demo 2026-12-02: wider photos on a storefront from 640px, so two rows of cars fit a laptop screen.
-  const aspect = context === 'storefront' ? ' sm:aspect-[16/10]' : '';
+  // Owner decision later the same day (design review): the same 16:10 on phones, one shape at every
+  // size and a shorter list. Written as two variants, not as a plain class: a plain `aspect-[16/10]`
+  // is emitted before the frame's own `aspect-[4/3]` in the stylesheet and would lose to it.
+  const aspect = context === 'storefront' ? ' max-sm:aspect-[16/10] sm:aspect-[16/10]' : '';
   return (
     <div
       className={`group h-full ${cardShellClassName}${index !== undefined ? ' animate-rise-in' : ''}`}

@@ -381,7 +381,7 @@ export function DatesStep({
     phase === 'empty' ? (
       <BarSummary title="Choose your dates" caption={<span className="lg:hidden">{rateLine}</span>} />
     ) : phase === 'start' ? (
-      <BarSummary title={`Pickup ${formatShortDate(cart.dates.start)}`} caption="Now tap your return day" />
+      <BarSummary title={`Pickup ${formatShortDate(cart.dates.start)}`} caption="Now choose your return day" />
     ) : total.amountCents != null || total.pending ? (
       <BarSummary amountCents={total.amountCents} pending={total.pending} caption={totalLine} />
     ) : (
@@ -478,7 +478,7 @@ export function DatesStep({
             const words = (
               <>
                 <span className="block text-body-sm text-faint">{p.label}</span>
-                <span className={`block text-body font-medium ${p.value ? 'text-ink' : 'text-faint'}`}>{p.value ?? (p.next ? 'Tap a day' : '—')}</span>
+                <span className={`block text-body font-medium ${p.value ? 'text-ink' : 'text-faint'}`}>{p.value ?? (p.next ? 'Choose a day' : '—')}</span>
               </>
             );
             // A button only once it holds a day to change; before that it is a plain readout.
@@ -513,7 +513,7 @@ export function DatesStep({
             marks a renter cannot guess: crossed-out days, and the dot on the earliest return day. */}
         {(monthHasTakenDay || (cart.vehicle.minRentalDays > 1 && phase === 'start')) && (
           <div className="mt-3 text-center text-body-sm leading-5 text-faint">
-            {[monthHasTakenDay ? (captureOn ? 'Crossed-out dates are taken — tap one for an alert' : 'Crossed-out dates are unavailable') : null, cart.vehicle.minRentalDays > 1 && phase === 'start' ? 'The dot marks the earliest return day' : null].filter(Boolean).join(' · ')}
+            {[monthHasTakenDay ? (captureOn ? 'Crossed-out dates are taken — choose one for an alert' : 'Crossed-out dates are unavailable') : null, cart.vehicle.minRentalDays > 1 && phase === 'start' ? 'The dot marks the earliest return day' : null].filter(Boolean).join(' · ')}
           </div>
         )}
         {/* Owner decision 2026-12-02: the rail's own sentence, on the sizes that have no rail. Right
