@@ -399,7 +399,7 @@ export function DatesStep({
     const tabStop = calendarTabStop([cursor, startIso, todayIso], monthPrefix, dayTakesFocus, isoDate(month.year, month.month, 1), isoDate(month.year, month.month, totalDays));
     return (
       <div data-calendar="month" className="grid grid-cols-7 px-0.5 text-center text-body">
-        {Array.from({ length: leadingBlanks }).map((_, index) => <span key={`blank-${index}`} className="h-11" />)}
+        {Array.from({ length: leadingBlanks }).map((_, index) => <span key={`blank-${index}`} className="h-11 sideways:h-10" />)}
         {Array.from({ length: totalDays }, (_, i) => i + 1).map((day) => {
           const iso = isoDate(month.year, month.month, day);
           const blocked = isBlocked(iso);
@@ -429,7 +429,7 @@ export function DatesStep({
               // MP-11: hover fill and keyboard ring are drawn on the same 34px
               // disc the selected/today states use (a `before:` layer under
               // the number), so the grid never mixes two circle sizes.
-              className="relative h-11 text-muted outline-none transition-colors before:pointer-events-none before:absolute before:left-1/2 before:top-1/2 before:h-[34px] before:w-[34px] before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full enabled:hover:text-ink enabled:hover:before:bg-surface focus-visible:before:ring-2 focus-visible:before:ring-gold/60 disabled:cursor-not-allowed disabled:text-dim data-[taken]:text-dim data-[taken]:hover:text-dim2 before:transition-transform before:duration-100 enabled:active:before:bg-surface active:before:scale-[0.96] motion-reduce:active:before:scale-100"
+              className="relative h-11 text-muted outline-none transition-colors sideways:h-10 before:pointer-events-none before:absolute before:left-1/2 before:top-1/2 before:h-[34px] before:w-[34px] before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full enabled:hover:text-ink enabled:hover:before:bg-surface focus-visible:before:ring-2 focus-visible:before:ring-gold/60 disabled:cursor-not-allowed disabled:text-dim data-[taken]:text-dim data-[taken]:hover:text-dim2 before:transition-transform before:duration-100 enabled:active:before:bg-surface active:before:scale-[0.96] motion-reduce:active:before:scale-100"
               aria-pressed={inRange}
               aria-label={`${longDate(iso)}${blocked ? (iso >= todayIso && captureOn ? ', taken — get an alert' : ', unavailable') : isStart ? ', pickup day' : isEnd ? ', return day' : ''}`}
               aria-current={iso === todayIso ? 'date' : undefined}
@@ -445,7 +445,7 @@ export function DatesStep({
             </button>
           );
         })}
-        {Array.from({ length: 42 - leadingBlanks - totalDays }).map((_, index) => <span key={`tail-${index}`} className="h-11" />)}
+        {Array.from({ length: 42 - leadingBlanks - totalDays }).map((_, index) => <span key={`tail-${index}`} className="h-11 sideways:h-10" />)}
       </div>
     );
   };
@@ -490,7 +490,7 @@ export function DatesStep({
             );
           })}
         </div>
-        <div className={`mt-4 px-2 pb-2 pt-1 max-[359px]:px-0 ${goldCard}`}>
+        <div className={`mt-4 px-2 pb-2 pt-1 max-[359px]:px-0 sideways:col-start-2 sideways:row-start-1 sideways:row-end-[span_20] sideways:mt-3 ${goldCard}`}>
           <div className="flex items-center justify-between">
             <button type="button" onClick={() => page(-1)} disabled={!canGoPrev} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Previous month"><ChevronLeft size={18} /></button>
             <span className={`${microLabelClassName} whitespace-nowrap text-muted`} aria-live="polite">{monthLabel(visibleMonth)}</span>

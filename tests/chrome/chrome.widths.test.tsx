@@ -19,6 +19,8 @@ vi.mock('@/components/drive-exotiq/fonts', () => ({ driveFontClassName: 'font-va
 vi.mock('next/navigation', () => ({ usePathname: () => '/exotiq', useRouter: () => ({ push() {}, back() {}, replace() {}, refresh() {} }) }));
 
 import { BookingChrome, PhoneViewport } from '@/components/drive-exotiq/BookingChrome';
+import { carSidewaysFrameClassName } from '@/components/drive-exotiq/VehicleEntryPage';
+import { datesSidewaysFrameClassName } from '@/components/drive-exotiq/flow/shared';
 import config from '../../tailwind.config';
 import { compileWith } from '../design/lib/scan.mjs';
 import { classes, elements, parseHtml } from '../fees/fixtures';
@@ -84,8 +86,9 @@ describe('the frame is as wide as each screen size means it to be (compiled styl
     const frame = frameClasses(renderToStaticMarkup(createElement(Frame, { layout: 'page', closeHref: '/exotiq', roomy: true }, child)));
     expect(await resolved(frame, 'max-width', PHONE)).toBe('480px');
     expect(await resolved(frame, 'max-width', SMALL_PHONE)).toBe('480px');
-    // A phone on its side is wide but short: it keeps the phone column.
-    expect(await resolved(frame, 'max-width', LANDSCAPE)).toBe('480px');
+    // A phone on its side is wide but short. It kept the phone column until the owner held his own
+    // phone sideways (2026-12-02): now the frame takes the whole width there (see `sideways:`).
+    expect(await resolved(frame, 'max-width', LANDSCAPE)).toBe('none');
     expect(await resolved(frame, 'max-width', TABLET)).toBe('720px');
     for (const laptop of LAPTOPS) expect(await resolved(frame, 'max-width', laptop), `${laptop.w}x${laptop.h}`).toBe('1200px');
   });
@@ -103,17 +106,62 @@ describe('the frame is as wide as each screen size means it to be (compiled styl
     for (const laptop of LAPTOPS) expect(await resolved(frame, 'max-width', laptop), `${laptop.w}x${laptop.h}`).toBe('540px');
   });
 
-  it('the storefront and the car page keep the pinned-bar frame in a short phone window', async () => {
-    // 2026-12-02 (design review). Round 3 let the car page scroll as a page when a phone is held
-    // sideways; rounds 4 and 5 found the price and the button three screens down there. The frame
-    // is a fixed-height column again at every size below the laptop layout (the photo is held to
-    // 42% of the height instead, in VehicleGallery), and takes its content's height from 1024px.
+  // Owner decision 2026-12-02: a phone held sideways gets a layout of its own (`sideways:` in
+  // tailwind.config.ts: at least 568px wide, under the laptop layout, and no taller than 31.25em).
+  // These read the frame's real display, height and width at such sizes, and at the sizes on
+  // either side that must NOT get it: upright phones, an upright phone whose on-screen keyboard
+  // has left a window wider than it is tall, tablets and laptops.
+  const SIDEWAYS: Viewport[] = [LANDSCAPE, { w: 915, h: 300 }, { w: 667, h: 375 }, { w: 568, h: 320 }, { w: 932, h: 430 }];
+  const NOT_SIDEWAYS: Viewport[] = [PHONE, SMALL_PHONE, TABLET, { w: 360, h: 300 }, { w: 412, h: 380 }, { w: 800, h: 600 }];
+
+  it('the storefront keeps its own scroller sideways and takes the whole width', async () => {
     const frame = frameClasses(renderToStaticMarkup(createElement(Frame, { layout: 'page', closeHref: '/exotiq', roomy: true }, child)));
-    for (const below of [PHONE, SMALL_PHONE, TABLET, LANDSCAPE]) {
-      expect(await resolved(frame, 'height', below), `${below.w}x${below.h}`).toBe('100dvh');
-      expect(await resolved(frame, 'overflow', below), `${below.w}x${below.h}`).toBe('hidden');
+    for (const v of SIDEWAYS) {
+      expect(await resolved(frame, 'max-width', v), `${v.w}x${v.h}`).toBe('none');
+      expect(await resolved(frame, 'height', v), `${v.w}x${v.h}`).toBe('100dvh');
+      expect(await resolved(frame, 'display', v), `${v.w}x${v.h}`).toBe('flex');
     }
-    for (const laptop of [...LAPTOPS, { w: 1280, h: 480 }]) expect(await resolved(frame, 'height', laptop), `${laptop.w}x${laptop.h}`).toBe('auto');
+    for (const v of [PHONE, SMALL_PHONE, { w: 360, h: 300 }, { w: 412, h: 380 }]) expect(await resolved(frame, 'max-width', v), `${v.w}x${v.h}`).toBe('480px');
+  });
+
+  it('the car page is a two-column grid on a scrolling page sideways, and the pinned-bar column everywhere else below the laptop layout', async () => {
+    const frame = frameClasses(renderToStaticMarkup(createElement(Frame, { layout: 'page', closeHref: '/exotiq', roomy: true, frameClassName: carSidewaysFrameClassName }, child)));
+    for (const v of SIDEWAYS) {
+      expect(await resolved(frame, 'display', v), `${v.w}x${v.h}`).toBe('grid');
+      expect(await resolved(frame, 'height', v), `${v.w}x${v.h}`).toBe('auto');
+      expect(await resolved(frame, 'overflow', v), `${v.w}x${v.h}`).toBe('visible');
+      expect(await resolved(frame, 'max-width', v), `${v.w}x${v.h}`).toBe('none');
+    }
+    for (const v of NOT_SIDEWAYS) {
+      expect(await resolved(frame, 'display', v), `${v.w}x${v.h}`).toBe('flex');
+      expect(await resolved(frame, 'height', v), `${v.w}x${v.h}`).toBe('100dvh');
+      expect(await resolved(frame, 'overflow', v), `${v.w}x${v.h}`).toBe('hidden');
+    }
+    for (const laptop of [...LAPTOPS, { w: 1280, h: 480 }]) {
+      expect(await resolved(frame, 'display', laptop), `${laptop.w}x${laptop.h}`).toBe('flex');
+      expect(await resolved(frame, 'height', laptop), `${laptop.w}x${laptop.h}`).toBe('auto');
+      expect(await resolved(frame, 'max-width', laptop), `${laptop.w}x${laptop.h}`).toBe('1200px');
+    }
+  });
+
+  it('the Dates step is a two-column grid sideways and the phone column or the laptop panel everywhere else', async () => {
+    const frame = frameClasses(renderToStaticMarkup(createElement(Chrome, { step: 1, closeHref: '/exotiq', frameClassName: datesSidewaysFrameClassName }, child)));
+    for (const v of SIDEWAYS) {
+      expect(await resolved(frame, 'display', v), `${v.w}x${v.h}`).toBe('grid');
+      expect(await resolved(frame, 'max-width', v), `${v.w}x${v.h}`).toBe('none');
+    }
+    for (const v of NOT_SIDEWAYS) {
+      expect(await resolved(frame, 'display', v), `${v.w}x${v.h}`).toBe('flex');
+      expect(await resolved(frame, 'max-width', v), `${v.w}x${v.h}`).toBe('480px');
+    }
+    for (const laptop of LAPTOPS) {
+      expect(await resolved(frame, 'display', laptop), `${laptop.w}x${laptop.h}`).toBe('flex');
+      expect(await resolved(frame, 'max-width', laptop), `${laptop.w}x${laptop.h}`).toBe('540px');
+    }
+    // The other booking steps do not ask for it: they stay one column sideways.
+    const driver = frameClasses(renderToStaticMarkup(createElement(Chrome, { step: 2, closeHref: '/exotiq' }, child)));
+    expect(await resolved(driver, 'display', LANDSCAPE)).toBe('flex');
+    expect(await resolved(driver, 'max-width', LANDSCAPE)).toBe('480px');
   });
 
   it('the reader is honest: a rule that leaks past its band is caught', async () => {

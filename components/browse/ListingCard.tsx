@@ -8,6 +8,7 @@ import { SaveButton } from '@/components/renters/SaveButton';
 import { PhotoShimmer } from './photoPlaceholder';
 import { FadeImage } from './FadeImage';
 import { CardLink } from './CardLink';
+import { CarName } from './CarName';
 import { cardShellClassName, microLabelClassName, photoClassName, photoFrameClassName, priceClassName, priceUnitClassName, serifStyle } from './tokens';
 
 export type ListingCardContext = 'marketplace' | 'storefront';
@@ -56,6 +57,7 @@ export function ListingCard({
   // size and a shorter list. Written as two variants, not as a plain class: a plain `aspect-[16/10]`
   // is emitted before the frame's own `aspect-[4/3]` in the stylesheet and would lose to it.
   const aspect = context === 'storefront' ? ' max-sm:aspect-[16/10] sm:aspect-[16/10]' : '';
+  const facts = [vehicle.specs?.power, vehicle.specs?.zeroToSixty ? `0–60 in ${vehicle.specs.zeroToSixty}` : null].filter(Boolean).join(' · ');
   return (
     <div
       className={`group h-full ${cardShellClassName}${index !== undefined ? ' animate-rise-in' : ''}`}
@@ -83,8 +85,12 @@ export function ListingCard({
           {/* Name gets the full width and up to two lines — at three columns a
               price beside it truncated "2024 McLaren 750S Spider" to "750…". */}
           <h3 className="line-clamp-2 text-title-sm leading-[1.25] text-ink" style={serifStyle}>
-            {vehicle.name}
+            <CarName name={vehicle.name} make={vehicle.make} />
           </h3>
+          {/* One line of the car's own facts, when it has any (owner decision 2026-12-02, look option
+              A). The public reads carry none yet, so on a live storefront this line is absent and the
+              row below still gives the year. */}
+          {facts && <p className="mt-1 truncate text-body-sm tabular-nums text-muted">{facts}</p>}
           <div className="mt-auto flex items-baseline justify-between gap-4 pt-2">
             <div className="flex min-w-0 items-center gap-1.5 truncate text-body-sm text-muted">
               {provenance !== null ? (

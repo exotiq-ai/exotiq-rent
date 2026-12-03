@@ -29,10 +29,10 @@ export const goldFieldClassName =
  */
 export function GoldTitle({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: ReactNode }) {
   return (
-    <div className="mb-5">
+    <div className="mb-5 sideways:mb-3">
       <div className="sr-only">{eyebrow}</div>
       {/* One line on a 320px phone too: the smaller step below 360px keeps the calendar on the first screen. */}
-      <h1 className="text-heading leading-tight text-ink max-[359px]:text-title" style={goldDisplay}>{title}</h1>
+      <h1 className="text-heading leading-tight text-ink max-[359px]:text-title sideways:text-title" style={goldDisplay}>{title}</h1>
       {sub && <p className="mt-1.5 text-body text-muted">{sub}</p>}
     </div>
   );

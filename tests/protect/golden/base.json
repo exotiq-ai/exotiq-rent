@@ -8,12 +8,12 @@
   "review-mock-no-quote.html": "a3ebf1db6df9355effab4db40d3ac76824faf6c0facdc9d653f75d8805419025",
   "payment-FX-T1S1P1.html": "8ad90dc323b75361f5d5ccca7489027cdca73830fd0c9dc0072f1b85721cecaf",
   "payment-FX-T1S1P0.html": "82ba128e93bda8837373afcbe737c1fcd658022dcb466828ca87812072eb5fc5",
-  "paid-FX-T1S1P1.html": "1123ef702a6285f7f8234893cbffcf3d91b0d5c42534bbc74d5a9b0e62647405",
-  "requested-FX-T1S1P1.html": "f89b02d220af07e2df857db3776bd5309a505424b0ea6a5ac09df37299df664e",
-  "mock-confirmation.html": "0f1556b6657e25ffc6009ad14f0080a9746f236f51fae988490712c60b9079fa",
-  "storefront-about.html": "6f4318e2ade97a652a44b2a2b4944aa6662149d8fec25a24e1aa0c1762c80e2f",
-  "storefront-no-about.html": "6f4318e2ade97a652a44b2a2b4944aa6662149d8fec25a24e1aa0c1762c80e2f",
-  "bookingflow-first-render.html": "21dba4778e2f6a58150a675fc4d1e18a1fbb9f112c4ab4117d48fda6cb9f254b",
+  "paid-FX-T1S1P1.html": "781623a2e6add79e3e8617fd7dfbd3d490468daabd62bb08218bdda963a5c693",
+  "requested-FX-T1S1P1.html": "7e6cd45550492ea13f7ba8966c91e7ae79d56f8d4de354c0a411ad1283a4c9f9",
+  "mock-confirmation.html": "86a8189a393ce419ce8809c2b1bc91b138c70bdf8169ac05bc3c1cec5661f082",
+  "storefront-about.html": "33e114c5c8a64414fa05617beed1736fecb3425fbdb4b02d220e40b02e84390d",
+  "storefront-no-about.html": "33e114c5c8a64414fa05617beed1736fecb3425fbdb4b02d220e40b02e84390d",
+  "bookingflow-first-render.html": "0f32c8d25705ee8c092312b1618e9c2785b13ed6f2928a82895c2b555ff2e94f",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
  },
@@ -137,6 +137,27 @@
     "paid-FX-T1S1P1.html",
     "requested-FX-T1S1P1.html",
     "mock-confirmation.html",
+    "storefront-about.html",
+    "storefront-no-about.html",
+    "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "2026-12-02 owner decision: a layout of its own for a phone held sideways (the sideways variant on the frame, the calendar card, the step title and the storefront's header row)",
+   "on": "2026-12-03",
+   "files": [
+    "paid-FX-T1S1P1.html",
+    "requested-FX-T1S1P1.html",
+    "mock-confirmation.html",
+    "storefront-about.html",
+    "storefront-no-about.html",
+    "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "Owner decision 2026-12-02: look option A on cards (two-tone car name, one fact line) and option B on the car page (one ruled sheet, numbered steps). No sentence changed.",
+   "on": "2026-12-03",
+   "files": [
     "storefront-about.html",
     "storefront-no-about.html",
     "bookingflow-first-render.html"
