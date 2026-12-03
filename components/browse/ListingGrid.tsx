@@ -11,9 +11,13 @@ export function ListingGrid({ listings, dates, variant = 'marketplace', wide = f
   // Demo 2026-12-02 (cars first): the storefront grid uses the full page width now the side column
   // is gone. One car per row on a phone, two from 640px, three on wide screens once the fleet has
   // six or more cars (four cars in three columns would leave one alone on its row). A phone held
-  // sideways has the whole width (see `sideways:` in tailwind.config.ts): three across there too.
+  // sideways has the whole width (see `sideways:` in tailwind.config.ts): two across, and three for
+  // such a fleet once the screen is 768px wide (narrower, a third column leaves each card under
+  // 210px). The three-across rule is written `md:sideways:` on purpose: Tailwind emits the width
+  // variants (`sm:`, `md:`) after a plugin's own, so a plain `sideways:grid-cols-3` lost to
+  // `sm:grid-cols-2` on every phone 640px or wider and only won on the narrowest ones.
   return (
-    <div className={storefront ? `grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6 ${wide ? 'sideways:grid-cols-3 xl:grid-cols-3' : 'sideways:grid-cols-2'}` : 'grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3'}>
+    <div className={storefront ? `grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6 sideways:grid-cols-2 ${wide ? 'md:sideways:grid-cols-3 xl:grid-cols-3' : ''}` : 'grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3'}>
       {listings.map((listing, index) => (
         <ListingCard
           key={`${listing.team.slug}/${listing.vehicle.slug}`}

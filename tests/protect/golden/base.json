@@ -11,8 +11,8 @@
   "paid-FX-T1S1P1.html": "781623a2e6add79e3e8617fd7dfbd3d490468daabd62bb08218bdda963a5c693",
   "requested-FX-T1S1P1.html": "7e6cd45550492ea13f7ba8966c91e7ae79d56f8d4de354c0a411ad1283a4c9f9",
   "mock-confirmation.html": "86a8189a393ce419ce8809c2b1bc91b138c70bdf8169ac05bc3c1cec5661f082",
-  "storefront-about.html": "33e114c5c8a64414fa05617beed1736fecb3425fbdb4b02d220e40b02e84390d",
-  "storefront-no-about.html": "33e114c5c8a64414fa05617beed1736fecb3425fbdb4b02d220e40b02e84390d",
+  "storefront-about.html": "ed070d1d78ef2dc7007d4bb746196a3c0d9add7c5268dcefcbd813502373ed1b",
+  "storefront-no-about.html": "ed070d1d78ef2dc7007d4bb746196a3c0d9add7c5268dcefcbd813502373ed1b",
   "bookingflow-first-render.html": "0f32c8d25705ee8c092312b1618e9c2785b13ed6f2928a82895c2b555ff2e94f",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
@@ -161,6 +161,14 @@
     "storefront-about.html",
     "storefront-no-about.html",
     "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "Sideways storefront: two cars across, three from 768px for a full fleet; the two pills keep their own width. Class strings only, no words changed.",
+   "on": "2026-12-03",
+   "files": [
+    "storefront-about.html",
+    "storefront-no-about.html"
    ]
   }
  ]
