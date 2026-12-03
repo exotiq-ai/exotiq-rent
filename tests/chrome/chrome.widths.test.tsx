@@ -18,6 +18,7 @@ vi.mock('@/components/analytics/PostHogInit', () => ({
 vi.mock('@/components/drive-exotiq/fonts', () => ({ driveFontClassName: 'font-vars' }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/exotiq', useRouter: () => ({ push() {}, back() {}, replace() {}, refresh() {} }) }));
 
+import { ListingGrid } from '@/components/browse/ListingGrid';
 import { BookingChrome, PhoneViewport } from '@/components/drive-exotiq/BookingChrome';
 import { carSidewaysFrameClassName } from '@/components/drive-exotiq/VehicleEntryPage';
 import { datesSidewaysFrameClassName } from '@/components/drive-exotiq/flow/shared';
@@ -122,6 +123,43 @@ describe('the frame is as wide as each screen size means it to be (compiled styl
       expect(await resolved(frame, 'display', v), `${v.w}x${v.h}`).toBe('flex');
     }
     for (const v of [PHONE, SMALL_PHONE, { w: 360, h: 300 }, { w: 412, h: 380 }]) expect(await resolved(frame, 'max-width', v), `${v.w}x${v.h}`).toBe('480px');
+  });
+
+  // 2026-12-03: found on the live site with a full fleet. The grid said `sideways:grid-cols-3` beside
+  // `sm:grid-cols-2`, and Tailwind emits the width variants after a plugin's own, so from 640px wide
+  // a sideways phone got two cars across and only the narrowest (568 to 639px) got three, cramped.
+  // No test read the grid's columns. This one reads them from the compiled stylesheet.
+  it('the storefront grid: how many cars across at each screen size', async () => {
+    const Grid = ListingGrid as unknown as ComponentType<Record<string, unknown>>;
+    const gridClasses = (wide: boolean) => {
+      const grid = elements(parseHtml(renderToStaticMarkup(createElement(Grid, { listings: [], variant: 'storefront', wide })))).find((e) => e.tag === 'div' && classes(e).includes('grid'));
+      if (!grid) throw new Error('grid not found');
+      return classes(grid);
+    };
+    const across = async (cls: string[], v: Viewport) => Number(/repeat\((\d+)/.exec((await resolved(cls, 'grid-template-columns', v)) ?? '')?.[1]);
+    const full = gridClasses(true); // six cars or more
+    const small = gridClasses(false);
+    const want: [Viewport, number, number][] = [
+      // viewport, a full fleet, a small fleet
+      [SMALL_PHONE, 1, 1],
+      [PHONE, 1, 1],
+      [{ w: 568, h: 320 }, 2, 2],
+      [{ w: 667, h: 375 }, 2, 2],
+      [{ w: 740, h: 360 }, 2, 2],
+      [LANDSCAPE, 3, 2],
+      [{ w: 915, h: 412 }, 3, 2],
+      [{ w: 932, h: 430 }, 3, 2],
+      [TABLET, 2, 2],
+      [{ w: 1024, h: 768 }, 2, 2],
+      [{ w: 1280, h: 800 }, 3, 2],
+      [{ w: 1440, h: 900 }, 3, 2],
+    ];
+    for (const [v, fullFleet, smallFleet] of want) {
+      expect(await across(full, v), `full fleet at ${v.w}x${v.h}`).toBe(fullFleet);
+      expect(await across(small, v), `small fleet at ${v.w}x${v.h}`).toBe(smallFleet);
+    }
+    // The fault this guards: the plain sideways rule loses to `sm:` from 640px wide.
+    expect(await across(['grid', 'grid-cols-1', 'sm:grid-cols-2', 'sideways:grid-cols-3'], LANDSCAPE)).toBe(2);
   });
 
   it('the car page is a two-column grid on a scrolling page sideways, and the pinned-bar column everywhere else below the laptop layout', async () => {

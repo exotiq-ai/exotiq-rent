@@ -151,8 +151,10 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
         <section data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-3 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
           {/* Held sideways the screen is short and wide: the operator's name and the two pills share one
               row (the pills take a row of their own again while the filter panel is open), so the
-              cars start higher. Every other block keeps a full row. */}
-          <div className="mx-auto w-full max-w-[1136px] sideways:flex sideways:flex-wrap sideways:items-center sideways:gap-x-4 sideways:[&>*]:basis-full sideways:[&>h1]:basis-auto sideways:[&>div:nth-child(2)]:mx-0 sideways:[&>div:nth-child(2)]:mt-0 sideways:[&>div:nth-child(2)]:min-w-0 sideways:[&>div:nth-child(2)]:flex-1 sideways:[&>div:nth-child(2)]:basis-0 sideways:[&>div:nth-child(2)]:px-0 sideways:[&>div:nth-child(2):has([data-filters-open])]:basis-full">
+              cars start higher. Every other block keeps a full row. The pills keep their own width
+              (`basis-auto`): where the row is too short for the name and both pills, they move to
+              the next row together instead of stacking beside the name. */}
+          <div className="mx-auto w-full max-w-[1136px] sideways:flex sideways:flex-wrap sideways:items-center sideways:gap-x-4 sideways:[&>*]:basis-full sideways:[&>h1]:basis-auto sideways:[&>div:nth-child(2)]:mx-0 sideways:[&>div:nth-child(2)]:mt-0 sideways:[&>div:nth-child(2)]:min-w-0 sideways:[&>div:nth-child(2)]:flex-1 sideways:[&>div:nth-child(2)]:basis-auto sideways:[&>div:nth-child(2)]:px-0 sideways:[&>div:nth-child(2):has([data-filters-open])]:basis-full">
             <h1 className="flex animate-rise-in flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6">
               <span className="text-body-lg text-ink lg:text-title-sm" style={serifStyle}>{team.name}</span>
               <span className="text-body text-muted">{team.city}, {team.state}</span>
