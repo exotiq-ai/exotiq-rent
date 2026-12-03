@@ -203,6 +203,15 @@ export function DatesStep({
     focusCursor.current = false;
     trackRef.current?.querySelector<HTMLElement>(`[data-iso="${cursor}"]`)?.focus();
   }, [cursor, visibleMonth]);
+  // A pill is a button only while pressing it changes something, so the one just pressed is
+  // replaced by a plain readout and the keyboard's place would fall to the page. It goes to the
+  // calendar's own Tab stop instead: the day the next key acts on. No scrolling comes with it.
+  const pillPressed = useRef(false);
+  useEffect(() => {
+    if (!pillPressed.current) return;
+    pillPressed.current = false;
+    trackRef.current?.querySelector<HTMLElement>('[data-iso][tabindex="0"]')?.focus({ preventScroll: true });
+  }, [phase]);
   const onGridKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     const from = e.target instanceof HTMLElement ? e.target.getAttribute('data-iso') : null;
     if (!from || !isCalendarKey(e.key)) return;
@@ -435,10 +444,12 @@ export function DatesStep({
             time once a day is chosen: it is preselected further down, and must not go unseen. */}
         <div className="grid grid-cols-2 gap-2.5">
           {[
-            { key: 'pickup', label: phase === 'empty' ? 'Pickup' : `Pickup · ${cart.pickupTime}`, value: phase === 'empty' ? null : pillDate(cart.dates.start), next: phase === 'empty', change: phase === 'empty' ? undefined : () => setPhase('empty'), name: 'Change pickup day' },
-            { key: 'return', label: 'Return', value: phase === 'range' ? pillDate(cart.dates.end) : null, next: phase === 'start', change: phase === 'range' ? () => setPhase('start') : undefined, name: 'Change return day' },
+            { key: 'pickup', label: phase === 'empty' ? 'Pickup' : `Pickup · ${cart.pickupTime}`, value: phase === 'empty' ? null : pillDate(cart.dates.start), next: phase === 'empty', change: phase === 'empty' ? undefined : () => { pillPressed.current = true; setPhase('empty'); }, name: 'Change pickup day' },
+            { key: 'return', label: 'Return', value: phase === 'range' ? pillDate(cart.dates.end) : null, next: phase === 'start', change: phase === 'range' ? () => { pillPressed.current = true; setPhase('start'); } : undefined, name: 'Change return day' },
           ].map((p) => {
-            const shape = `rounded-full border bg-surface px-3 py-2 text-center ${p.next ? 'border-gold' : 'border-line'}`;
+            // The radius is half the pill's height at ordinary text sizes, set in rem: with large text, where
+            // the words wrap, it stays a rounded box instead of closing into a circle.
+            const shape = `rounded-[1.75rem] border bg-surface px-3 py-2 text-center ${p.next ? 'border-gold' : 'border-line'}`;
             const words = (
               <>
                 <span className="block text-body-sm text-faint">{p.label}</span>
@@ -456,7 +467,7 @@ export function DatesStep({
         <div className={`mt-4 px-2 pb-2 pt-1 max-[359px]:px-0 ${goldCard}`}>
           <div className="flex items-center justify-between">
             <button type="button" onClick={() => page(-1)} disabled={!canGoPrev} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Previous month"><ChevronLeft size={18} /></button>
-            <span className={`${microLabelClassName} text-muted`} aria-live="polite">{monthLabel(visibleMonth)}</span>
+            <span className={`${microLabelClassName} whitespace-nowrap text-muted`} aria-live="polite">{monthLabel(visibleMonth)}</span>
             <button type="button" onClick={() => page(1)} disabled={!canGoNext} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Next month"><ChevronRight size={18} /></button>
           </div>
           <div className={`grid grid-cols-7 px-0.5 text-center ${microLabelClassName} text-faint`}>
@@ -482,7 +493,7 @@ export function DatesStep({
         )}
         {/* Owner decision 2026-12-02: the rail's own sentence, on the sizes that have no rail. Right
             under the calendar, so it is read before the choice is made rather than after the last scroll. */}
-        <p className="mt-3 text-body-sm leading-5 text-muted lg:hidden">Nothing is charged until {cart.operator.name} approves your request and you pay from the secure link.</p>
+        <p className="mt-3 text-body leading-6 text-muted lg:hidden">Nothing is charged until {cart.operator.name} approves your request and you pay from the secure link.</p>
         {/* One sentence announces the card's arrival; the form below keeps its own status line (MP-14). */}
         <div aria-live="polite" className="sr-only">{alertWindow && captureOn ? `Alert offer for ${formatRangeLabel(alertWindow.start, alertWindow.end)} added below.` : ''}</div>
         <div>

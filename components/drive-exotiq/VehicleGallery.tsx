@@ -21,6 +21,9 @@ import { useFocusTrap } from '@/components/browse/focusTrap';
  * Nothing sits on the photograph except controls that carry their own backdrop. The title stays
  * on the page surface below, as before. A photo that fails to load drops out of the set.
  */
+/** The reader asked for less motion: a script's own smooth scroll has to ask, the stylesheet cannot reach it. */
+const calm = (): boolean => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export function VehicleGallery({
   vehicleName,
   shortName,
@@ -61,12 +64,15 @@ export function VehicleGallery({
   const goTo = (next: number) => {
     const wrapped = (next + count) % count;
     setIndex(wrapped);
-    strip.current?.scrollTo({ left: wrapped * strip.current.clientWidth, behavior: 'smooth' });
+    strip.current?.scrollTo({ left: wrapped * strip.current.clientWidth, behavior: calm() ? 'auto' : 'smooth' });
   };
 
   return (
     <>
-      <div className="group/gallery relative -mx-4 mt-[-4px] aspect-[3/2] overflow-hidden bg-surface lg:mx-0 lg:mt-0 lg:aspect-[16/10] lg:rounded-3xl">
+      {/* In a short window below the laptop layout (a phone held sideways) the photo is a fixed share
+          of the height, not 3:2 of the width, so the car's name is on the first screen. A height,
+          not a max-height: with a ratio set, a max-height would narrow the box instead. */}
+      <div className="group/gallery relative -mx-4 mt-[-4px] aspect-[3/2] overflow-hidden bg-surface max-lg:[@media(max-height:31.25em)]:aspect-auto max-lg:[@media(max-height:31.25em)]:h-[62dvh] lg:mx-0 lg:mt-0 lg:aspect-[16/10] lg:rounded-3xl">
         {count === 0 ? (
           // The card's own "no photos" tile (ListingPhotoPlaceholder), so a car without a photo looks
           // the same on the list and on its page. Written out here: the card's module is server-only.
@@ -122,13 +128,25 @@ export function VehicleGallery({
       </div>
 
       {count > 1 && (
-        <div className="mt-3 hidden flex-wrap gap-2 lg:flex" role="group" aria-label="Choose a photo">
+        <div
+          className="mt-3 hidden flex-wrap gap-2 lg:flex"
+          role="group"
+          aria-label="Choose a photo"
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            e.preventDefault();
+            const to = (current + (e.key === 'ArrowRight' ? 1 : -1) + count) % count;
+            goTo(to);
+            (e.currentTarget.children[to] as HTMLElement | undefined)?.focus();
+          }}
+        >
           {all.map((photo, i) => (
             <button
               key={photo}
               type="button"
               onClick={() => goTo(i)}
               aria-pressed={i === current}
+              tabIndex={i === current ? 0 : -1}
               aria-label={`Show ${shortName} photo ${i + 1}`}
               className={`relative h-20 w-32 shrink-0 overflow-hidden rounded-xl border transition ${i === current ? 'border-ink' : 'border-line opacity-70 hover:opacity-100'}`}
             >
@@ -201,7 +219,7 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
     const wrapped = (next + count) % count;
     setZoomed(false);
     setAt(wrapped);
-    track.current?.scrollTo({ left: wrapped * (track.current?.clientWidth ?? 0), behavior: smooth ? 'smooth' : 'auto' });
+    track.current?.scrollTo({ left: wrapped * (track.current?.clientWidth ?? 0), behavior: smooth && !calm() ? 'smooth' : 'auto' });
   }, [count]);
 
   useEffect(() => {

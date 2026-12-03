@@ -197,7 +197,11 @@ const vehicleClearance = (tag: string) => tokensOf(classOfTag(tag)).find((t) => 
 
 /** A scroller's class string with its one phone bottom-padding token blanked (AC6: only that token may change). */
 const blank = (cls: string) => cls.replace(/ pb-\d+ /, ' «pb» ');
-const WANT_VEP = 'min-h-0 flex-1 overflow-y-auto px-4 «pb» pt-1 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8';
+// 2026-12-02 (design review, round 3): the two `max-lg:` tokens. In a short window below the laptop
+// layout (a phone held sideways) the car page's scroller takes its content's height and the page
+// scrolls; the bar is still the last thing in the column and is not positioned (AC1 stands). The
+// desktop tokens are unchanged, and the storefront's scroller is unchanged.
+const WANT_VEP = 'min-h-0 flex-1 overflow-y-auto px-4 «pb» pt-1 [scrollbar-width:none] overscroll-y-contain max-lg:[@media(max-height:31.25em)]:flex-none max-lg:[@media(max-height:31.25em)]:overflow-visible lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8';
 // 2026-12-02: the storefront scroller opens 12px down (pt-3, was pt-2) and lists its padding first; the
 // desktop tokens are unchanged.
 const WANT_SF = 'min-h-0 flex-1 overflow-y-auto px-4 «pb» pt-3 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8';

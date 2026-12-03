@@ -103,6 +103,23 @@ describe('the frame is as wide as each screen size means it to be (compiled styl
     for (const laptop of LAPTOPS) expect(await resolved(frame, 'max-width', laptop), `${laptop.w}x${laptop.h}`).toBe('540px');
   });
 
+  it('the car page lets go of its fixed height in a short phone window, and nowhere else', async () => {
+    // 2026-12-02 (design review, round 3): held sideways, a phone gave the car page 220px between its
+    // header and its bar. There the frame takes its content's height and the page scrolls, as the
+    // booking steps do. The storefront does not ask for it: its list keeps its own scroller.
+    const car = frameClasses(renderToStaticMarkup(createElement(Frame, { layout: 'page', closeHref: '/exotiq', roomy: true, loose: true }, child)));
+    expect(await resolved(car, 'height', LANDSCAPE)).toBe('auto');
+    expect(await resolved(car, 'overflow', LANDSCAPE)).toBe('visible');
+    expect(await resolved(car, 'max-width', LANDSCAPE)).toBe('480px');
+    for (const upright of [PHONE, SMALL_PHONE, TABLET]) {
+      expect(await resolved(car, 'height', upright), `${upright.w}x${upright.h}`).toBe('100dvh');
+      expect(await resolved(car, 'overflow', upright), `${upright.w}x${upright.h}`).toBe('hidden');
+    }
+    for (const laptop of [...LAPTOPS, { w: 1280, h: 480 }]) expect(await resolved(car, 'height', laptop), `${laptop.w}x${laptop.h}`).toBe('auto');
+    const storefront = frameClasses(renderToStaticMarkup(createElement(Frame, { layout: 'page', closeHref: '/exotiq', roomy: true }, child)));
+    expect(await resolved(storefront, 'height', LANDSCAPE)).toBe('100dvh');
+  });
+
   it('the reader is honest: a rule that leaks past its band is caught', async () => {
     // The rule as it was first written: no upper bound, so it still applies on a laptop.
     const leaky = ['max-w-[480px]', 'sm:[@media(min-height:600px)]:max-w-[720px]', 'lg:max-w-[1200px]'];

@@ -21,7 +21,8 @@ export function ScreenShell({ children, stickySafe = true }: { children: ReactNo
   // Below 1024px: is there too little room left for the step once the header, the progress and
   // the action bar under this shell have taken theirs? A short window answers that with a media
   // query. Large text changes no media query on a phone but makes the bar and header taller, so
-  // this measures instead: under 260px of room, the booking frame is marked `data-cramped` and
+  // this measures instead: with less room than 260px or 45% of the window, whichever is more, the
+  // booking frame is marked `data-cramped` and
   // takes the same un-pinned layout (the page scrolls; the bar stays the last thing in it).
   // None of the three heights depends on which layout is on, so the answer cannot flip back and forth.
   const shell = useRef<HTMLDivElement>(null);
@@ -33,7 +34,7 @@ export function ScreenShell({ children, stickySafe = true }: { children: ReactNo
     const measure = () => {
       const bar = box.nextElementSibling instanceof HTMLElement ? box.nextElementSibling : null;
       const wide = window.matchMedia('(min-width: 1024px)').matches;
-      frame.toggleAttribute('data-cramped', !wide && window.innerHeight - stepBox.offsetTop - (bar ? bar.offsetHeight : 0) < 260);
+      frame.toggleAttribute('data-cramped', !wide && window.innerHeight - stepBox.offsetTop - (bar ? bar.offsetHeight : 0) < Math.max(260, window.innerHeight * 0.45));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -88,7 +89,9 @@ export function PinnedRow({ summary, children }: { summary: ReactNode; children:
           share one row down to a 320px phone; with large text the button takes its own row
           instead of the words sliding under it. */}
       <div className="min-w-0 flex-[100_1_8.75rem]">{summary}</div>
-      <div className="min-w-[max(8.25rem,42%)] flex-[1_0_auto]">{children}</div>
+      {/* Under 360px the button's floor drops to 7rem, which leaves the words room for the total and
+          its caption on two lines: the bar is then the same height before and after a total arrives. */}
+      <div className="min-w-[max(8.25rem,42%)] flex-[1_0_auto] max-[359px]:min-w-[7rem]">{children}</div>
     </div>
   );
 }

@@ -382,6 +382,13 @@
     .animate-gold-sheen { animation: none; opacity: 0; }
     .animate-reserve-pop { animation: none; }
   }
+  /* A staggered entrance waits out its delay invisible and then appears, so under reduced motion
+     there is no delay either. In a block of its own: the one above is kept byte for byte (MP-16). */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-delay: 0s !important;
+    }
+  }
 }
 
 /* Drawn checkbox and radio for the gold surfaces (MP-11). The native box was
@@ -423,10 +430,15 @@
      aside). The site-wide ::-webkit-scrollbar rules above paint the old
      site's 10px #1B1B1B/#3A3A3A bar inside a #0D0F14 panel; this scopes a
      thin, palette-coloured one. */
-  .scroll-quiet {
-    scrollbar-width: thin;
-    /* The raised grey, not the hairline: at 1.4:1 the thumb could not be told from its panel. */
-    scrollbar-color: var(--tone-dim-2) transparent;
+  /* The standard properties only where the engine has no ::-webkit-scrollbar (Firefox). Where it
+     has, they would switch the rules below off and leave an overlay bar that hides at rest, and
+     a panel that holds more than it shows must say so without being scrolled first. */
+  @supports not selector(::-webkit-scrollbar) {
+    .scroll-quiet {
+      scrollbar-width: thin;
+      /* The raised grey, not the hairline: at 1.4:1 the thumb could not be told from its panel. */
+      scrollbar-color: var(--tone-dim-2) transparent;
+    }
   }
   .scroll-quiet::-webkit-scrollbar {
     width: 6px;

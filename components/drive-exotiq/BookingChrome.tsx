@@ -87,6 +87,7 @@ export function PhoneViewport({
   backLabel = 'Back',
   flow = false,
   roomy = false,
+  loose = false,
 }: {
   /** 'panel' only: the flow step the progress marks current. Without it no progress renders. */
   step?: number;
@@ -119,6 +120,12 @@ export function PhoneViewport({
    * its upper bound: an arbitrary media variant is emitted after the `lg:` rules and would
    * otherwise also win on every laptop (tests/chrome/chrome.widths.test.tsx reads the cascade). */
   roomy?: boolean;
+  /** 'page' only, the car page: in a short window below the laptop layout (a phone held sideways)
+   * the frame takes its content's height and the page scrolls, as the booking steps do. Its header
+   * and action bar would otherwise hold more than a third of the screen. The bar stays the last
+   * thing in the column. The storefront does not ask for this: its list keeps its own scroller,
+   * which is what puts a renter back where they left it. */
+  loose?: boolean;
 }) {
   const page = layout === 'page';
   const panel = layout === 'panel';
@@ -159,6 +166,7 @@ export function PhoneViewport({
     const at = trail.lastIndexOf(here);
     if (byHistory && at >= 0) trail.length = at + 1;
     else trail.push(here);
+    if (trail.length > 50) trail.splice(0, trail.length - 50);
     lastSeen = here;
     if (!page) return;
     const root = frameRef.current?.querySelector<HTMLElement>(SCROLL_ROOT);
@@ -206,7 +214,7 @@ export function PhoneViewport({
   // filling the viewport, a side hairline frames it; 'page' cancels it from lg,
   // where the frame opens into the transparent 1200px page.
   const frameDesktop = page
-    ? `${roomy ? 'sm:max-lg:[@media(min-height:600px)]:max-w-[720px] ' : ''}lg:h-auto lg:max-w-[1200px] lg:overflow-visible lg:border-0 lg:bg-transparent`
+    ? `${roomy ? 'sm:max-lg:[@media(min-height:600px)]:max-w-[720px] ' : ''}${loose ? 'max-lg:[@media(max-height:31.25em)]:h-auto max-lg:[@media(max-height:31.25em)]:min-h-dvh max-lg:[@media(max-height:31.25em)]:overflow-visible ' : ''}lg:h-auto lg:max-w-[1200px] lg:overflow-visible lg:border-0 lg:bg-transparent`
     : panel
       ? flow
         ? 'group/frame data-[cramped]:h-auto data-[cramped]:min-h-dvh data-[cramped]:overflow-visible [@media(max-height:31.25em)]:h-auto [@media(max-height:31.25em)]:min-h-dvh [@media(max-height:31.25em)]:overflow-visible lg:mx-0 lg:h-[min(880px,calc(100dvh-8.5rem))] lg:max-w-[540px] lg:rounded-3xl lg:border lg:border-line'

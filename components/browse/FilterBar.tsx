@@ -233,7 +233,7 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount 
       >
         <SlidersHorizontal size={16} className={chipActive > 0 ? 'text-ink' : 'text-muted'} aria-hidden />
         Filters &amp; sort
-        {chipActive > 0 && <span className="rounded-full bg-gold px-1.5 py-0.5 text-micro font-semibold tabular-nums text-goldInk">{chipActive}</span>}
+        {chipActive > 0 && <><span aria-hidden className="rounded-full bg-gold px-1.5 py-0.5 text-micro font-semibold tabular-nums text-goldInk">{chipActive}</span><span className="sr-only">, {chipActive} {chipActive === 1 ? 'filter' : 'filters'} on</span></>}
       </button>
       </div>
       <div id={`${idPrefix}-more-filters`} data-filters-open={moreOpen ? '' : undefined} className={`space-y-2.5 rounded-2xl border border-line bg-panel p-3.5 ${moreOpen ? 'block' : 'hidden'}`}>

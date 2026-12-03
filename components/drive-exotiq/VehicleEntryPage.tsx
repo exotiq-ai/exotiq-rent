@@ -47,6 +47,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   const pickupParts = [vehicle.pickupLocation.address, vehicle.pickupLocation.city, vehicle.pickupLocation.state]
     .map((part) => part?.trim())
     .filter(Boolean);
+  const pickupHasPlace = Boolean(vehicle.pickupLocation.name?.trim() || vehicle.pickupLocation.address?.trim());
   // Dates chosen on a grid ride into the booking flow (MP-10 / T-13).
   const bookHref = dates ? `/${operator.slug}/${vehicle.slug}/book?start=${dates.start}&end=${dates.end}` : `/${operator.slug}/${vehicle.slug}/book`;
   // MP-14: the heart beside the book button, desktop and phone.
@@ -65,8 +66,8 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   );
 
   return (
-    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${operator.slug}`} layout="page" desktopNav={desktopNav} roomy backHref={dates ? `/${operator.slug}?start=${dates.start}&end=${dates.end}` : `/${operator.slug}`} backLabel="All cars">
-      <div data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
+    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${operator.slug}`} layout="page" desktopNav={desktopNav} roomy loose backHref={dates ? `/${operator.slug}?start=${dates.start}&end=${dates.end}` : `/${operator.slug}`} backLabel="All cars">
+      <div data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1 [scrollbar-width:none] overscroll-y-contain max-lg:[@media(max-height:31.25em)]:flex-none max-lg:[@media(max-height:31.25em)]:overflow-visible lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-12">
           <div className="min-w-0">
             <VehicleGallery
@@ -113,8 +114,10 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
               {/* The venue name only renders when it is real. Live reads have none, and
                   a fabricated one repeated the operator and the word "pickup". */}
               {vehicle.pickupLocation.name && <div className="text-body text-ink">{vehicle.pickupLocation.name}</div>}
-              <div className={`text-body text-ink${vehicle.pickupLocation.name ? ' mt-1' : ''}`}>{pickupParts.join(', ')}</div>
-              <p className="mt-2 text-body-sm leading-5 text-muted">{operator.name} confirms the exact address before pickup.</p>
+              {/* The town alone is already under the title on a phone and in the booking card on a
+                  laptop, so this box says where only when it has a street or a venue to add. */}
+              {pickupHasPlace && <div className={`text-body text-ink${vehicle.pickupLocation.name ? ' mt-1' : ''}`}>{pickupParts.join(', ')}</div>}
+              <p className={`${pickupHasPlace ? 'mt-2 ' : ''}text-body-sm leading-5 text-muted`}>{operator.name} confirms the exact address before pickup.</p>
             </div>
 
             <div className="mt-4 rounded-xl border border-line bg-surface p-4">
@@ -160,13 +163,13 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
         {/* Sized in rem like the flow's pinned row: one row at ordinary text sizes down to 320px,
             the button on its own row when the text is large. Nothing is cut off. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-          <div className="min-w-0 flex-[100_1_8.75rem]">
-            <div className="flex items-baseline gap-1"><span className="text-title font-medium tabular-nums text-ink"><Money cents={shownRate} /></span><span className="text-body-sm text-muted">/day</span></div>
+          <div className="min-w-0 flex-[100_1_8.75rem] max-[359px]:basis-[6.5rem]">
+            <div className="flex flex-wrap items-baseline gap-x-1"><span className="text-title font-medium tabular-nums text-ink"><Money cents={shownRate} /></span><span className="text-body-sm text-muted">/day</span></div>
             {(vehicle.minRentalDays > 1 || feesNote) && <div className="mt-0.5 text-body-sm text-muted">{vehicle.minRentalDays > 1 ? `${vehicle.minRentalDays}-day minimum` : feesNote}</div>}
           </div>
           <div className="flex min-w-[max(8.25rem,42%)] flex-[1_0_auto] items-stretch gap-2">
             <SaveButton car={saveCar} variant="pill" className="shrink-0" />
-            <Link href={bookHref} className={`block flex-1 whitespace-nowrap rounded-full px-5 py-4 text-center text-body-lg font-semibold ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
+            <Link href={bookHref} className={`block flex-1 whitespace-nowrap rounded-full px-5 py-4 text-center text-body-lg font-semibold max-[359px]:px-4 ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
           </div>
         </div>
       </div>

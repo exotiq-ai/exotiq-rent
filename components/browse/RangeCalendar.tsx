@@ -162,8 +162,10 @@ export function RangeCalendar({
         </div>
         {/* In a short window (a phone held sideways) the days scroll between the head and the action.
             There the rows are 40px and the grid shows three and a half of them, so half a week is
-            always cut by the fold, and the scrollbar is drawn: it is plain that the month goes on. */}
-        <div className="scroll-quiet grid min-h-0 grid-cols-7 overflow-y-auto overscroll-contain text-center text-body [@media(max-height:31.25em)]:max-h-[8.75rem]" onKeyDown={onGridKey}>
+            always cut by the fold and fades out at it: a phone draws no scrollbar at rest, so the cut
+            and the fade are what say the month goes on. The room under the last row lets it scroll
+            clear of the fade. */}
+        <div className="scroll-quiet grid min-h-0 grid-cols-7 overflow-y-auto overscroll-contain text-center text-body [@media(max-height:31.25em)]:max-h-[8.75rem] [@media(max-height:31.25em)]:pb-6 [@media(max-height:31.25em)]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-1.75rem),transparent)]" onKeyDown={onGridKey}>
           {Array.from({ length: blanks }).map((_, index) => <span key={`blank-${index}`} className={row} />)}
           {Array.from({ length: total }, (_, i) => i + 1).map((day) => {
             const iso = isoDate(month.year, month.month, day);
