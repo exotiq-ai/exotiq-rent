@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { storefrontProvenance } from '@/domain/booking/provenance';
 import { browseEnabled } from '@/domain/booking/config';
 import { formatRangeLabel } from '@/domain/booking/dates';
 import { getPublicVehicleContext } from '@/domain/booking/service';
@@ -99,8 +98,9 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
                 card on a laptop).
                 Two cell lists, one per layout: on a laptop the booking card beside the photo already
                 names the operator and gives the drivers' rule and the footnote, so the sheet there
-                is the car's own figures and the pickup line. Each list draws the rule under itself,
-                so a sheet with no cells (a live car on a laptop) starts cleanly at the pickup line. */}
+                is what the title does not say about the car, its figures and the pickup line. Each
+                list draws the rule under itself, so a sheet with no cells starts cleanly at the
+                pickup line. */}
             <section aria-label="Rental details" className="mt-5 overflow-hidden rounded-xl border border-line2 bg-surface sideways:order-3 sideways:col-start-2 lg:mt-6">
               <div className="flex items-baseline justify-between gap-4 border-b border-line2 px-4 py-2.5 text-body-sm lg:hidden">
                 <span className="font-semibold text-ink">{operator.name}</span>
