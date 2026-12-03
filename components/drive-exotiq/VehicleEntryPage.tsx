@@ -72,8 +72,8 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   );
 
   return (
-    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${operator.slug}`} layout="page" desktopNav={desktopNav} roomy loose backHref={dates ? `/${operator.slug}?start=${dates.start}&end=${dates.end}` : `/${operator.slug}`} backLabel="All cars">
-      <div data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1 [scrollbar-width:none] overscroll-y-contain max-lg:[@media(max-height:31.25em)]:flex-none max-lg:[@media(max-height:31.25em)]:overflow-visible lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
+    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${operator.slug}`} layout="page" desktopNav={desktopNav} roomy backHref={dates ? `/${operator.slug}?start=${dates.start}&end=${dates.end}` : `/${operator.slug}`} backLabel="All cars">
+      <div data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-12">
           <div className="min-w-0">
             <VehicleGallery
@@ -126,7 +126,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
               <p className={`${pickupHasPlace ? 'mt-2 ' : ''}text-body-sm leading-5 text-muted`}>{operator.name} confirms the exact address before pickup.</p>
             </div>
 
-            <div className="mt-4 rounded-xl border border-line bg-surface p-4">
+            <div className="mt-4 rounded-xl border border-line bg-surface p-4 tabular-nums">
               <h2 className="mb-3 flex items-center gap-2 text-body font-medium"><ShieldCheck size={16} className="text-muted" />How it works</h2>
               {/* Was: "Verify driver and insurance documents" (insurance verification is
                   not built) and "before single Stripe Checkout" (there are two charges,

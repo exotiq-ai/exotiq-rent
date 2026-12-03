@@ -23,9 +23,9 @@ const MAKES_SHOWN = 4;
 
 function datesHint(start: string, end: string): string {
   if (start && end) return 'Cars shown are free for these dates.';
-  if (start) return 'Add a drop-off date to filter by availability.';
+  if (start) return 'Add a return date to filter by availability.';
   if (end) return 'Add a pickup date to filter by availability.';
-  return 'Pick pickup and drop-off days to see what is free.';
+  return 'Pick pickup and return days to see what is free.';
 }
 
 const SORT_LABELS: Record<MarketplaceQuery['sort'], string> = {
@@ -149,6 +149,9 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount,
     if (startInput.current) startInput.current.value = range?.start ?? '';
     if (endInput.current) endInput.current.value = range?.end ?? '';
     pendingFocusId = `${idPrefix}-dates-button`;
+    // When the dates did not change no navigation follows to hand the focus back, and it would
+    // fall to the page with the sheet gone. So it goes to the dates button now, either way.
+    datesButton.current?.focus({ preventScroll: true });
     navigate();
   };
   const closeCalendar = (restoreFocus = true) => {
@@ -169,7 +172,9 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount,
   // With dates on, the list also drops cars that are busy, which no count here knows: then the
   // counts are hidden, as before.
   const count = `text-micro tabular-nums text-faint${hasWindow ? ' hidden' : ''}`;
-  const liveCount = (group: 'makes' | 'types' | 'bands', value: string, fallback: number) => live?.[group][value.toLowerCase()] ?? fallback;
+  // A make or type with no car under the other filters has no row in `live` at all: that is a
+  // count of 0, not a reason to fall back to the fleet's number.
+  const liveCount = (group: 'makes' | 'types' | 'bands', value: string, fallback: number) => (live ? live[group][value.toLowerCase()] ?? 0 : fallback);
 
   return (
     <form ref={form} method="get" action={action} onSubmit={onSubmit} onChange={navigate} className="group relative space-y-2.5" aria-busy={isPending} data-pending={isPending ? '' : undefined} aria-label="Filter the fleet">

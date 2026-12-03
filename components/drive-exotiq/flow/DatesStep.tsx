@@ -434,13 +434,14 @@ export function DatesStep({
               aria-label={`${longDate(iso)}${blocked ? (iso >= todayIso && captureOn ? ', taken — get an alert' : ', unavailable') : isStart ? ', pickup day' : isEnd ? ', return day' : ''}`}
               aria-current={iso === todayIso ? 'date' : undefined}
             >
-              {iso === todayIso && !inRange && !blocked && <span className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-line2" aria-hidden />}
+              {iso === todayIso && !inRange && !blocked && <span className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dim2" aria-hidden />}
               {inRange && !isStart && !isEnd && <span className={`absolute inset-y-[5px] left-0 right-0 bg-gold/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
               {isStart && !isEnd && endIso !== '' && <span className={`absolute inset-y-[5px] left-1/2 right-0 bg-gold/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
               {isEnd && !isStart && <span className={`absolute inset-y-[5px] left-0 right-1/2 bg-gold/15${washIn && iso > (washFrom ?? '') ? ' animate-wash-in' : ''}`} />}
               {(isStart || isEnd) && <span className={`absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold${iso === springIso ? ' animate-day-spring' : ''}`} onAnimationEnd={() => setSpringIso(null)} />}
               {!inRange && !blocked && isMinHint && <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 translate-y-[15px] rounded-full bg-faint" />}
-              <span className={`absolute inset-0 grid place-items-center tabular-nums${isStart || isEnd ? ' font-semibold text-goldInk' : inRange ? ' text-ink' : ''}${blocked && iso >= todayIso ? ' line-through decoration-dim2' : ''}`}>{day}</span>
+              {/* The numeral follows the reader's text size up to 22px and no further: the columns are a seventh of the card and cannot grow, and past that size two-digit days ran into each other and out of their discs. */}
+              <span className={`absolute inset-0 grid place-items-center tabular-nums [font-size:min(1em,22px)]${isStart || isEnd ? ' font-semibold text-goldInk' : inRange ? ' text-ink' : ''}${blocked && iso >= todayIso ? ' line-through decoration-dim2' : ''}`}>{day}</span>
             </button>
           );
         })}
@@ -458,7 +459,7 @@ export function DatesStep({
         <GoldTitle
           eyebrow={stepEyebrow(1)}
           title="When are you driving?"
-          sub={<><span className="block truncate group-data-[cramped]/frame:whitespace-normal lg:hidden">{cart.vehicle.name} · {cart.operator.name}</span>{cart.vehicle.minRentalDays > 1 && <span className="block">{cart.vehicle.minRentalDays}-day minimum</span>}</>}
+          sub={<><span className="line-clamp-2 lg:hidden">{cart.vehicle.name} · {cart.operator.name}</span>{cart.vehicle.minRentalDays > 1 && <span className="block">{cart.vehicle.minRentalDays}-day minimum</span>}</>}
         />
         {/* The two pills show what is chosen so far, and a lighter edge marks the one the next tap on
             the calendar fills (owner decision 2026-12-02: not gold, which is for the price, the one

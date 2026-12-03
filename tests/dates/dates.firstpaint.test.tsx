@@ -18,12 +18,16 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('@/components/analytics/PostHogInit', () => ({
   useCookieConsent: () => ({ ready: false, visibility: 'hidden', choice: { analytics: false, marketing: false }, gpc: false, choose() {}, activeDetails: null, setActiveDetails() {} }),
 }));
+vi.mock('@/components/drive-exotiq/fonts', () => ({ driveFontClassName: 'font-vars' }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh() {}, push() {}, replace() {}, back() {} }),
   usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(),
   notFound: () => { throw new Error('notFound'); },
 }));
 
+import { createElement } from 'react';
+import { BookingFlow } from '@/components/drive-exotiq/BookingFlow';
 import { DatesStep } from '@/components/drive-exotiq/flow/DatesStep';
 import { createInitialCart } from '@/domain/booking/mockData';
 import { OPERATOR, VEHICLE } from '../fees/fixtures';
@@ -62,5 +66,36 @@ describe('the Dates step paints the same first frame in every time zone', () => 
     // And the frame is a real calendar, with the UTC day as its "today" until the effect runs.
     expect(server).toContain('data-iso="2026-12-03"');
     expect(server).toMatch(/aria-current="date"[^>]*data-iso="2026-12-03"|data-iso="2026-12-03"[^>]*aria-current="date"/);
+  });
+
+  // Round 5 of the same review: the step alone was not the whole page. The flow around it also read
+  // the local date while it rendered, to decide whether dates carried in the address are still
+  // bookable. A pickup "today" is today in Los Angeles and yesterday in UTC, so the server dropped
+  // the dates and the browser kept them: a different first frame again. Both sides now judge by the
+  // UTC date at first paint, and the renter's own date decides in an effect after mount.
+  it('the whole flow, opened with a pickup today in the address, paints the same first frame in both zones', () => {
+    const carried = { start: '2026-12-02', end: '2026-12-05' };
+    const paint = () => renderToStaticMarkup(createElement(BookingFlow, { operator: OPERATOR, vehicle: VEHICLE, initialDates: carried }));
+    process.env.TZ = 'UTC';
+    expect(new Date().getDate()).toBe(3);
+    const server = paint();
+    process.env.TZ = 'America/Los_Angeles';
+    expect(new Date().getDate()).toBe(2);
+    const browser = paint();
+    expect(browser).toBe(server);
+    // The first frame is the empty step on both sides (the pickup day is past in UTC); the effect
+    // then restores the range for the renter in Los Angeles.
+    expect(server).toContain('Choose a day');
+  });
+
+  it('and with dates that are bookable in both zones it paints them in both', () => {
+    const carried = { start: '2026-12-10', end: '2026-12-13' };
+    const paint = () => renderToStaticMarkup(createElement(BookingFlow, { operator: OPERATOR, vehicle: VEHICLE, initialDates: carried }));
+    process.env.TZ = 'UTC';
+    const server = paint();
+    process.env.TZ = 'America/Los_Angeles';
+    const browser = paint();
+    expect(browser).toBe(server);
+    expect(server).not.toContain('Choose a day');
   });
 });

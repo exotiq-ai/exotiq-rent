@@ -191,9 +191,10 @@ export function RangeCalendar({
                 {inRange && <span className="absolute inset-y-[5px] left-0 right-0 bg-gold/15" />}
                 {isStart && end && <span className="absolute inset-y-[5px] left-1/2 right-0 bg-gold/15" />}
                 {isEnd && <span className="absolute inset-y-[5px] left-0 right-1/2 bg-gold/15" />}
-                {iso === today && !isStart && !isEnd && <span className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-line2" aria-hidden />}
+                {iso === today && !isStart && !isEnd && <span className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dim2" aria-hidden />}
                 {(isStart || isEnd) && <span className="absolute left-1/2 top-1/2 h-[34px] w-[34px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold" />}
-                <span className={`absolute inset-0 grid place-items-center tabular-nums${isStart || isEnd ? ' font-semibold text-goldInk' : inRange ? ' text-ink' : ''}`}>{day}</span>
+                {/* Capped at 22px, as on the Dates step: the columns cannot grow with the reader's text size. */}
+                <span className={`absolute inset-0 grid place-items-center tabular-nums [font-size:min(1em,22px)]${isStart || isEnd ? ' font-semibold text-goldInk' : inRange ? ' text-ink' : ''}`}>{day}</span>
               </button>
             );
           })}

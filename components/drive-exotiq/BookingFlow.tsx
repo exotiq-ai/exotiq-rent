@@ -30,14 +30,17 @@ import { eyebrowClassName, serifStyle } from '@/components/browse/tokens';
  * stale link, or a grid that could not check availability, must never
  * land the renter on a selection the calendar shows crossed out.
  */
-function seededDates(vehicle: Vehicle, initialDates?: { start: string; end: string }): { start: string; end: string } | null {
+function seededDates(vehicle: Vehicle, initialDates: { start: string; end: string } | undefined, todayIso: string): { start: string; end: string } | null {
   if (!initialDates) return null;
   const stretched = {
     start: initialDates.start,
     end: daysBetween(initialDates.start, initialDates.end) >= vehicle.minRentalDays ? initialDates.end : addDays(initialDates.start, vehicle.minRentalDays),
   };
-  return rangeIsBookable(vehicle, stretched.start, stretched.end, localTodayIso()) ? stretched : null;
+  return rangeIsBookable(vehicle, stretched.start, stretched.end, todayIso) ? stretched : null;
 }
+
+/** The date in UTC: what a server says "today" is, and what a browser can say too. */
+const utcTodayIso = (): string => new Date().toISOString().slice(0, 10);
 
 export function BookingFlow({ operator, vehicle, initialDates }: { operator: Operator; vehicle: Vehicle; initialDates?: { start: string; end: string } }) {
   const [step, setStep] = useState(1);
@@ -45,7 +48,11 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
   // the calendar opens empty and Continue waits for a pickup day AND a return day. The cart
   // still carries a valid placeholder range underneath, because totals and the quote key are
   // computed from it; no surface shows that placeholder while the phase says it is not chosen.
-  const [datesPhase, setDatesPhase] = useState<DatesPhase>(() => (seededDates(vehicle, initialDates) ? 'range' : 'empty'));
+  // "Not past" is judged against the UTC date for the first paint, on the server and in the browser
+  // alike: judged against the renter's own date it gave two answers for a pickup today opened in
+  // an evening in the Americas (UTC is a day ahead there), and React rebuilt the page. The renter's
+  // own date decides right after mount (see the effect below).
+  const [datesPhase, setDatesPhase] = useState<DatesPhase>(() => (seededDates(vehicle, initialDates, utcTodayIso()) ? 'range' : 'empty'));
   const [cart, setCart] = useState<BookingCart>(() => {
     const base = createBookingCart({ operator, vehicle });
     // TODO(PROTECT_ENABLED): see domain/booking/protect.ts. The tier follows the build's flag:
@@ -53,12 +60,26 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
     // removed). Pinned here so the cart is correct from the first render in BOTH modes, mock
     // included. The tier is always sent: both backend endpoints treat an omitted tier as
     // premium (rent-create-booking 400s only on an unknown value), so "no selection" would buy it.
-    const seeded = seededDates(vehicle, initialDates) ?? base.dates;
+    const seeded = seededDates(vehicle, initialDates, utcTodayIso()) ?? base.dates;
     const base5 = recomputeBookingCart({ ...base, dates: seeded, protection: defaultProtection(), extras: [] });
     // The driver form starts empty in both modes (demo 2026-12-02, owner: "start empty"): the base
     // cart's demo identity is for /preview only, and a demo reviewer should try the real form.
     return recomputeBookingCart({ ...base5, driver: { name: '', dob: '', phone: '', email: '' } });
   });
+  useEffect(() => {
+    const first = seededDates(vehicle, initialDates, utcTodayIso());
+    const own = seededDates(vehicle, initialDates, localTodayIso());
+    if (Boolean(first) === Boolean(own)) return;
+    if (own) {
+      // Dropped at first paint only because UTC had moved on: the dates are good where the renter is.
+      setCart((held) => recomputeBookingCart({ ...held, dates: own }));
+      setDatesPhase('range');
+    } else {
+      // Kept at first paint only because UTC was a day behind: the pickup day is already past here.
+      setDatesPhase('empty');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, after the first paint
+  }, []);
   const [reserving, setReserving] = useState(false);
   // MP-18 (driver errata #2): the flow's polite status region, mounted from the first paint so a
   // screen reader announces what a step writes into it. The Driver step writes its missing-field

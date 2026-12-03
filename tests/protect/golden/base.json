@@ -8,12 +8,12 @@
   "review-mock-no-quote.html": "a3ebf1db6df9355effab4db40d3ac76824faf6c0facdc9d653f75d8805419025",
   "payment-FX-T1S1P1.html": "8ad90dc323b75361f5d5ccca7489027cdca73830fd0c9dc0072f1b85721cecaf",
   "payment-FX-T1S1P0.html": "82ba128e93bda8837373afcbe737c1fcd658022dcb466828ca87812072eb5fc5",
-  "paid-FX-T1S1P1.html": "bf4f765e201c4f1dd51d184cabccbac0f850fdc9c3a2847a2e014e07c6c4dec0",
-  "requested-FX-T1S1P1.html": "13b71890cfd3feb74f88a1ab98030a6f665440d22512d4c9fe98745155ca5e28",
-  "mock-confirmation.html": "2b3bd00f9cf37777a69fa37c2a0b59e7ddae457cf839f2b9101f470c967dd631",
-  "storefront-about.html": "91878c51a2f73e60c82d3886f0ff572e3291d7f11ca4073f0ddb06a54461b208",
-  "storefront-no-about.html": "91878c51a2f73e60c82d3886f0ff572e3291d7f11ca4073f0ddb06a54461b208",
-  "bookingflow-first-render.html": "92b92c662093cf9de0afd95e9f4a3f1517a88e60c232b9898cde3d8746d2877b",
+  "paid-FX-T1S1P1.html": "1123ef702a6285f7f8234893cbffcf3d91b0d5c42534bbc74d5a9b0e62647405",
+  "requested-FX-T1S1P1.html": "f89b02d220af07e2df857db3776bd5309a505424b0ea6a5ac09df37299df664e",
+  "mock-confirmation.html": "0f1556b6657e25ffc6009ad14f0080a9746f236f51fae988490712c60b9079fa",
+  "storefront-about.html": "6f4318e2ade97a652a44b2a2b4944aa6662149d8fec25a24e1aa0c1762c80e2f",
+  "storefront-no-about.html": "6f4318e2ade97a652a44b2a2b4944aa6662149d8fec25a24e1aa0c1762c80e2f",
+  "bookingflow-first-render.html": "21dba4778e2f6a58150a675fc4d1e18a1fbb9f112c4ab4117d48fda6cb9f254b",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
  },
@@ -128,6 +128,18 @@
    "files": [
     "storefront-about.html",
     "storefront-no-about.html"
+   ]
+  },
+  {
+   "why": "2026-12-02 design review, round 5 fixes: carried dates judged by the UTC date at first paint, calendar numerals capped at 22px, today's ring at 3:1, the car and operator line on two lines, one live region for the total from 1024px, the site bar's logo link 44px under a finger",
+   "on": "2026-12-03",
+   "files": [
+    "paid-FX-T1S1P1.html",
+    "requested-FX-T1S1P1.html",
+    "mock-confirmation.html",
+    "storefront-about.html",
+    "storefront-no-about.html",
+    "bookingflow-first-render.html"
    ]
   }
  ]

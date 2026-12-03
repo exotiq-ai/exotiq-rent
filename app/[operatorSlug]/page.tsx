@@ -174,7 +174,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
               <h2 className="text-body text-muted" aria-live="polite">
                 {availability?.checked ? (
                   <>
-                    {countLabel} free <span className="text-ink" aria-label={`${formatShortDate(availability.start)} to ${formatShortDate(availability.end)}`}>{formatRangeLabel(availability.start, availability.end)}</span>
+                    {countLabel} free <span className="text-ink"><span aria-hidden>{formatRangeLabel(availability.start, availability.end)}</span><span className="sr-only">{`${formatShortDate(availability.start)} to ${formatShortDate(availability.end)}`}</span></span>
                   </>
                 ) : (
                   countLabel

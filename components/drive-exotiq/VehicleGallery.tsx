@@ -92,9 +92,10 @@ export function VehicleGallery({
   return (
     <>
       {/* In a short window below the laptop layout (a phone held sideways) the photo is a fixed share
-          of the height, not 3:2 of the width, so the car's name is on the first screen. A height,
-          not a max-height: with a ratio set, a max-height would narrow the box instead. */}
-      <div className="group/gallery relative -mx-4 mt-[-4px] aspect-[3/2] overflow-hidden bg-surface max-lg:[@media(max-height:31.25em)]:aspect-auto max-lg:[@media(max-height:31.25em)]:h-[62dvh] lg:mx-0 lg:mt-0 lg:aspect-[16/10] lg:rounded-3xl">
+          of the height, not 3:2 of the width: the car's name fits between it and the pinned bar,
+          so the first screen says what the car is, what it costs and how to book it. A height, not
+          a max-height: with a ratio set, a max-height would narrow the box instead. */}
+      <div className="group/gallery relative -mx-4 mt-[-4px] aspect-[3/2] overflow-hidden bg-surface max-lg:[@media(max-height:31.25em)]:aspect-auto max-lg:[@media(max-height:31.25em)]:h-[42dvh] lg:mx-0 lg:mt-0 lg:aspect-[16/10] lg:rounded-3xl">
         {count === 0 ? (
           // The card's own "no photos" tile (ListingPhotoPlaceholder), so a car without a photo looks
           // the same on the list and on its page. Written out here: the card's module is server-only.
@@ -247,8 +248,15 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
     slide.scrollTop = zoomAt.current.y * slide.scrollHeight - slide.clientHeight / 2;
   }, [zoomed, at]);
 
+  // As on the page's strip: while a press is sending the track somewhere, the photo number is the
+  // target's, not what the scroll position reads back half way.
+  const heading = useRef<number | null>(null);
+  const headingTimer = useRef<number | undefined>(undefined);
   const show = useCallback((next: number, smooth = true) => {
     const wrapped = (next + count) % count;
+    heading.current = wrapped;
+    window.clearTimeout(headingTimer.current);
+    headingTimer.current = window.setTimeout(() => { heading.current = null; }, 900);
     setZoomed(false);
     setAt(wrapped);
     track.current?.scrollTo({ left: wrapped * (track.current?.clientWidth ?? 0), behavior: smooth && !calm() ? 'smooth' : 'auto' });
@@ -281,6 +289,12 @@ function PhotoViewer({ photos, start, name, onClose }: { photos: string[]; start
     const el = track.current;
     if (!el || zoomed || el.clientWidth === 0) return;
     const next = Math.round(el.scrollLeft / el.clientWidth);
+    if (heading.current !== null) {
+      window.clearTimeout(headingTimer.current);
+      if (next === heading.current && Math.abs(el.scrollLeft - next * el.clientWidth) < 2) heading.current = null;
+      else headingTimer.current = window.setTimeout(() => { heading.current = null; }, 250);
+      return;
+    }
     if (next !== at) setAt(next);
   };
 
