@@ -1,5 +1,5 @@
 {
- "cutFrom": "841ebfc988572e2e94857274db9f29ce0f43e4b4",
+ "cutFrom": "fd11b6977e72a653ca147a66b783e71aaf0c8f9a",
  "gold": {
   "app/globals.css": 6,
   "app/preview/page.tsx": 4,
@@ -191,8 +191,8 @@
   "components/drive-exotiq/flow/gold.tsx": "51046942b2bf98bda647881cfed6f22c47e7ec585a1143aaa791fac58ca90cd6",
   "components/drive-exotiq/flow/state.ts": "ee6faffc37266a32f9d187cd3688b9e8dedf4d6daa0ca9b388d3302e44a66c24",
   "components/drive-exotiq/fonts.ts": "3ae70c1ab0a2ebc0d5513f7103f2cbecd48bac32dd1a31f8f7eed690c72828df",
-  "components/drive-exotiq/vehicleSheet.test.tsx": "de2cc1da245cee1dc67c7410da0c1cf851c9c2895090f2b11dd95068a6c6c3e2",
-  "components/drive-exotiq/vehicleSheet.ts": "97c23c51a880109773b16ff158308f7850e4755d00cff3729ea8a8fb5304e5a0",
+  "components/drive-exotiq/vehicleSheet.test.tsx": "1495021537269fc297217acfc188cd5965b9cc8c30c9d271c70a0dbb1c967fc7",
+  "components/drive-exotiq/vehicleSheet.ts": "b7925be074559e5d0dae834d361d57b1696b4d584a805e44f095bc9058698c7c",
   "components/renters/EmailCaptureForm.tsx": "5b9ee834f12fa0e2969e29463ecc53bbb10c7990723cc16ca745e8404353e035",
   "components/renters/SaveButton.tsx": "3f5d21af50f21157081413db68812395a0d58eef2c49ebae66c6edf3d3f4df9a",
   "components/renters/SavedLink.tsx": "9d1c6c8e601c35eaa8b05387085effef3dbc9d73498bec4a308b05e29c5272d9",
@@ -232,7 +232,7 @@
   "domain/booking/payment.ts": "343a9023189a6bc5bd4173f3c61333f6f9ddd304f7a7730867583544684e6554",
   "domain/booking/protect.ts": "64084958b646cb89038425e9700584feca95146a9153b6d6c5b46f9c0172833e",
   "domain/booking/provenance.test.ts": "361fd611ac44dd5da705308772e15ae0d71a83ef9638e6a246385cb8c5d3c90a",
-  "domain/booking/provenance.ts": "ed0437a4ff8fa7016604accb7fd79b2cc30e8ae9bb6e78f35bf02b403117240c",
+  "domain/booking/provenance.ts": "c9547a92fd4d5e2efdccca6fbd8a1ff1aa0513cf64b9e1d6e9c168e4c9bb1487",
   "domain/booking/publicContracts.ts": "bbf8be1546016b8c6af7e5e97f2a5ac5fbd60eb052333f7aeaefeafd1733cf85",
   "domain/booking/quote.test.ts": "334914007d298a4cd79133da390372030edeadd7d9defd521a567bce5c9c50a5",
   "domain/booking/quote.ts": "b0bf8faa4635c066f2b169d564dbc976edb4784f8d9be1f80db4f75e1f76023f",
@@ -344,7 +344,7 @@
  },
  "projections": {
   "components/drive-exotiq/flow/steps.ts": "4bb8ef93a5bbbc9e63065f90bc49e8e445d8879d266b143f4b517060cdfc2992",
-  "components/drive-exotiq/VehicleEntryPage.tsx": "e0296a4a4d1ff803b19ff29e638443d8def5aa8a978258d56fdce8cdeb6bf987",
+  "components/drive-exotiq/VehicleEntryPage.tsx": "fc3652d278c3d179ee9f057971f9a9d9ff47bfbf8cfd1a6fbaf61867056ae652",
   "app/[operatorSlug]/page.tsx": "9403592b9514bdb1359903e17ea72afc8a2b3c863412dc98909ecc218124c834",
   "components/browse/tokens.ts": "8d69afd9580a85a5c5f8a9817ad82b55056fbfbf371e0912f0d2e43c699afe46",
   "app/globals.css": "53dfa8385522251035c9d3cfccd3f030769d5e89e11648b754a69dbdf6981896",
