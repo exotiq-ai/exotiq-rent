@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { CalendarDays, CircleDot, Gauge, MapPin, Settings2, ShieldCheck, Zap } from 'lucide-react';
 import { storefrontProvenance } from '@/domain/booking/provenance';
 import { browseEnabled } from '@/domain/booking/config';
 import { formatRangeLabel } from '@/domain/booking/dates';
@@ -9,6 +8,7 @@ import { minimumDriverAge } from '@/domain/booking/eligibility';
 import { displayDailyRateCents, feesIncludedInDailyRate } from '@/domain/booking/displayPrice';
 import { Money, PhoneViewport } from './BookingChrome';
 import { VehicleGallery } from './VehicleGallery';
+import { vehicleSheetCells } from './vehicleSheet';
 import { SaveButton } from '@/components/renters/SaveButton';
 import { CookieControls } from '@/components/analytics/CookieControls';
 import { ctaClassName, elevatedClassName, eyebrowClassName, stickyBarClassName, stickyBelowBarClassName } from '@/components/browse/tokens';
@@ -44,21 +44,10 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   // With dates already chosen the note would be untrue ("once you pick dates"), so it is left out:
   // the total is on the next screen's bar.
   const feesNote = feesIncludedInDailyRate() ? 'Fees included' : dates ? '' : 'Total shown once you pick dates';
-  // Performance specs only, and only when we actually have them (curated data).
-  // The old fallback tiles were Year / Make / Model / Daily rate — every one of
-  // which the hero already states: the H1 is "2024 Bugatti Chiron Sport" and the
-  // eyebrow is "From $5,200/day". Four tiles of restatement, with the rate
-  // formatted as "$5200" against the hero's "$5,200", and `split(' ')` chopping
-  // "Chiron Sport" into a big "Chiron" and a small "Sport". Better to show
-  // nothing than to pad the page with what the reader just read.
-  const specs = vehicle.specs
-    ? [
-        { label: '0–60 mph', value: vehicle.specs.zeroToSixty, icon: Gauge },
-        { label: 'Power', value: vehicle.specs.power, icon: Zap },
-        { label: 'Engine', value: vehicle.specs.engine, icon: CircleDot },
-        { label: 'Transmission', value: vehicle.specs.transmission, icon: Settings2 },
-      ]
-    : [];
+  // The ruled sheet's cells, one list for a phone and one for a laptop (vehicleSheet.ts). Performance
+  // figures only when we actually have them (curated data): better to show nothing than to pad the
+  // page with what the reader just read.
+  const sheet = vehicleSheetCells(vehicle, driverAge);
 
   // The public RPCs expose no street address, so join only what exists —
   // `{address}, {city}, {state}` with an empty address rendered ", Scottsdale, AZ".
@@ -100,57 +89,58 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
               shortName={vehicle.shortName}
               heroImage={vehicle.heroImage}
               photos={vehicle.photos}
-              operatorName={operator.name}
-              city={operator.city}
-              state={operator.state}
-              provenance={storefrontProvenance(vehicle.name, vehicle.year, vehicle.make) || undefined}
+              make={vehicle.make}
             />
 
-            {/* Phone only — from lg the same facts live in the booking aside. Demo 2026-12-02: the renter's
-                facts (rate, minimum, age) come before the performance specs. */}
-            <div className="mt-5 rounded-2xl border border-line bg-surface p-4 sideways:order-3 sideways:col-start-2 lg:hidden">
-              <h2 className="mb-3 flex items-center gap-2 text-body font-medium"><CalendarDays size={16} className="text-muted" />Rental details</h2>
-              {/* Owner decision 2026-12-02: the daily rate shows once per screen (the bar below on a phone).
-                  This box keeps what the bar does not say, in the booking card's own rows. */}
-              <dl className="space-y-2.5 text-body">
-                {vehicle.minRentalDays > 1 && <div className="flex justify-between gap-4"><dt className="text-muted">Minimum rental</dt><dd className="text-ink">{vehicle.minRentalDays} days</dd></div>}
-                <div className="flex justify-between gap-4"><dt className="text-muted">Drivers</dt><dd className="text-right text-ink">{driverAge}+, ID verified before pickup</dd></div>
-              </dl>
-              <p className="mt-4 border-t border-line pt-3 text-body-sm leading-5 text-muted">{vehicle.footnote}. Your dates are confirmed when the rental company approves your request.</p>
-            </div>
-
-            {specs.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 gap-2 sideways:order-3 sideways:col-start-2 lg:mt-6 lg:grid-cols-4">
-              {specs.map((spec) => (
-                <div key={spec.label} className="rounded-xl border border-line bg-surface p-[14px]">
-                  <div className={`${eyebrowClassName} text-faint`}>{spec.label}</div>
-                  <div className="mt-2 flex items-baseline gap-1 text-ink">
-                    <spec.icon className="mr-1 text-muted" size={16} />
-                    <span className="text-title font-medium leading-none tracking-[-0.02em] tabular-nums">{spec.value.split(' ')[0]}</span>
-                    <span className="text-label text-muted">{spec.value.split(' ').slice(1).join(' ')}</span>
-                  </div>
-                </div>
+            {/* Owner decision 2026-12-02 (look option B, chosen from mockups): the car's facts are one
+                ruled sheet, the way a car's window sticker sets them out, in place of the three
+                icon-headed boxes and the four spec tiles. Every sentence in it was on the page
+                before. No price in it: the daily rate shows once per screen (the bar, or the booking
+                card on a laptop).
+                Two cell lists, one per layout: on a laptop the booking card beside the photo already
+                names the operator and gives the drivers' rule and the footnote, so the sheet there
+                is the car's own figures and the pickup line. Each list draws the rule under itself,
+                so a sheet with no cells (a live car on a laptop) starts cleanly at the pickup line. */}
+            <section aria-label="Rental details" className="mt-5 overflow-hidden rounded-xl border border-line2 bg-surface sideways:order-3 sideways:col-start-2 lg:mt-6">
+              <div className="flex items-baseline justify-between gap-4 border-b border-line2 px-4 py-2.5 text-body-sm lg:hidden">
+                <span className="font-semibold text-ink">{operator.name}</span>
+                <span className="text-faint">{operator.city}, {operator.state}</span>
+              </div>
+              {/* Cells are ruled by the 1px gaps showing the line colour behind them. Each takes half the
+                  row (a quarter on a laptop) and grows, so a last row that is not full is still
+                  filled edge to edge and no empty cell is drawn. */}
+              {[{ cells: sheet.phone, className: 'flex lg:hidden' }, { cells: sheet.laptop, className: 'hidden lg:flex' }].map((list) => list.cells.length > 0 && (
+                <dl key={list.className} className={`flex-wrap gap-px border-b border-line bg-line tabular-nums ${list.className}`}>
+                  {list.cells.map((cell) => (
+                    <div key={cell.label} className="grow basis-[calc(50%-1px)] bg-surface px-4 py-2.5 lg:basis-[calc(25%-1px)]">
+                      <dt className="text-body-sm text-faint">{cell.label}</dt>
+                      <dd className="text-body text-ink">{cell.value}</dd>
+                    </div>
+                  ))}
+                </dl>
               ))}
-            </div>
-            )}
+              <div className="px-4 py-2.5">
+                <h2 className="text-body-sm text-faint">Pickup</h2>
+                {/* The venue name only renders when it is real. Live reads have none, and
+                    a fabricated one repeated the operator and the word "pickup". */}
+                {vehicle.pickupLocation.name && <div className="text-body text-ink">{vehicle.pickupLocation.name}</div>}
+                {/* The town alone is in this sheet's own top line on a phone and in the booking card
+                    on a laptop, so this row says where only when it has a street or a venue to add. */}
+                {pickupHasPlace && <div className="text-body text-ink">{pickupParts.join(', ')}</div>}
+                <p className="text-body-sm leading-5 text-muted">{operator.name} confirms the exact address before pickup.</p>
+              </div>
+              <p className="border-t border-line px-4 py-3 text-body-sm leading-5 text-muted lg:hidden">{vehicle.footnote}. Your dates are confirmed when the rental company approves your request.</p>
+            </section>
 
-            <div className="mt-4 rounded-xl border border-line bg-surface p-4 sideways:order-3 sideways:col-start-2">
-              <h2 className="mb-3 flex items-center gap-2 text-body font-medium"><MapPin size={16} className="text-muted" />Pickup</h2>
-              {/* The venue name only renders when it is real. Live reads have none, and
-                  a fabricated one repeated the operator and the word "pickup". */}
-              {vehicle.pickupLocation.name && <div className="text-body text-ink">{vehicle.pickupLocation.name}</div>}
-              {/* The town alone is already under the title on a phone and in the booking card on a
-                  laptop, so this box says where only when it has a street or a venue to add. */}
-              {pickupHasPlace && <div className={`text-body text-ink${vehicle.pickupLocation.name ? ' mt-1' : ''}`}>{pickupParts.join(', ')}</div>}
-              <p className={`${pickupHasPlace ? 'mt-2 ' : ''}text-body-sm leading-5 text-muted`}>{operator.name} confirms the exact address before pickup.</p>
-            </div>
-
-            <div className="mt-4 rounded-xl border border-line bg-surface p-4 tabular-nums sideways:order-3 sideways:col-start-2">
-              <h2 className="mb-3 flex items-center gap-2 text-body font-medium"><ShieldCheck size={16} className="text-muted" />How it works</h2>
-              {/* Was: "Verify driver and insurance documents" (insurance verification is
-                  not built) and "before single Stripe Checkout" (there are two charges,
-                  and payment comes AFTER the operator approves — not at booking). */}
-              {['Pick your dates and pickup time.', `${operator.name} reviews your request.`, 'Verify your ID (about 2 minutes).', 'Pay from the secure link we email once approved.'].map((item, index) => <div key={item} className="flex gap-3 border-t border-line py-3 text-body text-muted"><span className="text-faint">0{index + 1}</span>{item}</div>)}
+            {/* The four steps as a plain numbered list, in the same four sentences (look option A).
+                Was: "Verify driver and insurance documents" (insurance verification is
+                not built) and "before single Stripe Checkout" (there are two charges,
+                and payment comes AFTER the operator approves — not at booking). */}
+            <div className="mt-6 sideways:order-3 sideways:col-start-2">
+              <h2 className="text-body font-semibold text-ink">How it works</h2>
+              <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-body tabular-nums text-muted marker:text-faint">
+                {['Pick your dates and pickup time.', `${operator.name} reviews your request.`, 'Verify your ID (about 2 minutes).', 'Pay from the secure link we email once approved.'].map((item) => <li key={item} className="pl-1">{item}</li>)}
+              </ol>
             </div>
           </div>
 

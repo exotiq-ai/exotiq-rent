@@ -62,7 +62,10 @@ export const BOX_BUDGET: Record<string, number> = {
   [SF]: 0,
   'components/browse/RangeCalendar.tsx': 1,
   // 2026-12-02: 4 -> 5, the phone's "Rental details" card (was the flat "Booking preview" section).
-  [VEP]: 5,
+  // 2026-12-02, later (owner decision, look option B chosen from mockups): 5 -> 2. The Rental details
+  // card, the Pickup box, the How it works box and the spec tiles are one ruled sheet and a plain
+  // numbered list; what is left is that sheet and the laptop's booking card.
+  [VEP]: 2,
   // The Review step's cards are gold.tsx's goldCard (one literal there), so Review itself holds none.
   [REVIEW]: 0,
   [SHARED]: 1,
@@ -90,7 +93,8 @@ export const BOX_BUDGET: Record<string, number> = {
 // 27 -> 33 (2026-12-02): the rows above that the next-generation look raised or added, plus the
 // rounded-3xl cards the census now counts (isBox): BookingFlow's rail and the cancel card were
 // already in budget at 1 each.
-export const BOX_TOTAL_CEILING = 33;
+// 33 -> 30 (2026-12-02, look option B): the car page's three boxes that became one sheet.
+export const BOX_TOTAL_CEILING = 30;
 
 export function boxBudgetProblems(byFile: Record<string, number>): string[] {
   const problems: string[] = [];
@@ -164,24 +168,36 @@ describe('MP-16 de-box and elevation (AC6-AC9)', () => {
     const n = boxesByFile()[VEP] ?? 0;
     if (n > BOX_BUDGET[VEP]) problems.push(`${VEP}: ${n} boxes, ceiling ${BOX_BUDGET[VEP]}`);
 
-    // The phone facts ("Booking preview", "Rental details" since 2026-12-02). Retired: the flat
-    // wrapper (the facts are in a card: VEP budget row), and, by the owner's decision of 2026-12-02
-    // that the daily rate shows once per screen, the divided row of figures. What is left (minimum
-    // stay, drivers) is plain rows with ink values, flat inside the card: no tiles, no figures.
-    const wrapper = wrapperOf(page, 'Rental details');
-    problems.push(...missing('Rental details wrapper', wrapper, 'lg:hidden'));
-    const preview = between(page, 'Rental details', 'specs.length');
-    problems.push(...missing('Rental details', preview, '<dl className="space-y-2.5 text-body">'), ...present('Rental details', preview, 'bg-surface2', 'divide-x'));
-    const figures = literals(preview).filter((s) => s.includes('font-medium leading-none'));
-    if (figures.length !== 0) problems.push(`Rental details: ${figures.length} stat figures are back`);
-    const values = (preview.match(/<dd className="[^"]*"/g) ?? []);
-    if (values.length !== 2 || values.some((s) => !s.includes('text-ink'))) problems.push(`Rental details: ink values ${values.filter((s) => s.includes('text-ink')).length}/2`);
-    if (!/<span className="text-faint">0\{index \+ 1\}<\/span>/.test(page)) problems.push('How it works numerals are not text-faint');
+    // The car's facts. History: flat "Booking preview" tiles, then a "Rental details" card beside a
+    // Pickup box, a How it works box and four spec tiles (decision D10 kept those boxed).
+    // 2026-12-02 (owner decision, look option B chosen from mockups, which replaces D10 for this
+    // page): one ruled sheet holds the rental facts, the car's figures and the pickup line, and the
+    // four steps are a plain numbered list under it. No sentence changed. What the rule still
+    // holds: one box, no tiles, no stat figures, no gold, no icons, labels faint and values ink.
+    const sheetTag = openTags(page, 'section').find((t) => t.includes('aria-label="Rental details"'));
+    if (!sheetTag || !isBox(classOf(sheetTag))) problems.push('the Rental details sheet is not the one bordered box');
+    const sheet = between(page, 'aria-label="Rental details"', '</section>');
+    const sheetBoxes = literals(sheet).filter(isBox);
+    if (sheetBoxes.length !== 1) problems.push(`Rental details sheet: ${sheetBoxes.length} box literals, expected the sheet alone (its rows are ruled, not boxed)`);
+    problems.push(...present('Rental details sheet', sheet, 'bg-surface2', 'divide-x', 'p-[14px]', 'rounded-lg', '.icon'));
+    const figures = literals(sheet).filter((s) => s.includes('font-medium leading-none'));
+    if (figures.length !== 0) problems.push(`Rental details sheet: ${figures.length} stat figures are back`);
+    if (goldCount(sheet)) problems.push('Rental details sheet carries gold');
+    const labels = sheet.match(/<dt className="[^"]*"/g) ?? [];
+    const values = sheet.match(/<dd className="[^"]*"/g) ?? [];
+    if (labels.length !== 1 || !labels[0].includes('text-faint')) problems.push(`Rental details sheet: the cell label is not one faint <dt> (${labels.length})`);
+    if (values.length !== 1 || !values[0].includes('text-ink')) problems.push(`Rental details sheet: the cell value is not one ink <dd> (${values.length})`);
+    if (!sheet.includes('>Pickup</h2>')) problems.push('Pickup is no longer a row of the sheet');
 
-    // D10: the spec tiles, Pickup, How it works and the desktop aside keep their boxes.
-    if (!lits(VEP, 'p-[14px]').some(isBox)) problems.push('spec tiles lost their box');
-    if (!isBox(wrapperOf(page, '>Pickup</h2>'))) problems.push('Pickup lost its box');
-    if (!isBox(wrapperOf(page, '>How it works</h2>'))) problems.push('How it works lost its box');
+    // How it works: an unboxed numbered list. The numbers are the list's own, faint.
+    if (isBox(wrapperOf(page, '>How it works</h2>'))) problems.push('How it works is boxed again');
+    const steps = between(page, '>How it works</h2>', '</ol>');
+    problems.push(...missing('How it works', steps, '<ol className="', 'list-decimal', 'marker:text-faint'));
+    if (literals(steps).some(isBox)) problems.push('How it works holds a box');
+    if (/0\{index \+ 1\}/.test(page)) problems.push('How it works: hand-set numerals are back beside the numbered list');
+    if (lits(VEP, 'p-[14px]').length) problems.push('the spec tiles are back');
+
+    // The laptop's booking card keeps its box.
     if (!lits(VEP, 'rounded-2xl border border-line bg-surface p-6').some(isBox)) problems.push('the desktop aside card lost its box');
     expect(problems).toEqual([]);
   });

@@ -17,6 +17,7 @@ import { recomputeBookingCart } from './flow/state';
 import type { BookingCart, Operator, Vehicle } from '@/domain/booking/types';
 import { DatesStep, type DatesPhase } from './flow/DatesStep';
 import { datesSidewaysFrameClassName } from './flow/shared';
+import { CarName } from '@/components/browse/CarName';
 import { DriverStep } from './flow/DriverStep';
 import { ReviewStep } from './flow/ReviewStep';
 import { FLOW_STEPS, shouldRequestQuote } from './flow/steps';
@@ -194,7 +195,7 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
       <div className="p-6">
         <div className="text-body-sm text-faint">{operator.name} · {operator.city}, {operator.state}</div>
         {/* A paragraph, not a heading: the rail comes before the step in the markup, and the step's title is the page's first heading. */}
-        <p className="mt-1.5 text-title leading-[1.15] text-ink" style={serifStyle}>{vehicle.name}</p>
+        <p className="mt-1.5 text-title leading-[1.15] text-ink" style={serifStyle}><CarName name={vehicle.name} make={vehicle.make} /></p>
         <dl className="mt-5 divide-y divide-line border-y border-line text-body">
           <div className="flex items-baseline justify-between gap-4 py-3">
             <dt className="text-muted">Dates</dt>

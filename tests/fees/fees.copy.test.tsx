@@ -40,19 +40,21 @@ afterAll(() => {
   vi.unstubAllEnvs();
 });
 
-/** The how-it-works rows as rendered: [numeral, text]. */
+/**
+ * The how-it-works steps as rendered: [position|the list classes that number it, text].
+ * 2026-12-02 (owner decision, look option A chosen from mockups): the four steps are a plain numbered
+ * list, so the number is the list's own marker (an <ol> with list-decimal, its markers text-faint)
+ * where it was a hand-set "01" span on each row. The four sentences and their order did not change.
+ */
 export function howItWorks(html: string): [string, string][] {
   const root = parseHtml(html);
   const heading = elements(root).find((e) => e.tag === 'h2' && norm(textOf(e)) === 'How it works');
-  const box = heading?.parent;
-  if (!box) return [];
-  return box.children
-    .filter((c): c is El => typeof c !== 'string' && c.tag === 'div')
-    .map((row) => {
-      const numeral = row.children.find((c): c is El => typeof c !== 'string' && c.tag === 'span');
-      const rest = row.children.filter((c) => c !== numeral).map((c) => (typeof c === 'string' ? c : textOf(c))).join('');
-      return [numeral ? `${textOf(numeral)}|${classes(numeral).join(' ')}` : '', norm(rest)] as [string, string];
-    });
+  const list = heading?.parent?.children.find((c): c is El => typeof c !== 'string' && c.tag === 'ol');
+  if (!list) return [];
+  const numbering = classes(list).filter((c) => c === 'list-decimal' || c === 'marker:text-faint').sort().join(' ');
+  return list.children
+    .filter((c): c is El => typeof c !== 'string' && c.tag === 'li')
+    .map((item, i) => [`${i + 1}|${numbering}`, norm(textOf(item))] as [string, string]);
 }
 
 /** "after payment" anywhere in the renter tree's comment-stripped source (literals and JSX text alike). */
@@ -80,10 +82,10 @@ describe('MP-26 lifecycle copy (AC15)', () => {
     // The vehicle page as rendered (mock mode).
     const page = renderToStaticMarkup(await VehicleEntryPage({ operatorSlug: OPERATOR.slug, vehicleSlug: VEHICLE.slug }));
     const rows = howItWorks(page);
-    const want = ORDER.map((t, i) => [`0${i + 1}|text-faint`, t]);
+    const want = ORDER.map((t, i) => [`${i + 1}|list-decimal marker:text-faint`, t]);
     if (JSON.stringify(rows) !== JSON.stringify(want)) problems.push(`how it works: ${JSON.stringify(rows)}`);
-    // The numerals keep MP-16's pinned shape.
-    if (!/<span className="text-faint">0\{index \+ 1\}<\/span>/.test(stripComments(read(VEP)))) problems.push('how it works numerals are not <span className="text-faint">0{index + 1}</span>');
+    // The numbers are the list's own (2026-12-02): no hand-set "01" span is left beside them.
+    if (/0\{index \+ 1\}/.test(stripComments(read(VEP)))) problems.push('how it works: the hand-set 0{index + 1} numerals are back beside the numbered list');
 
     // The driver step: heading unchanged, the identity sentence true. Since 2026-12-02 the two are the
     // label and the value of one detail row (spans), where they were a div and its sibling p.
@@ -97,11 +99,12 @@ describe('MP-26 lifecycle copy (AC15)', () => {
     // No "after payment" left in the renter tree (marketplace and analytics excluded).
     for (const rel of afterPaymentHits(renterSources())) problems.push(`${rel}: says "after payment"`);
 
-    // Planted: 03 and 04 swapped back, a changed numeral span, "after payment" in a literal.
-    const list = (items: string[]) => `<div><h2>How it works</h2>${items.map((t, i) => `<div class="flex"><span class="text-faint">0${i + 1}</span>${t}</div>`).join('')}</div>`;
+    // Planted: third and fourth swapped back, a list that is not numbered, hand-set numerals, "after payment" in a literal.
+    const list = (items: string[], cls = 'mt-2 list-decimal marker:text-faint') => `<div><h2>How it works</h2><ol class="${cls}">${items.map((t) => `<li class="pl-1">${t}</li>`).join('')}</ol></div>`;
     expect(howItWorks(list(ORDER))).toEqual(want);
     expect(howItWorks(list([ORDER[0], ORDER[1], ORDER[3], ORDER[2]]))).not.toEqual(want);
-    expect(/<span className="text-faint">0\{index \+ 1\}<\/span>/.test('<span className="text-muted">0{index + 1}</span>')).toBe(false);
+    expect(howItWorks(list(ORDER, 'mt-2 list-none'))).not.toEqual(want);
+    expect(/0\{index \+ 1\}/.test('<span className="text-faint">0{index + 1}</span>')).toBe(true);
     expect(afterPaymentHits({ 'x.tsx': "const a = 'Verify right after payment';", 'y.tsx': '// after payment, in a comment' })).toEqual(['x.tsx']);
     expect(afterPaymentHits({ 'z.tsx': '<p>You&apos;ll verify your identity right after payment</p>' })).toEqual(['z.tsx']);
 

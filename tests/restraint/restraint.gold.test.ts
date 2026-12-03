@@ -146,11 +146,9 @@ export function goldBudgetProblems(byFile: Record<string, number>): string[] {
  */
 const INHERIT = '(inherit)';
 const ICONS: [string, string, string][] = [
-  [VEP, 'spec.icon', 'text-muted'],
-  [VEP, 'CalendarDays', 'text-muted'],
-  [VEP, 'MapPin', 'text-muted'],
-  [VEP, 'ShieldCheck', 'text-muted'],
-  [GALLERY, 'MapPin', 'text-muted'],
+  // 2026-12-02 (owner decision, look options A and B): the car page's ruled sheet and the gallery's
+  // title have no icons, so the car page's spec, calendar, pin and shield rows and the gallery's pin
+  // row left this list with their elements.
   [ACTIONS, 'CalendarPlus', 'text-muted'],
   [FILTERBAR, 'CalendarDays', 'text-muted'],
   [FILTERBAR, 'SlidersHorizontal', 'text-muted'],
@@ -239,7 +237,8 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
     // renamed "Rental details" on 2026-12-02). The storefront About card and its figures are gone
     // with the cars-first storefront (no About or Why column), so they have no pin left.
     if (/function AboutCard\b/.test(src(SF))) problems.push('(c) the storefront About card is back: re-pin its figures ink');
-    const preview = between(src(VEP), 'Rental details', 'specs.length');
+    // 2026-12-02, later (look option B): the facts are one ruled sheet; same rule, new anchors.
+    const preview = between(src(VEP), 'aria-label="Rental details"', '</section>');
     const previewFigures = literals(preview).filter((s) => s.includes('font-medium leading-none'));
     // 2026-12-02 (owner decision: the daily rate once per screen): the Per-day figure left this card, and
     // what remains (minimum stay, drivers) is two plain rows, so there are no stat figures here at all.
@@ -468,7 +467,7 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
     for (const s of goldFigures) if (!s.includes('text-title font-semibold')) problems.push(`ConfirmationScreen gold figure is not a total: "${s}"`);
     const rail = between(src(FLOW), 'Daily rate', '</div>');
     if (goldCount(rail) || !rail.includes('text-ink')) problems.push('BookingFlow rail Daily rate is not ink');
-    if (goldCount(between(src(VEP), 'Rental details', 'specs.length'))) problems.push('Rental details (Per day) carries gold');
+    if (goldCount(between(src(VEP), 'aria-label="Rental details"', '</section>'))) problems.push('Rental details (Per day) carries gold');
 
     // Money's formatting is untouched (statement parity).
     if (sliceFunction(read(CHROME), 'Money').trimEnd() !== MONEY_BASE) problems.push('Money changed');

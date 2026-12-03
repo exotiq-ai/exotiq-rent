@@ -11,9 +11,9 @@
   "paid-FX-T1S1P1.html": "781623a2e6add79e3e8617fd7dfbd3d490468daabd62bb08218bdda963a5c693",
   "requested-FX-T1S1P1.html": "7e6cd45550492ea13f7ba8966c91e7ae79d56f8d4de354c0a411ad1283a4c9f9",
   "mock-confirmation.html": "86a8189a393ce419ce8809c2b1bc91b138c70bdf8169ac05bc3c1cec5661f082",
-  "storefront-about.html": "ac28457fdc19bb4ba4ca7ba31a8e0e4486fae5d8b626839a3fc2d0a351a7baee",
-  "storefront-no-about.html": "ac28457fdc19bb4ba4ca7ba31a8e0e4486fae5d8b626839a3fc2d0a351a7baee",
-  "bookingflow-first-render.html": "ec0feddf1622b850b21519d339d6635bb0630d7d389696bbd1e54352f379187f",
+  "storefront-about.html": "33e114c5c8a64414fa05617beed1736fecb3425fbdb4b02d220e40b02e84390d",
+  "storefront-no-about.html": "33e114c5c8a64414fa05617beed1736fecb3425fbdb4b02d220e40b02e84390d",
+  "bookingflow-first-render.html": "0f32c8d25705ee8c092312b1618e9c2785b13ed6f2928a82895c2b555ff2e94f",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
  },
@@ -149,6 +149,15 @@
     "paid-FX-T1S1P1.html",
     "requested-FX-T1S1P1.html",
     "mock-confirmation.html",
+    "storefront-about.html",
+    "storefront-no-about.html",
+    "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "Owner decision 2026-12-02: look option A on cards (two-tone car name, one fact line) and option B on the car page (one ruled sheet, numbered steps). No sentence changed.",
+   "on": "2026-12-03",
+   "files": [
     "storefront-about.html",
     "storefront-no-about.html",
     "bookingflow-first-render.html"

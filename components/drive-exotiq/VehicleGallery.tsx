@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { CarFront, ChevronLeft, ChevronRight, Expand, MapPin, X } from 'lucide-react';
+import { CarFront, ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
 import { HTitle } from './BookingChrome';
+import { CarName } from '@/components/browse/CarName';
 import { PhotoShimmer } from '@/components/browse/photoPlaceholder';
 import { FadeImage } from '@/components/browse/FadeImage';
 import { useFocusTrap } from '@/components/browse/focusTrap';
@@ -29,20 +30,14 @@ export function VehicleGallery({
   shortName,
   heroImage,
   photos,
-  operatorName,
-  city,
-  state,
-  provenance,
+  make,
 }: {
   vehicleName: string;
   shortName: string;
   heroImage: string;
   photos: string[];
-  operatorName: string;
-  city: string;
-  state: string;
-  /** What the name does not already say about the car (its year, say), as on the storefront card. */
-  provenance?: string;
+  /** The car's make, for the two-tone title (see CarName). */
+  make?: string;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
   const markFailed = (url: string) => setFailed((prev) => (prev.includes(url) ? prev : [...prev, url]));
@@ -218,12 +213,10 @@ export function VehicleGallery({
           whichever image a tenant uploaded. */}
       <div className="mt-4 animate-rise-in [animation-delay:120ms] sideways:order-1 sideways:col-start-2 sideways:mt-0">
         {/* Owner decision 2026-12-02: the daily rate shows once per screen (the bar on a phone, the
-            booking card on a laptop), so it is no longer above the title. The operator's name (with
-            the year, where the name does not carry it) and the pickup town sit under the title. */}
-        <HTitle className="max-lg:text-heading max-lg:leading-[1.12] lg:text-display lg:leading-[1.12]">{vehicleName}</HTitle>
-        {/* From 1024px the booking card beside the photo names the operator, so only the year stays here. */}
-        <p className={`mt-2 text-body text-muted${provenance ? '' : ' lg:hidden'}`}><span className="lg:hidden">{operatorName}{provenance ? ' · ' : ''}</span>{provenance}</p>
-        <p className="mt-1 flex items-center gap-2 text-body text-muted lg:hidden"><MapPin size={16} className="text-muted" />Pickup in {city}, {state}</p>
+            booking card on a laptop), so it is not above the title. The same day, look option B:
+            the operator, the town and the year are in the sheet right under this title (see
+            VehicleEntryPage), so the two lines that said them here are gone and each is said once. */}
+        <HTitle className="max-lg:text-heading max-lg:leading-[1.12] lg:text-display lg:leading-[1.12]"><CarName name={vehicleName} make={make} /></HTitle>
       </div>
     </>
   );
