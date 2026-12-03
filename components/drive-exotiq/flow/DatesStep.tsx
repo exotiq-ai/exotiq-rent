@@ -438,8 +438,9 @@ export function DatesStep({
           title="When are you driving?"
           sub={<><span className="block truncate lg:hidden">{cart.vehicle.name} · {cart.operator.name}</span>{cart.vehicle.minRentalDays > 1 && <span className="block">{cart.vehicle.minRentalDays}-day minimum</span>}</>}
         />
-        {/* The two pills show what is chosen so far, and the gold edge marks the one the next tap on
-            the calendar fills. Each is also a button: Pickup starts the choice again, Return asks
+        {/* The two pills show what is chosen so far, and a lighter edge marks the one the next tap on
+            the calendar fills (owner decision 2026-12-02: not gold, which is for the price, the one
+            action and the chosen days). Each is also a button: Pickup starts the choice again, Return asks
             for the return day again and keeps the pickup day. The Pickup pill carries the pickup
             time once a day is chosen: it is preselected further down, and must not go unseen. */}
         <div className="grid grid-cols-2 gap-2.5">
@@ -449,7 +450,7 @@ export function DatesStep({
           ].map((p) => {
             // The radius is half the pill's height at ordinary text sizes, set in rem: with large text, where
             // the words wrap, it stays a rounded box instead of closing into a circle.
-            const shape = `rounded-[1.75rem] border bg-surface px-3 py-2 text-center ${p.next ? 'border-gold' : 'border-line'}`;
+            const shape = `rounded-[1.75rem] border bg-surface px-3 py-2 text-center ${p.next ? 'border-faint' : 'border-line'}`;
             const words = (
               <>
                 <span className="block text-body-sm text-faint">{p.label}</span>
@@ -507,13 +508,32 @@ export function DatesStep({
         </div>
         {/* GOLD MOCK: the Figma frame's row of time chips in place of the native select. The values
             are the same list the select offered (each one a parseable time the backend casts); only
-            the after-hours chip is shortened, with its full wording shown under the row once chosen. */}
-        <div className="mt-5">
-          <div id="pickup-time-label" className="text-body-sm text-faint">Pickup time</div>
+            the after-hours chip is shortened, with its full wording shown under the row once chosen.
+            Owner decision 2026-12-02: below the laptop layout the eleven chips, which ran off the
+            side of a phone and half under its bar, give way to one line that says the chosen time.
+            Pressing it opens the same eleven times in the phone's own picker, so nothing has to open
+            under the bar. From 1024px the chips stay, wrapped onto rows. */}
+        <div className="mt-3 lg:mt-5">
+          <div className="relative flex min-h-11 items-center justify-between gap-3 rounded-lg focus-within:ring-2 focus-within:ring-gold/60 lg:block lg:min-h-0">
+            <div id="pickup-time-label" className="text-body-sm text-faint">Pickup time</div>
+            <div aria-hidden className="flex items-baseline gap-2 text-body lg:hidden">
+              <span className="font-medium tabular-nums text-ink">{PICKUP_TIMES.some((t) => t.value === cart.pickupTime && t.label !== t.value) ? `${cart.pickupTime}+` : cart.pickupTime}</span>
+              <span className="text-body-sm text-muted underline decoration-line underline-offset-4">Change</span>
+            </div>
+            {/* The picker itself, laid over the whole line and not drawn. 16px, or iOS zooms the page when it opens. */}
+            <select
+              aria-labelledby="pickup-time-label"
+              value={cart.pickupTime}
+              onChange={(e) => setCart(recomputeBookingCart({ ...cart, pickupTime: e.target.value }))}
+              className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-body-lg opacity-0 lg:hidden"
+            >
+              {PICKUP_TIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
+          </div>
           <div
             role="radiogroup"
             aria-labelledby="pickup-time-label"
-            className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+            className="mt-2 hidden flex-wrap gap-2 lg:flex"
             onKeyDown={(e) => {
               // One Tab stop; the arrows move and choose, as in any radio group.
               const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
@@ -522,7 +542,6 @@ export function DatesStep({
               const at = Math.max(0, PICKUP_TIMES.findIndex((t) => t.value === cart.pickupTime));
               const to = PICKUP_TIMES[(at + delta + PICKUP_TIMES.length) % PICKUP_TIMES.length];
               setCart(recomputeBookingCart({ ...cart, pickupTime: to.value }));
-              // Focus alone brings the chip into view in its strip.
               e.currentTarget.querySelector<HTMLElement>(`[data-time="${to.value}"]`)?.focus();
             }}
           >

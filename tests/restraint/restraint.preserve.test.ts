@@ -47,7 +47,9 @@ const FROZEN_CSS = [
 const FOCUS: Record<string, number> = {
   'components/browse/tokens.ts': 4,
   // 2026-12-02: 3 -> 2. The pickup-time select (its focus edge and ring) became time chips with one ring.
-  'components/drive-exotiq/flow/DatesStep.tsx': 2,
+  // Later the same day (owner decision: one pickup-time line below the laptop layout): 2 -> 3, the
+  // line holds the phone's own picker, undrawn, so the line itself shows the keyboard's ring.
+  'components/drive-exotiq/flow/DatesStep.tsx': 3,
   // 2026-12-01: DriverStep's two (the field's focus edge and ring) moved into gold.tsx's field recipe.
   'components/drive-exotiq/flow/gold.tsx': 2,
   'components/renters/EmailCaptureForm.tsx': 2,

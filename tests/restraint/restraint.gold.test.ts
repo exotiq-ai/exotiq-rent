@@ -93,14 +93,17 @@ export const GOLD_BUDGET: Record<string, number> = {
   // 2026-12-02 (pay card redesign): 1 -> 4. The total figure, the card's gold edge and gold glow, and
   // the finalizing dot.
   [PAYCARD]: 4,
-  [VEP]: 1,
+  // Owner decision 2026-12-02 (design review, in chat: "Apply it everywhere"): gold marks the price, the one action and the chosen days, with no exceptions.
+  // 1 -> 2: the phone bar's daily rate is gold like every other price (it was ink).
+  [VEP]: 2,
   [GALLERY]: 1,
   // 2026-12-01 (owner decision: the storefront gets the booking flow's gold calendar): the dates
   // button takes the shared focus ring, and the calendar sheet carries the flow calendar's chosen
   // disc, its three wash layers and its day focus ring.
   // 2026-12-02 (Filters & sort): 2 -> 4, the Clear-dates button's focus ring and the active-filter
   // count badge on the Filters & sort button.
-  [FILTERBAR]: 4,
+  // Same owner decision, same day: 4 -> 3, the count badge is ink.
+  [FILTERBAR]: 3,
   'components/browse/RangeCalendar.tsx': 5,
   // 2026-12-01/02 (the gold look shared by the three booking steps): the gold text recipe and the
   // field's focus edge and ring (DriverStep's two, moved here). The gold pill takes ctaClassName.
@@ -325,11 +328,12 @@ describe('MP-16 gold is punctuation (AC1-AC5)', () => {
       if (pending.length !== 1) problems.push(`${rel} pending hairline literal count ${pending.length}`);
       for (const s of pending) problems.push(...missing(`${rel} pending hairline`, s, 'bg-ink', 'motion-reduce:animate-none'), ...(goldCount(s) ? [`${rel} pending hairline: gold`] : []));
     }
-    // 2026-12-02: the active-filter count sits on the Filters & sort button as a gold badge (its
-    // FILTERBAR budget row), dark goldInk figures on the fill; the button itself selects in ink.
+    // 2026-12-02: the active-filter count sits on the Filters & sort button as a badge; the button
+    // itself selects in ink. The badge was gold for a few hours the same day. Owner decision 2026-12-02 (design review, in chat: "Apply it everywhere"): gold marks the price, the one action and the chosen days, with no exceptions.
+    // A count of filters is none of those, so the badge is ink with ground figures.
     const badges = lits(FILTERBAR, 'px-1.5 py-0.5');
     if (badges.length !== 1) problems.push(`FilterBar active-count badge literal count ${badges.length}`);
-    for (const s of badges) problems.push(...missing('FilterBar active-count badge', s, 'bg-gold', 'text-goldInk'));
+    for (const s of badges) problems.push(...missing('FilterBar active-count badge', s, 'bg-ink', 'text-ground'), ...(goldCount(s) ? ['FilterBar active-count badge: gold'] : []));
     for (const s of lits(FILTERBAR, 'inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border')) problems.push(...missing('FilterBar Filters & sort button', s, "'border-ink bg-surface2 text-ink'"), ...(goldCount(s) ? ['FilterBar Filters & sort button: gold'] : []));
 
     // Gallery thumbnail: an ink edge, no glow. (2026-12-02: the desktop thumbnail strip marks the

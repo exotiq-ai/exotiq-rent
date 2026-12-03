@@ -13,7 +13,7 @@
   "mock-confirmation.html": "2b3bd00f9cf37777a69fa37c2a0b59e7ddae457cf839f2b9101f470c967dd631",
   "storefront-about.html": "4363f97a5ff6272ba1e0e8203a3f9737a644eed8868ab1a685733dfe8ed9986a",
   "storefront-no-about.html": "4363f97a5ff6272ba1e0e8203a3f9737a644eed8868ab1a685733dfe8ed9986a",
-  "bookingflow-first-render.html": "2ae0bbb20e8cc88a3627e6c9d95e709cf7ac8ed514ac5b39bc0de5862c724632",
+  "bookingflow-first-render.html": "1a3822de3c0b517fbd8b6f21d0b18dcd5e0408667ed036fc1a1927904240c8a5",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
  },
@@ -101,6 +101,13 @@
   },
   {
    "why": "2026-12-02 design review, round 3 fixes: large-text threshold as a share of the window, button floor under 360px so the bar keeps one height, the trust line at body size, pill radius in rem",
+   "on": "2026-12-03",
+   "files": [
+    "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "2026-12-02 owner decisions in the design review: below the laptop layout the pickup time is one line over the phone's own picker; the pill awaiting a tap has a neutral edge (gold is for the price, the one action and the chosen days)",
    "on": "2026-12-03",
    "files": [
     "bookingflow-first-render.html"

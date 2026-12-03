@@ -153,9 +153,15 @@ describe('MP-15 type scale', () => {
     const driverSrc = stripComments(read('components/drive-exotiq/flow/DriverStep.tsx'));
     const driver = /const fieldClass = goldFieldClassName;/.test(driverSrc) ? read('components/drive-exotiq/flow/gold.tsx').match(/export const goldFieldClassName =\s*'([^']*)'/) : driverSrc.match(/const fieldClass = '([^']*)'/);
     // The Dates step's pickup-time <select> became a row of time chips (buttons, which iOS does not
-    // zoom into); no text field or select is left on that step, so it has no recipe here.
-    expect(stripComments(read('components/drive-exotiq/flow/DatesStep.tsx'))).not.toMatch(/<(select|input|textarea)\b/);
+    // zoom into). Owner decision 2026-12-02: below the laptop layout the chips give way to one line
+    // ("Pickup time 10:00 AM, Change") laid over the phone's own picker, so the step has one select
+    // again. It is not drawn, but iOS still zooms the page into a focused control under 16px, so it
+    // has a recipe here. No text field or textarea is on that step.
+    const datesSrc = stripComments(read('components/drive-exotiq/flow/DatesStep.tsx'));
+    expect(datesSrc).not.toMatch(/<(input|textarea)\b/);
+    expect(datesSrc.match(/<select\b/g) ?? []).toHaveLength(1);
     const recipes: Record<string, string> = {
+      'DatesStep pickup-time <select>': classNameAfter(datesSrc, '<select'),
       fieldClassName: tokens.fieldClassName,
       selectClassName: tokens.selectClassName,
       datePillClassName: tokens.datePillClassName,

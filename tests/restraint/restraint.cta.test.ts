@@ -153,7 +153,8 @@ describe('MP-16 one CTA recipe, one primary per state (AC10-AC11)', () => {
       'components/drive-exotiq/flow/DatesStep.tsx': 1,
       'components/drive-exotiq/flow/ReviewStep.tsx': 1,
       'components/browse/RangeCalendar.tsx': 1,
-      [FILTERBAR]: 1,
+      // FILTERBAR kept one (the active-filter count badge) until the owner's decision of 2026-12-02
+      // that gold marks only the price, the one action and the chosen days: the badge is ink now.
       [PAYCARD]: 1,
       [CONF]: 3,
     };

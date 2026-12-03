@@ -164,7 +164,7 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
             the button on its own row when the text is large. Nothing is cut off. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
           <div className="min-w-0 flex-[100_1_8.75rem] max-[359px]:basis-[6.5rem]">
-            <div className="flex flex-wrap items-baseline gap-x-1"><span className="text-title font-medium tabular-nums text-ink"><Money cents={shownRate} /></span><span className="text-body-sm text-muted">/day</span></div>
+            <div className="flex flex-wrap items-baseline gap-x-1">{/* Owner decision 2026-12-02: gold like every other price. */}<span className="text-title font-medium tabular-nums text-gold"><Money cents={shownRate} /></span><span className="text-body-sm text-muted">/day</span></div>
             {(vehicle.minRentalDays > 1 || feesNote) && <div className="mt-0.5 text-body-sm text-muted">{vehicle.minRentalDays > 1 ? `${vehicle.minRentalDays}-day minimum` : feesNote}</div>}
           </div>
           <div className="flex min-w-[max(8.25rem,42%)] flex-[1_0_auto] items-stretch gap-2">
