@@ -45,7 +45,7 @@ const SORT_LABELS: Record<MarketplaceQuery['sort'], string> = {
  * to the query so uncontrolled inputs never keep stale state across
  * search-param navigations.
  */
-export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount }: { facets: MarketplaceFacets; query: MarketplaceQuery; action: string; idPrefix?: string; /** How many cars the page shows for this query: names the button that closes the panel. */ resultCount?: number }) {
+export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount, live }: { facets: MarketplaceFacets; query: MarketplaceQuery; action: string; idPrefix?: string; /** What each chip would give with the other groups as they are now, keyed by the chip's value in lower case. `facets` still decides which chips exist and their order. */ live?: { makes: Record<string, number>; types: Record<string, number>; bands: Record<string, number> }; /** How many cars the page shows for this query: names the button that closes the panel. */ resultCount?: number }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   // MP-12: a chip flipped and then nothing happened for the RPC round-trip.
@@ -161,10 +161,15 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount 
   const chip = 'relative cursor-pointer group-data-[pending]:opacity-75 group-data-[pending]:cursor-progress transition-opacity';
   const face =
     'inline-flex select-none items-center gap-1.5 rounded-full border border-line2 bg-field px-3 py-1.5 text-body-sm text-muted transition active:scale-[0.97] active:bg-surface2 [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:px-3.5 ' +
-    'peer-checked:border-ink peer-checked:bg-surface2 peer-checked:font-semibold peer-checked:text-ink peer-focus-visible:ring-2 peer-focus-visible:ring-gold/60 hover:border-faint hover:text-ink';
-  // The counts are for the whole fleet. Once a filter or dates narrow the list they would no
-  // longer add up ("2 of 53 cars" under "$1,000 – $1,999 22"), so they show only on an open list.
-  const count = `text-micro tabular-nums text-faint${active > 0 ? ' hidden' : ''}`;
+    'peer-checked:border-ink peer-checked:bg-surface2 peer-checked:font-semibold peer-checked:text-ink peer-focus-visible:ring-2 peer-focus-visible:ring-gold/60 hover:border-faint hover:text-ink ' +
+    'peer-disabled:cursor-not-allowed peer-disabled:opacity-40 peer-disabled:hover:border-line2 peer-disabled:hover:text-muted';
+  // Each count says what that chip would give with the other groups as they are now (see `live`),
+  // so the numbers stay true once a filter is on, and a chip that would empty the list is
+  // switched off instead of leading to "Show 0 cars". A chosen chip can always be un-chosen.
+  // With dates on, the list also drops cars that are busy, which no count here knows: then the
+  // counts are hidden, as before.
+  const count = `text-micro tabular-nums text-faint${hasWindow ? ' hidden' : ''}`;
+  const liveCount = (group: 'makes' | 'types' | 'bands', value: string, fallback: number) => live?.[group][value.toLowerCase()] ?? fallback;
 
   return (
     <form ref={form} method="get" action={action} onSubmit={onSubmit} onChange={navigate} className="group relative space-y-2.5" aria-busy={isPending} data-pending={isPending ? '' : undefined} aria-label="Filter the fleet">
@@ -252,8 +257,8 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount 
           <span id={`${idPrefix}-type-label`} className={label}>Type</span>
           {facets.types.map((t) => (
             <label key={t.value} className={chip}>
-              <input id={`${idPrefix}-type-${t.value}`} type="checkbox" name="type" value={t.value} defaultChecked={query.types.includes(t.value)} className="peer sr-only" />
-              <span className={face}>{t.label}<span className={count}> {t.count}</span></span>
+              <input id={`${idPrefix}-type-${t.value}`} type="checkbox" name="type" value={t.value} defaultChecked={query.types.includes(t.value)} disabled={!query.types.includes(t.value) && liveCount('types', t.value, t.count) === 0} className="peer sr-only" />
+              <span className={face}>{t.label}<span className={count}> {liveCount('types', t.value, t.count)}</span></span>
             </label>
           ))}
         </div>
@@ -268,8 +273,8 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount 
             const tucked = index >= MAKES_SHOWN && !moreMakes && !checked;
             return (
               <label key={m.value} className={`${chip}${tucked ? ' hidden' : ''}`}>
-                <input id={`${idPrefix}-make-${m.value.replace(/\s+/g, '-')}`} type="checkbox" name="make" value={m.value} defaultChecked={checked} className="peer sr-only" />
-                <span className={face}>{m.label}<span className={count}> {m.count}</span></span>
+                <input id={`${idPrefix}-make-${m.value.replace(/\s+/g, '-')}`} type="checkbox" name="make" value={m.value} defaultChecked={checked} disabled={!checked && liveCount('makes', m.value, m.count) === 0} className="peer sr-only" />
+                <span className={face}>{m.label}<span className={count}> {liveCount('makes', m.value, m.count)}</span></span>
               </label>
             );
           })}
@@ -295,8 +300,8 @@ export function FilterBar({ facets, query, action, idPrefix = 'sf', resultCount 
         </label>
         {facets.priceBands.filter((b) => b.count > 0).map((b) => (
           <label key={b.value} className={chip}>
-            <input id={`${idPrefix}-band-${b.value}`} type="radio" name="band" value={b.value} defaultChecked={currentBand === b.value} className="peer sr-only" />
-            <span className={face}>{b.label}<span className={count}> {b.count}</span></span>
+            <input id={`${idPrefix}-band-${b.value}`} type="radio" name="band" value={b.value} defaultChecked={currentBand === b.value} disabled={currentBand !== b.value && liveCount('bands', b.value, b.count) === 0} className="peer sr-only" />
+            <span className={face}>{b.label}<span className={count}> {liveCount('bands', b.value, b.count)}</span></span>
           </label>
         ))}
         {active > 0 && (

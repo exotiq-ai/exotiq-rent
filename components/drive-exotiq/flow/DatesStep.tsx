@@ -67,6 +67,11 @@ function todayIsoDate(): string {
   return isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
+/** The date in UTC: what a server says "today" is, and what a browser can say too. */
+function utcTodayIsoDate(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 /**
  * What the renter has chosen so far. 'empty': nothing (the calendar shows no selection);
  * 'start': a pickup day, waiting for the return day; 'range': both. Held by BookingFlow so it
@@ -97,8 +102,21 @@ export function DatesStep({
   const setPhase = setPhaseProp ?? setLocalPhase;
   // Calendar opens on the month of the selected start date (this month when
   // nothing is chosen) and browses up to six months out.
-  const [todayIso] = useState(todayIsoDate);
+  // "Today" is the renter's own date. The server cannot know it: it renders in UTC, which is already
+  // tomorrow through an evening in the Americas. A first paint that disagreed with the server's page
+  // made React discard that page and build it again in the browser, on every evening load. So the
+  // first paint uses the UTC date, on both sides, and the renter's own date takes over right after
+  // (with the month on screen, if nothing is chosen and it was still the opening month).
+  const [todayIso, setTodayIso] = useState(utcTodayIsoDate);
   const [visibleMonth, setVisibleMonth] = useState<MonthKey>(() => monthKeyFromIso(phase === 'empty' ? todayIso : cart.dates.start));
+  useEffect(() => {
+    const local = todayIsoDate();
+    if (local === todayIso) return;
+    const opened = monthKeyFromIso(todayIso);
+    setTodayIso(local);
+    if (phase === 'empty') setVisibleMonth((shown) => (compareMonthKeys(shown, opened) === 0 ? monthKeyFromIso(local) : shown));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, after the first paint
+  }, []);
   const minMonth = monthKeyFromIso(todayIso);
   const maxMonth = addMonths(minMonth, 6);
   // What the calendar draws: nothing until a day is tapped, the pickup day alone until the
@@ -108,7 +126,11 @@ export function DatesStep({
 
   const isBlocked = (iso: string) =>
     iso < todayIso || (cart.vehicle.unavailableRanges ?? []).some((range) => range.start <= iso && iso <= range.end);
-  const hasBlockedDays = (cart.vehicle.unavailableRanges ?? []).length > 0;
+  // Does the month on screen hold a day that is taken, from today on? The line under the calendar
+  // explains the crossed-out mark, so it shows only when such a mark is in view.
+  const monthFirstIso = isoDate(visibleMonth.year, visibleMonth.month, 1);
+  const monthLastIso = isoDate(visibleMonth.year, visibleMonth.month, daysInMonth(visibleMonth));
+  const monthHasTakenDay = (cart.vehicle.unavailableRanges ?? []).some((range) => range.end >= (monthFirstIso > todayIso ? monthFirstIso : todayIso) && range.start <= monthLastIso);
 
   const rangeCrossesBlocked = (fromIso: string, toIso: string) => {
     for (let iso = fromIso; iso <= toIso; iso = addDays(iso, 1)) if (isBlocked(iso)) return true;
@@ -436,16 +458,18 @@ export function DatesStep({
         <GoldTitle
           eyebrow={stepEyebrow(1)}
           title="When are you driving?"
-          sub={<><span className="block truncate lg:hidden">{cart.vehicle.name} · {cart.operator.name}</span>{cart.vehicle.minRentalDays > 1 && <span className="block">{cart.vehicle.minRentalDays}-day minimum</span>}</>}
+          sub={<><span className="block truncate group-data-[cramped]/frame:whitespace-normal lg:hidden">{cart.vehicle.name} · {cart.operator.name}</span>{cart.vehicle.minRentalDays > 1 && <span className="block">{cart.vehicle.minRentalDays}-day minimum</span>}</>}
         />
         {/* The two pills show what is chosen so far, and a lighter edge marks the one the next tap on
             the calendar fills (owner decision 2026-12-02: not gold, which is for the price, the one
             action and the chosen days). Each is also a button: Pickup starts the choice again, Return asks
-            for the return day again and keeps the pickup day. The Pickup pill carries the pickup
-            time once a day is chosen: it is preselected further down, and must not go unseen. */}
+            for the return day again and keeps the pickup day. The pickup time is not on the Pickup
+            pill: pressing that pill starts the dates again, and a renter who pressed it to change
+            the time lost both days. The time has its own line under the calendar (chips on a
+            laptop, where the summary beside the step says it too). */}
         <div className="grid grid-cols-2 gap-2.5">
           {[
-            { key: 'pickup', label: phase === 'empty' ? 'Pickup' : `Pickup · ${cart.pickupTime}`, value: phase === 'empty' ? null : pillDate(cart.dates.start), next: phase === 'empty', change: phase === 'empty' ? undefined : () => { pillPressed.current = true; setPhase('empty'); }, name: 'Change pickup day' },
+            { key: 'pickup', label: 'Pickup', value: phase === 'empty' ? null : pillDate(cart.dates.start), next: phase === 'empty', change: phase === 'empty' ? undefined : () => { pillPressed.current = true; setPhase('empty'); }, name: 'Change pickup day' },
             { key: 'return', label: 'Return', value: phase === 'range' ? pillDate(cart.dates.end) : null, next: phase === 'start', change: phase === 'range' ? () => { pillPressed.current = true; setPhase('start'); } : undefined, name: 'Change return day' },
           ].map((p) => {
             // The radius is half the pill's height at ordinary text sizes, set in rem: with large text, where
@@ -471,7 +495,7 @@ export function DatesStep({
             <span className={`${microLabelClassName} whitespace-nowrap text-muted`} aria-live="polite">{monthLabel(visibleMonth)}</span>
             <button type="button" onClick={() => page(1)} disabled={!canGoNext} className="relative grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink disabled:opacity-30 duration-100 active:scale-[0.96] motion-reduce:active:scale-100" aria-label="Next month"><ChevronRight size={18} /></button>
           </div>
-          <div className={`grid grid-cols-7 px-0.5 text-center ${microLabelClassName} text-faint`}>
+          <div aria-hidden className={`grid grid-cols-7 px-0.5 text-center ${microLabelClassName} text-faint`}>
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, index) => <span key={`${d}-${index}`} className="py-1.5">{d}</span>)}
           </div>
           <div ref={viewportRef} data-calendar="viewport" className="relative overflow-hidden touch-pan-y" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd} onClickCapture={onClickCapture} onKeyDown={onGridKey}>
@@ -487,9 +511,9 @@ export function DatesStep({
         </div>
         {/* The pills and the bar already say what to tap next. This line only explains the two
             marks a renter cannot guess: crossed-out days, and the dot on the earliest return day. */}
-        {(hasBlockedDays || (cart.vehicle.minRentalDays > 1 && phase === 'start')) && (
+        {(monthHasTakenDay || (cart.vehicle.minRentalDays > 1 && phase === 'start')) && (
           <div className="mt-3 text-center text-body-sm leading-5 text-faint">
-            {[hasBlockedDays ? (captureOn ? 'Crossed-out dates are taken — tap one for an alert' : 'Crossed-out dates are unavailable') : null, cart.vehicle.minRentalDays > 1 && phase === 'start' ? 'The dot marks the earliest return day' : null].filter(Boolean).join(' · ')}
+            {[monthHasTakenDay ? (captureOn ? 'Crossed-out dates are taken — tap one for an alert' : 'Crossed-out dates are unavailable') : null, cart.vehicle.minRentalDays > 1 && phase === 'start' ? 'The dot marks the earliest return day' : null].filter(Boolean).join(' · ')}
           </div>
         )}
         {/* Owner decision 2026-12-02: the rail's own sentence, on the sizes that have no rail. Right
@@ -554,7 +578,7 @@ export function DatesStep({
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  aria-label={t.label}
+                  aria-label={afterHours ? `${t.value}+. ${t.label}` : t.label}
                   tabIndex={on ? 0 : -1}
                   data-time={t.value}
                   onClick={() => setCart(recomputeBookingCart({ ...cart, pickupTime: t.value }))}

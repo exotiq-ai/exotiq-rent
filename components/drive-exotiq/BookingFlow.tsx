@@ -166,7 +166,8 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
   const rail = (
     <div className="overflow-hidden rounded-3xl border border-line bg-panel">
       <div className="relative aspect-[16/10] bg-surface">
-        {vehicle.heroImage && <FadeImage src={vehicle.heroImage} alt={vehicle.name} fill priority sizes="420px" className="object-cover object-[50%_55%]" />}
+        {/* No `priority`: this summary is shown from 1024px only, and a preload fetched its photo on every phone as well. */}
+        {vehicle.heroImage && <FadeImage src={vehicle.heroImage} alt={vehicle.name} fill sizes="420px" className="object-cover object-[50%_55%]" />}
       </div>
       <div className="p-6">
         <div className="text-body-sm text-faint">{operator.name} · {operator.city}, {operator.state}</div>

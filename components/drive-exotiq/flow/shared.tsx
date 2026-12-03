@@ -24,7 +24,10 @@ export function ScreenShell({ children, stickySafe = true }: { children: ReactNo
   // this measures instead: with less room than 260px or 45% of the window, whichever is more, the
   // booking frame is marked `data-cramped` and
   // takes the same un-pinned layout (the page scrolls; the bar stays the last thing in it).
-  // None of the three heights depends on which layout is on, so the answer cannot flip back and forth.
+  // The bar's height changes with what it says (a prompt, then a total), and at very large text the
+  // window's own measure differs a little between the two layouts. So the two directions have
+  // different limits: once the page scrolls, it goes back to a pinned bar only with a clear 120px
+  // to spare. Without that the layout flipped under the renter between one tap and the next.
   const shell = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = shell.current;
@@ -34,7 +37,8 @@ export function ScreenShell({ children, stickySafe = true }: { children: ReactNo
     const measure = () => {
       const bar = box.nextElementSibling instanceof HTMLElement ? box.nextElementSibling : null;
       const wide = window.matchMedia('(min-width: 1024px)').matches;
-      frame.toggleAttribute('data-cramped', !wide && window.innerHeight - stepBox.offsetTop - (bar ? bar.offsetHeight : 0) < Math.max(260, window.innerHeight * 0.45));
+      const limit = Math.max(260, window.innerHeight * 0.45) + (frame.hasAttribute('data-cramped') ? 120 : 0);
+      frame.toggleAttribute('data-cramped', !wide && window.innerHeight - stepBox.offsetTop - (bar ? bar.offsetHeight : 0) < limit);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -103,8 +107,12 @@ export function PinnedRow({ summary, children }: { summary: ReactNode; children:
  * server quote in live mode — never a daily rate multiplied up in the browser.
  */
 export function BarSummary({ amountCents, pending = false, title, caption }: { amountCents?: number; pending?: boolean; title?: string; caption?: ReactNode }) {
+  // From 1024px the summary beside the step shows the total and its caption, so the bar does not
+  // draw them a second time next to it. They stay in the page for a screen reader, which hears
+  // the total arrive here.
+  const figure = amountCents != null || pending;
   return (
-    <div className="min-w-0" aria-live="polite">
+    <div className={figure ? 'min-w-0 lg:sr-only' : 'min-w-0'} aria-live="polite">
       {amountCents != null ? (
         <div className="flex flex-wrap items-baseline gap-x-1.5">
           {/* 22px, not Money's 28px: the figure must fit beside the button on a 320px phone. */}

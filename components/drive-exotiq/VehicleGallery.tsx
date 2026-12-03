@@ -51,18 +51,40 @@ export function VehicleGallery({
   const [index, setIndex] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
+  const thumbs = useRef<HTMLDivElement>(null);
   const count = all.length;
   const current = Math.min(index, Math.max(0, count - 1));
 
   // Phone strip: follow the swipe to keep the counter honest.
+  // Where an arrow, a thumbnail or a key is sending the strip. While it is on its way the scroll
+  // position is somewhere in between, and reading the photo number back from it lost every quick
+  // second press. Until the strip arrives (or nothing has moved it for a moment) the number is
+  // the target's; after that a swipe sets it again.
+  const heading = useRef<number | null>(null);
+  const headingTimer = useRef<number | undefined>(undefined);
   const onStripScroll = () => {
     const el = strip.current;
     if (!el || el.clientWidth === 0) return;
     const next = Math.round(el.scrollLeft / el.clientWidth);
+    if (heading.current !== null) {
+      window.clearTimeout(headingTimer.current);
+      if (next === heading.current && Math.abs(el.scrollLeft - next * el.clientWidth) < 2) heading.current = null;
+      else headingTimer.current = window.setTimeout(() => { heading.current = null; }, 250);
+      return;
+    }
     if (next !== current) setIndex(next);
   };
+  useEffect(() => {
+    const row = thumbs.current;
+    const thumb = row?.children[current] as HTMLElement | undefined;
+    if (!row || !thumb || row.scrollWidth <= row.clientWidth) return;
+    row.scrollTo({ left: thumb.offsetLeft - (row.clientWidth - thumb.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' });
+  }, [current]);
   const goTo = (next: number) => {
     const wrapped = (next + count) % count;
+    heading.current = wrapped;
+    window.clearTimeout(headingTimer.current);
+    headingTimer.current = window.setTimeout(() => { heading.current = null; }, 900);
     setIndex(wrapped);
     strip.current?.scrollTo({ left: wrapped * strip.current.clientWidth, behavior: calm() ? 'auto' : 'smooth' });
   };
@@ -84,6 +106,13 @@ export function VehicleGallery({
           <div
             ref={strip}
             onScroll={onStripScroll}
+            onKeyDown={(e) => {
+              if (count < 2 || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+              e.preventDefault();
+              const to = (current + (e.key === 'ArrowRight' ? 1 : -1) + count) % count;
+              goTo(to);
+              (e.currentTarget.children[to] as HTMLElement | undefined)?.focus({ preventScroll: true });
+            }}
             className="absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] lg:overflow-hidden"
             aria-label={`${shortName} photos`}
             role="group"
@@ -112,10 +141,10 @@ export function VehicleGallery({
             <span className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-white/15 bg-black/55 px-3 py-1 text-body-sm tabular-nums text-ink backdrop-blur" aria-live="polite">
               {current + 1} / {count}
             </span>
-            <button type="button" onClick={() => goTo(current - 1)} aria-label="Previous photo" className="absolute left-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/55 text-ink opacity-0 backdrop-blur transition group-hover/gallery:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 lg:grid">
+            <button type="button" onClick={() => goTo(current - 1)} aria-label="Previous photo" className="absolute left-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/55 text-ink opacity-0 backdrop-blur transition group-hover/gallery:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 sm:[@media(pointer:fine)]:grid lg:grid">
               <ChevronLeft size={20} />
             </button>
-            <button type="button" onClick={() => goTo(current + 1)} aria-label="Next photo" className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/55 text-ink opacity-0 backdrop-blur transition group-hover/gallery:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 lg:grid">
+            <button type="button" onClick={() => goTo(current + 1)} aria-label="Next photo" className="absolute right-3 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/55 text-ink opacity-0 backdrop-blur transition group-hover/gallery:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 sm:[@media(pointer:fine)]:grid lg:grid">
               <ChevronRight size={20} />
             </button>
           </>
@@ -129,15 +158,18 @@ export function VehicleGallery({
 
       {count > 1 && (
         <div
-          className="mt-3 hidden flex-wrap gap-2 lg:flex"
+          ref={thumbs}
+          // One row that scrolls sideways: wrapped onto two or three rows, a full gallery pushed the
+          // car's name off a laptop's first screen.
+          className="scroll-quiet mt-3 hidden gap-2 overflow-x-auto pb-1.5 lg:flex"
           role="group"
           aria-label="Choose a photo"
           onKeyDown={(e) => {
-            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            const to = e.key === 'ArrowRight' ? (current + 1) % count : e.key === 'ArrowLeft' ? (current - 1 + count) % count : e.key === 'Home' ? 0 : e.key === 'End' ? count - 1 : -1;
+            if (to < 0) return;
             e.preventDefault();
-            const to = (current + (e.key === 'ArrowRight' ? 1 : -1) + count) % count;
             goTo(to);
-            (e.currentTarget.children[to] as HTMLElement | undefined)?.focus();
+            (e.currentTarget.children[to] as HTMLElement | undefined)?.focus({ preventScroll: true });
           }}
         >
           {all.map((photo, i) => (

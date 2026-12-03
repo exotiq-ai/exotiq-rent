@@ -156,7 +156,7 @@ export function RangeCalendar({
             <span className="text-body font-medium text-ink" aria-live="polite">{monthLabel(month)}</span>
             <button type="button" onClick={() => setMonth(addMonths(month, 1))} disabled={!canNext} aria-label="Next month" className={`${iconButton} disabled:opacity-30`}><ChevronRight size={16} /></button>
           </div>
-          <div className={`grid grid-cols-7 text-center ${microLabelClassName} text-faint`}>
+          <div aria-hidden className={`grid grid-cols-7 text-center ${microLabelClassName} text-faint`}>
             {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, index) => <span key={`${d}-${index}`} className="py-1.5">{d}</span>)}
           </div>
         </div>

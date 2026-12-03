@@ -104,6 +104,15 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
   const listings: MarketplaceListing[] = vehicles.map((vehicle) => ({ team, vehicle, photoCount: Math.max(1, vehicle.photoCount ?? vehicle.photos.length) }));
   const query = { ...parseMarketplaceQuery(searchParams ?? {}), city: undefined, state: undefined };
   const facets = computeFacets(listings);
+  // What each chip would give with the other groups as they are: makes counted under the chosen
+  // type and rate, rates under the chosen makes and type, and so on. The chips and their order
+  // still come from the whole fleet (`facets`).
+  const tally = (rows: { value: string; count: number }[]) => Object.fromEntries(rows.map((row) => [row.value.toLowerCase(), row.count]));
+  const live = {
+    makes: tally(computeFacets(filterListings(listings, { ...query, makes: [] })).makes),
+    types: tally(computeFacets(filterListings(listings, { ...query, types: [] })).types),
+    bands: tally(computeFacets(filterListings(listings, { ...query, minDailyRateCents: undefined, maxDailyRateCents: undefined })).priceBands),
+  };
   // Availability (MP-10): one uncached busy read for this storefront; on
   // failure show every car and say so rather than pretend they are all free.
   const dateWindow = query.start && query.end ? { start: query.start, end: query.end } : undefined;
@@ -153,7 +162,7 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
                 panel is never a box scrolling inside the scroll. From 1024px the page scrolls under
                 the site bar and the row stays where it is. */}
             <div className="relative z-20 mt-3 animate-rise-in [animation-delay:60ms] lg:mt-4 max-lg:-mx-4 max-lg:mt-1 max-lg:bg-panel max-lg:px-4 max-lg:py-2 max-lg:after:pointer-events-none max-lg:after:absolute max-lg:after:inset-x-0 max-lg:after:top-full max-lg:after:h-3 max-lg:after:bg-gradient-to-b max-lg:after:from-panel max-lg:after:to-transparent max-lg:[@media(min-height:31.3em)]:sticky max-lg:[@media(min-height:31.3em)]:-top-3 max-lg:[@media(min-height:31.3em)]:has-[[data-filters-open]]:static">
-              <FilterBar key={filterKey} facets={facets} query={query} action={`/${team.slug}`} resultCount={shown.length} />
+              <FilterBar key={filterKey} facets={facets} live={live} query={query} action={`/${team.slug}`} resultCount={shown.length} />
             </div>
 
             {availability && !availability.checked && (

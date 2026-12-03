@@ -60,8 +60,8 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   ) : null;
   const desktopNav = (
     <>
-      <Link href={`/${operator.slug}`} className="transition hover:text-ink">{operator.name}</Link>
-      {browseEnabled() && <Link href="/browse" className="transition hover:text-ink">Browse the fleet</Link>}
+      <Link href={`/${operator.slug}`} className="transition hover:text-ink [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center">{operator.name}</Link>
+      {browseEnabled() && <Link href="/browse" className="transition hover:text-ink [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center">Browse the fleet</Link>}
     </>
   );
 
