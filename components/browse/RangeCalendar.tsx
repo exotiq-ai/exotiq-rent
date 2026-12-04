@@ -16,7 +16,10 @@ function longDate(iso: string): string {
 
 /**
  * The storefront's date picker: the booking flow's gold calendar in a sheet (phone) or a popover
- * (desktop), in place of the browser's own date boxes. Two taps, pickup day then return day; a
+ * (desktop), in place of the browser's own date boxes. On a short, wide screen (`sideways:` in
+ * tailwind.config.ts) the sheet is two columns, the head and the action on the left and the whole
+ * month on the right, so no week is cut off and nothing scrolls inside it (2026-12-03; it showed
+ * three and a half weeks there, the rest behind a scroll). Two taps, pickup day then return day; a
  * tap on or before the pickup day starts over. Nothing applies until "Show cars", which hands the
  * range back; the caller puts it in the URL under the same `start` and `end` names as before.
  *
@@ -130,7 +133,8 @@ export function RangeCalendar({
   };
 
   const iconButton = 'grid h-11 w-11 place-items-center rounded-lg text-muted transition hover:bg-surface hover:text-ink';
-  /** A week row: 44px, and 40px in a short window so the rows do not end exactly at the sheet's fold. */
+  /** A week row: 44px, and 40px in a short window: there six of them fit a sideways phone, and on a
+   *  short upright one the rows do not end exactly at the sheet's fold. */
   const row = 'h-11 [@media(max-height:31.25em)]:h-10';
 
   return (
@@ -144,7 +148,7 @@ export function RangeCalendar({
         aria-labelledby={titleId}
         // A sheet never taller than the screen: on a phone held sideways the head and the action
         // stay put and the days scroll between them.
-        className={`fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[calc(100dvh-env(safe-area-inset-top)-8px)] w-full max-w-[480px] flex-col rounded-t-2xl border border-line bg-panel px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-2 ${elevatedClassName} lg:absolute lg:inset-x-auto lg:bottom-auto lg:left-0 lg:top-full lg:mt-2 lg:max-h-none lg:w-[22rem] lg:rounded-2xl lg:pb-4`}
+        className={`fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[calc(100dvh-env(safe-area-inset-top)-8px)] w-full max-w-[480px] flex-col rounded-t-2xl border border-line bg-panel px-4 pb-[calc(env(safe-area-inset-bottom)+16px)] pt-2 sideways:grid sideways:max-w-[44rem] sideways:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sideways:grid-rows-[auto_1fr] sideways:gap-x-5 sideways:pb-[max(0.75rem,env(safe-area-inset-bottom))] sideways:pl-[max(1rem,env(safe-area-inset-left))] sideways:pr-[max(1rem,env(safe-area-inset-right))] ${elevatedClassName} lg:absolute lg:inset-x-auto lg:bottom-auto lg:left-0 lg:top-full lg:mt-2 lg:max-h-none lg:w-[22rem] lg:rounded-2xl lg:pb-4`}
       >
         <div className="shrink-0">
           <div className="flex items-center justify-between">
@@ -157,16 +161,18 @@ export function RangeCalendar({
             <span className="text-body font-medium text-ink" aria-live="polite">{monthLabel(month)}</span>
             <button type="button" onClick={() => setMonth(addMonths(month, 1))} disabled={!canNext} aria-label="Next month" className={`${iconButton} disabled:opacity-30`}><ChevronRight size={16} /></button>
           </div>
-          <div aria-hidden className={`grid grid-cols-7 text-center ${microLabelClassName} text-faint`}>
-            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, index) => <span key={`${d}-${index}`} className="py-1.5">{d}</span>)}
-          </div>
         </div>
-        {/* In a short window (a phone held sideways) the days scroll between the head and the action.
-            There the rows are 40px and the grid shows three and a half of them, so half a week is
-            always cut by the fold and fades out at it: a phone draws no scrollbar at rest, so the cut
-            and the fade are what say the month goes on. The room under the last row lets it scroll
-            clear of the fade. */}
-        <div className="scroll-quiet grid min-h-0 grid-cols-7 overflow-y-auto overscroll-contain text-center text-body [@media(max-height:31.25em)]:max-h-[8.75rem] [@media(max-height:31.25em)]:pb-6 [@media(max-height:31.25em)]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-1.75rem),transparent)]" onKeyDown={onGridKey}>
+        {/* The weekday letters and the days: the sheet's middle, and its right-hand column sideways. */}
+        <div className="flex min-h-0 flex-col sideways:col-start-2 sideways:row-span-2 sideways:row-start-1">
+        <div aria-hidden className={`grid shrink-0 grid-cols-7 text-center ${microLabelClassName} text-faint`}>
+          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, index) => <span key={`${d}-${index}`} className="py-1.5">{d}</span>)}
+        </div>
+        {/* In a short and narrow window (an upright phone with little height left) the days scroll
+            between the head and the action. There the rows are 40px and the grid shows three and a
+            half of them, so half a week is always cut by the fold and fades out at it: a phone draws
+            no scrollbar at rest, so the cut and the fade are what say the month goes on. The room
+            under the last row lets it scroll clear of the fade. */}
+        <div className="scroll-quiet grid min-h-0 grid-cols-7 overflow-y-auto overscroll-contain text-center text-body max-[567px]:[@media(max-height:31.25em)]:max-h-[8.75rem] max-[567px]:[@media(max-height:31.25em)]:pb-6 max-[567px]:[@media(max-height:31.25em)]:[mask-image:linear-gradient(to_bottom,#000_calc(100%-1.75rem),transparent)]" onKeyDown={onGridKey}>
           {Array.from({ length: blanks }).map((_, index) => <span key={`blank-${index}`} className={row} />)}
           {Array.from({ length: total }, (_, i) => i + 1).map((day) => {
             const iso = isoDate(month.year, month.month, day);
@@ -201,7 +207,8 @@ export function RangeCalendar({
           {/* Six week rows always: the sheet grows from the bottom, so a month that needed fewer would move the month arrows under the thumb. */}
           {Array.from({ length: 42 - blanks - total }).map((_, index) => <span key={`tail-${index}`} className={row} />)}
         </div>
-        <div className="shrink-0">
+        </div>
+        <div className="shrink-0 sideways:self-end">
           <p className="mt-2 text-center text-body-sm text-faint" aria-live="polite">{status}</p>
           <button
             type="button"

@@ -13,12 +13,13 @@ import { CookieControls } from '@/components/analytics/CookieControls';
 import { ctaClassName, elevatedClassName, eyebrowClassName, stickyBarClassName, stickyBelowBarClassName } from '@/components/browse/tokens';
 import { SiteFooter } from '@/components/browse/SiteFooter';
 
-// A phone held sideways (owner decision 2026-12-02; `sideways:` in tailwind.config.ts). The page
+// A screen held sideways (owner decision 2026-12-02; `sideways:` in tailwind.config.ts). The page
 // is two columns on the frame's own grid: the photo on the left, staying put, and on the right the
 // name, then the price and the button, then the facts. The window scrolls; nothing is pinned.
 // The wrappers between the frame and those blocks step aside (`sideways:contents` below) so the
-// blocks themselves sit on the grid, and the action bar, which stays where it always is in the
-// markup, is placed by order right under the name.
+// blocks themselves sit on the grid. The price and the button under the name are their own block
+// in the markup, right after the name (2026-12-03): the pinned bar is not drawn here. Before, the
+// bar itself was moved up by `order`, and a keyboard reached "Select dates" only after the footer.
 export const carSidewaysFrameClassName = [
   'sideways:grid sideways:h-auto sideways:min-h-dvh sideways:grid-cols-[minmax(0,45%)_minmax(0,1fr)] sideways:content-start sideways:items-start sideways:gap-x-5 sideways:overflow-visible',
   'sideways:[&>[data-chrome=mobile-bar]]:col-span-full',
@@ -28,7 +29,6 @@ export const carSidewaysFrameClassName = [
   'sideways:[&>div:last-child]:contents sideways:[&_[data-scroll-root]]:contents sideways:[&_[data-scroll-root]>div:not([data-cookie-controls])]:contents sideways:[&_[data-scroll-root]>div:not([data-cookie-controls])>div]:contents',
   // The cookie line and the footer close the page, across both columns.
   'sideways:[&_[data-cookie-controls]]:order-4 sideways:[&_[data-cookie-controls]]:col-span-full sideways:[&_footer]:order-4 sideways:[&_footer]:col-span-full',
-  'sideways:[&_[data-chrome=pinned-bar]]:order-2 sideways:[&_[data-chrome=pinned-bar]]:col-start-2 sideways:[&_[data-chrome=pinned-bar]]:border-t-0 sideways:[&_[data-chrome=pinned-bar]]:bg-transparent sideways:[&_[data-chrome=pinned-bar]]:px-0 sideways:[&_[data-chrome=pinned-bar]]:pb-1 sideways:[&_[data-chrome=pinned-bar]]:pt-3 sideways:[&_[data-chrome=pinned-bar]]:shadow-none',
 ].join(' ');
 
 export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { operatorSlug: string; vehicleSlug: string; dates?: { start: string; end: string } }) {
@@ -70,6 +70,22 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
     <p className="mb-2 text-body-sm text-muted">Total with fees on the next step.</p>
     </>
   ) : null;
+  // What it costs on the left, the one action on the right: the pinned bar's row, and the same row
+  // in the page on a screen held sideways.
+  // Sized in rem like the flow's pinned row: one row at ordinary text sizes down to 320px, the
+  // button on its own row when the text is large. Nothing is cut off.
+  const priceAndAction = (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+      <div className="min-w-0 flex-[100_1_8.75rem] max-[359px]:basis-[6.5rem]">
+        <div className="flex flex-wrap items-baseline gap-x-1">{/* Owner decision 2026-12-02: gold like every other price. */}<span className="text-title font-medium tabular-nums text-gold"><Money cents={shownRate} /></span><span className="text-body-sm text-muted">/day</span></div>
+        {(vehicle.minRentalDays > 1 || feesNote) && <div className="mt-0.5 text-body-sm text-muted">{vehicle.minRentalDays > 1 ? `${vehicle.minRentalDays}-day minimum` : feesNote}</div>}
+      </div>
+      <div className="flex min-w-[max(8.25rem,42%)] flex-[1_0_auto] items-stretch gap-2">
+        <SaveButton car={saveCar} variant="pill" className="shrink-0" />
+        <Link href={bookHref} className={`block flex-1 whitespace-nowrap rounded-full px-5 py-4 text-center text-body-lg font-semibold max-[359px]:px-4 ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
+      </div>
+    </div>
+  );
   const desktopNav = (
     <>
       <Link href={`/${operator.slug}`} className="transition hover:text-ink [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center">{operator.name}</Link>
@@ -81,7 +97,10 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
   return (
     <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${operator.slug}`} layout="page" desktopNav={desktopNav} roomy frameClassName={carSidewaysFrameClassName} backHref={dates ? `/${operator.slug}?start=${dates.start}&end=${dates.end}` : `/${operator.slug}`} backLabel="All cars">
       <div data-scroll-root className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-1 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-8">
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-12">
+        {/* The booking card's column is 22rem, and never more than 42% of the row: the card follows the
+            reader's text size, and at twice the size on a 1024px screen it took the row and left
+            the photo a strip 96px wide. At the usual size 42% is always the larger, so nothing moves. */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_min(22rem,42%)] lg:items-start lg:gap-x-12">
           <div className="min-w-0">
             <VehicleGallery
               vehicleName={vehicle.name}
@@ -90,6 +109,12 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
               photos={vehicle.photos}
               make={vehicle.make}
             />
+
+            {/* Held sideways: the price and the button, in the page right under the name. */}
+            <div data-chrome="inline-action" className="hidden sideways:order-2 sideways:col-start-2 sideways:block sideways:pb-1 sideways:pt-3">
+              {yourDates}
+              {priceAndAction}
+            </div>
 
             {/* Owner decision 2026-12-02 (look option B, chosen from mockups): the car's facts are one
                 ruled sheet, the way a car's window sticker sets them out, in place of the three
@@ -172,21 +197,11 @@ export async function VehicleEntryPage({ operatorSlug, vehicleSlug, dates }: { o
         <CookieControls viewport="all" className="mt-8 max-w-sm border-t border-line" />
         <SiteFooter className="mt-8" />
       </div>
-      <div data-chrome="pinned-bar" className={`${stickyBarClassName} lg:hidden`}>
+      <div data-chrome="pinned-bar" className={`${stickyBarClassName} sideways:hidden lg:hidden`}>
+        {/* The booking flow's bar: what it costs on the left, the one action on the right. Not drawn
+            sideways, where the same row sits in the page under the name. */}
         {yourDates}
-        {/* The booking flow's bar: what it costs on the left, the one action on the right. */}
-        {/* Sized in rem like the flow's pinned row: one row at ordinary text sizes down to 320px,
-            the button on its own row when the text is large. Nothing is cut off. */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-          <div className="min-w-0 flex-[100_1_8.75rem] max-[359px]:basis-[6.5rem]">
-            <div className="flex flex-wrap items-baseline gap-x-1">{/* Owner decision 2026-12-02: gold like every other price. */}<span className="text-title font-medium tabular-nums text-gold"><Money cents={shownRate} /></span><span className="text-body-sm text-muted">/day</span></div>
-            {(vehicle.minRentalDays > 1 || feesNote) && <div className="mt-0.5 text-body-sm text-muted">{vehicle.minRentalDays > 1 ? `${vehicle.minRentalDays}-day minimum` : feesNote}</div>}
-          </div>
-          <div className="flex min-w-[max(8.25rem,42%)] flex-[1_0_auto] items-stretch gap-2">
-            <SaveButton car={saveCar} variant="pill" className="shrink-0" />
-            <Link href={bookHref} className={`block flex-1 whitespace-nowrap rounded-full px-5 py-4 text-center text-body-lg font-semibold max-[359px]:px-4 ${ctaClassName}`}>{dates ? 'Book these dates' : 'Select dates'}</Link>
-          </div>
-        </div>
+        {priceAndAction}
       </div>
     </PhoneViewport>
   );

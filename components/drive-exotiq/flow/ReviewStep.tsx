@@ -131,13 +131,20 @@ export function ReviewStep({
         {/* What is being requested: the car (the phone has no summary rail), the trip, and where
             the confirmation goes. A mistyped address means the renter never hears back, so the
             address is shown back in full with a way to fix it before anything is sent. */}
+        {/* Sideways (`sideways:`) the step is two columns: what is requested on the left, what it
+            costs and the terms on the right, with the request button under the right column (see
+            reviewSidewaysFrameClassName in shared.tsx). Upright the two groups simply follow each other. */}
+        <div className="sideways:grid sideways:grid-cols-2 sideways:items-start sideways:gap-x-6">
+        <div>
         <div className={`flex items-stretch overflow-hidden ${card}`}>
           <div className="min-w-0 flex-1 py-4 pl-4 pr-3">
             <div className="text-body-sm text-faint">{cart.operator.name}</div>
             <div className="mt-1 text-title-sm leading-6 text-ink" style={display}>{cart.vehicle.name}</div>
           </div>
           {cart.vehicle.heroImage && (
-            <div className="relative m-2 w-28 shrink-0 overflow-hidden rounded-2xl bg-surface">
+            // Never more than two fifths of the card: its width follows the reader's text size, and at
+            // twice the size on a small phone it was wider than the card and the page with it.
+            <div className="relative m-2 w-28 max-w-[40%] shrink-0 overflow-hidden rounded-2xl bg-surface">
               <FadeImage src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill sizes="112px" className="object-cover" />
             </div>
           )}
@@ -156,8 +163,10 @@ export function ReviewStep({
             }
           />
         </div>
+        </div>
 
-        <div data-money="card" className={`mt-4 overflow-hidden ${card}`}>
+        <div className="mt-4 sideways:mt-0">
+        <div data-money="card" className={`overflow-hidden ${card}`}>
           <button
             type="button"
             data-money="details-toggle"
@@ -255,6 +264,8 @@ export function ReviewStep({
             <span>{CONSENT_TEXT.booking.text}</span>
           </label>
         )}
+        </div>
+        </div>
         </div>
       </ScreenShell>
       <Sticky>
@@ -435,8 +446,12 @@ function NoteRow({ icon: Icon, title, line, details }: { icon: typeof LockKeyhol
         <Icon size={18} strokeWidth={1.7} />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
-          <div className="pt-0.5 text-body font-medium leading-6 text-ink">{title}</div>
+        {/* The heading and "Details" share a row, the heading wrapping beside the button, down to a
+            heading 6rem wide. With large text on a small phone there is not that much room: the
+            button then moves under the heading, and a one-word heading too long for its column
+            breaks, instead of pushing the page wider than the screen. */}
+        <div className="flex flex-wrap items-start justify-between gap-x-3">
+          <div className="min-w-0 flex-[1_1_6rem] break-words pt-0.5 text-body font-medium leading-6 text-ink">{title}</div>
           {details && (
             <button type="button" aria-expanded={open} aria-controls={`${id}note`} onClick={() => setOpen((v) => !v)} className={`-my-2 -mr-2 inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg px-2 text-body-sm font-semibold ${goldText}`}>
               Details

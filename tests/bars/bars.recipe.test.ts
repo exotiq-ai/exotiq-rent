@@ -58,8 +58,18 @@ const BASE_RECIPE = 'absolute left-0 right-0 z-10 border-t border-line bg-panel 
 /** The three bottom offsets MP-28 removes (whole tokens, anywhere under app/ and components/). */
 const OFFSETS = ['bottom-4', 'md:bottom-5', 'bottom-[max(1.25rem,calc(env(safe-area-inset-bottom)+8px))]'];
 /** The exact opening tags: the flow footer, and the vehicle and storefront bars (phone only). */
+// 2026-12-03 (phone and tablet sizes), two deliberate changes, neither to the recipe:
+// 1. On a screen held sideways the car page does not draw its pinned bar: the price and the button
+//    are a block of their own in the page, right under the name, so the keyboard reaches them in
+//    reading order (the bar used to be moved up there by `order`, and came after the footer for a
+//    keyboard). Hence `sideways:hidden` in the page bar's tag.
+// 2. From 1024px the booking frame keeps the flow's bar at the foot of the window while the page
+//    scrolls (`lg:[&_...]:sticky` and `:bottom-0`, said by the frame in BookingChrome.tsx, not by
+//    Sticky, whose root is still the recipe alone). That is not one of the bottom OFFSETS this file
+//    removed; tests/chrome/chrome.widths.test.tsx reads it from the compiled stylesheet, and reads
+//    that below 1024px the frame gives the bar no position at all.
 const FLOW_TAG = `<div ${HOOK} className={stickyBarClassName}>`;
-const PAGE_TAG = `<div ${HOOK} className={\`\${stickyBarClassName} lg:hidden\`}>`;
+const PAGE_TAG = `<div ${HOOK} className={\`\${stickyBarClassName} sideways:hidden lg:hidden\`}>`;
 /** The one clearance constant (the driver's ruling: pb-5, 20px; the spec's band is pb-4 to pb-6). */
 const CLEARANCE = 'pb-5';
 const BAND = ['pb-4', 'pb-5', 'pb-6'];
@@ -74,7 +84,10 @@ const SCROLLER = 'min-h-0 flex-1 overflow-y-auto';
 // scroller, the operator line and the filter row's margin are its whole desktop layout.
 // 2026-12-02 (owner decision, look option B chosen from mockups): the car's facts are one ruled sheet.
 // Its laptop utilities replaced the three boxes' and the spec tiles' (lg:grid-cols-4).
-const LG_VEP = ['lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_22rem]', 'lg:items-start', 'lg:gap-x-12', 'lg:mt-6', 'lg:hidden', 'lg:hidden', 'lg:flex', 'lg:basis-[calc(25%-1px)]', 'lg:hidden', 'lg:block', 'lg:hidden'];
+// 2026-12-03 (phone and tablet sizes): the booking card's column is capped at 42% of the row, which at
+// the usual text size is always more than its 22rem, so a laptop is unchanged; at twice the text size
+// on a tablet held sideways the card no longer takes the row from the photo.
+const LG_VEP = ['lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:grid', 'lg:grid-cols-[minmax(0,1fr)_min(22rem,42%)]', 'lg:items-start', 'lg:gap-x-12', 'lg:mt-6', 'lg:hidden', 'lg:hidden', 'lg:flex', 'lg:basis-[calc(25%-1px)]', 'lg:hidden', 'lg:block', 'lg:hidden'];
 // The storefront's trailing lg:hidden (its pinned Call bar) left with the bar: operator contact is shared after payment (owner decision, 2026-12-01).
 const LG_SF = ['lg:grid-cols-3', 'lg:py-32', 'lg:overflow-visible', 'lg:px-8', 'lg:pb-20', 'lg:pt-8', 'lg:text-title-sm', 'lg:mt-4'];
 const lgTokens = (rel: string) => prepared(rel).split(/[\s'"`{}]+/).filter((t) => /(^|:)lg:/.test(t));
@@ -373,7 +386,7 @@ describe('MP-28 pinned bar recipe (AC1, AC2, AC3, AC4, AC6, AC7)', () => {
     // asides, the lg:hidden bars, every other desktop class), plus the literals the spec names.
     if (JSON.stringify(lgTokens(VEP)) !== JSON.stringify(LG_VEP)) problems.push(`vehicle page lg tokens: ${JSON.stringify(lgTokens(VEP))}`);
     if (JSON.stringify(lgTokens(SF)) !== JSON.stringify(LG_SF)) problems.push(`storefront lg tokens: ${JSON.stringify(lgTokens(SF))}`);
-    for (const [rel, grid] of [[VEP, 'lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-12']] as const) if (!prepared(rel).includes(`className="${grid}"`)) problems.push(`${rel}: the lg:grid wrapper changed`);
+    for (const [rel, grid] of [[VEP, 'lg:grid lg:grid-cols-[minmax(0,1fr)_min(22rem,42%)] lg:items-start lg:gap-x-12']] as const) if (!prepared(rel).includes(`className="${grid}"`)) problems.push(`${rel}: the lg:grid wrapper changed`);
     if (!prepared(VEP).includes('<aside className={`hidden lg:block ${stickyBelowBarClassName}`}>')) problems.push('vehicle aside changed');
     // Retired 2026-12-02: the storefront's lg:grid wrapper and its sticky aside (About, policies, Why);
     // the cars-first storefront has neither. Pinned instead: no aside comes back unnoticed.

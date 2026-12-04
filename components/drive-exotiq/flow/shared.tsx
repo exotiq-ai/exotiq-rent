@@ -64,11 +64,11 @@ export function ScreenShell({ children, stickySafe = true }: { children: ReactNo
       // min-h-0 is load-bearing: without it this flex child grows to its
       // content instead of scrolling, pushing the "sticky" footer below the
       // fold on long steps (review/pay).
-      // No scrollbar under a finger. From 1024px a thin one in the palette: a laptop too short for
-      // the whole step must show that there is more below. Where the frame has too little room for
-      // the step (a short window, or large text: see PhoneViewport) the page scrolls instead and
-      // this box takes its content's height.
-      className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 max-lg:[scrollbar-width:none] lg:scroll-quiet ${stickySafe ? 'pb-5' : 'pb-20'} overscroll-y-contain animate-step-in group-data-[cramped]/frame:flex-none group-data-[cramped]/frame:overflow-visible [@media(max-height:31.25em)]:flex-none [@media(max-height:31.25em)]:overflow-visible`}
+      // No scrollbar under a finger. Where the frame has too little room for the step (a short
+      // window, or large text: see PhoneViewport) the page scrolls instead and this box takes its
+      // content's height. From 1024px the page always scrolls (PhoneViewport says why): this box
+      // is as tall as its step, and still grows to fill a panel taller than the step.
+      className={`min-h-0 flex-1 overflow-y-auto px-4 pt-2 max-lg:[scrollbar-width:none] lg:flex-auto lg:overflow-visible ${stickySafe ? 'pb-5' : 'pb-20'} overscroll-y-contain animate-step-in group-data-[cramped]/frame:flex-none group-data-[cramped]/frame:overflow-visible [@media(max-height:31.25em)]:flex-none [@media(max-height:31.25em)]:overflow-visible`}
     >
       {children}
       {/* Owner decision 2026-12-02: the cookie line sits at the foot of the step, as on the
@@ -79,25 +79,65 @@ export function ScreenShell({ children, stickySafe = true }: { children: ReactNo
 }
 
 /**
- * The Dates step on a phone held sideways (owner decision 2026-12-02; `sideways:` in
- * tailwind.config.ts). Classes for the booking frame, used while the Dates step is the one showing.
+ * Every booking step on a short, wide screen (`sideways:` in tailwind.config.ts; owner decision
+ * 2026-12-02, widened 2026-12-03 to all three steps). Classes for the booking frame.
  *
- * Two columns on the frame's own grid: the calendar on the right, from the top of the screen, and
- * everything else in reading order on the left (back and close, progress, the title, the two
- * pills, the sentence about charging, the pickup time, then the total and Continue). The window
- * scrolls; nothing is pinned. The frame's inner wrapper and the step's shell step aside
- * (`contents`) so their blocks sit on the grid. The calendar card places itself in the second
- * column (see DatesStep); the rest flow down the first. The action bar keeps its place in the
- * markup and drops its border, shadow and side padding here; the cookie line goes after it.
+ * The frame takes the whole width and the height of its step; the window scrolls and nothing is
+ * pinned. The frame holds the side gutters (see PhoneViewport), so the header row, the progress,
+ * the step and the action bar give up their own. The progress moves up into the header row,
+ * between Back and Close, where the lockup was: the brand is on the pages before and after, and a
+ * row of its own was a tenth of this screen. The lockup stays in the markup, not drawn.
+ */
+const flowSidewaysFrame = [
+  'sideways:h-auto sideways:min-h-dvh sideways:max-w-none sideways:overflow-visible sideways:border-x-0',
+  'sideways:[&>div:first-child]:px-0 sideways:[&>div:first-child]:pb-0 sideways:[&>div:first-child]:pt-0 sideways:[&>div:first-child>div]:invisible',
+  // The progress is 1.5rem tall without its padding; pulled up by 2.125rem it sits in the middle of
+  // the 2.75rem controls, and the margin under it gives back what the pull took from the flow.
+  'sideways:[&>nav]:mx-[3.25rem] sideways:[&>nav]:-mt-[2.125rem] sideways:[&>nav]:mb-2.5 sideways:[&>nav]:px-0 sideways:[&>nav]:py-0',
+  'sideways:[&_[data-chrome=pinned-bar]]:border-t-0 sideways:[&_[data-chrome=pinned-bar]]:bg-transparent sideways:[&_[data-chrome=pinned-bar]]:px-0 sideways:[&_[data-chrome=pinned-bar]]:pb-2 sideways:[&_[data-chrome=pinned-bar]]:pt-2 sideways:[&_[data-chrome=pinned-bar]]:shadow-none',
+];
+
+/**
+ * The Dates step sideways: two columns on the frame's own grid. The calendar on the right, from the
+ * top of the screen; on the left, in reading order, back and close with the progress, the title,
+ * the two pills, the pickup time, then the total and Continue, so that after the second tap the
+ * total and the button are on the first screen of every phone (they were under it: the sentence
+ * about charging and the progress row came first). That sentence and the cookie line follow the
+ * button. The frame's inner wrapper and the step's shell step aside (`contents`) so their blocks
+ * sit on the grid; the calendar card and the line that explains its marks place themselves in the
+ * second column (see DatesStep); the rest flow down the first.
  */
 export const datesSidewaysFrameClassName = [
-  'sideways:grid sideways:max-w-none sideways:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sideways:content-start sideways:items-start sideways:gap-x-6 sideways:border-x-0',
+  ...flowSidewaysFrame,
+  'sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sideways:content-start sideways:items-start sideways:gap-x-6',
   'sideways:[&>div:last-child]:contents sideways:[&_.animate-step-in]:contents',
-  // The frame holds the side gutters here (see PhoneViewport), so the header row and the progress
-  // bar give up their own and line up with the title.
-  'sideways:[&>div:first-child]:px-0 sideways:[&>nav]:px-0',
   'sideways:[&_[data-cookie-controls]]:order-1',
-  'sideways:[&_[data-chrome=pinned-bar]]:border-t-0 sideways:[&_[data-chrome=pinned-bar]]:bg-transparent sideways:[&_[data-chrome=pinned-bar]]:px-0 sideways:[&_[data-chrome=pinned-bar]]:shadow-none',
+].join(' ');
+
+/**
+ * The Driver step sideways: the same grid. The title and the four fields, two to a row, take the
+ * whole width; under them the two notes on the left and Continue on the right, so the button is on
+ * the first screen beside what it asks for. The title and its line share one row here.
+ */
+export const driverSidewaysFrameClassName = [
+  ...flowSidewaysFrame,
+  'sideways:grid sideways:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sideways:content-start sideways:items-start sideways:gap-x-6',
+  'sideways:[&>div:first-child]:col-span-full sideways:[&>nav]:col-span-full',
+  'sideways:[&>div:last-child]:contents sideways:[&_.animate-step-in]:contents',
+  'sideways:[&_.animate-step-in>div:first-child]:col-span-full sideways:[&_.animate-step-in>div:first-child]:mb-2 sideways:[&_.animate-step-in>div:first-child]:flex sideways:[&_.animate-step-in>div:first-child]:flex-wrap sideways:[&_.animate-step-in>div:first-child]:items-baseline sideways:[&_.animate-step-in>div:first-child]:gap-x-3',
+  'sideways:[&_[data-cookie-controls]]:order-1 sideways:[&_[data-cookie-controls]]:col-span-full',
+  'sideways:[&_[data-chrome=pinned-bar]]:col-start-2',
+].join(' ');
+
+/**
+ * The Review step sideways: the whole width, the step laying itself out in two columns (the car
+ * and the trip on the left, the price and the notes on the right: see ReviewStep). The action bar
+ * keeps its place under the step and takes the right-hand half, under the column it closes.
+ */
+export const reviewSidewaysFrameClassName = [
+  ...flowSidewaysFrame,
+  'sideways:[&_.animate-step-in]:px-0 sideways:[&_.animate-step-in]:pb-2',
+  'sideways:[&_[data-chrome=pinned-bar]]:ml-auto sideways:[&_[data-chrome=pinned-bar]]:w-[calc(50%-0.75rem)]',
 ].join(' ');
 
 export function Sticky({ children }: { children: ReactNode }) {
@@ -121,10 +161,12 @@ export function PinnedRow({ summary, children }: { summary: ReactNode; children:
           can. Both are sized in rem and follow the reader's text size: at ordinary sizes they
           share one row down to a 320px phone; with large text the button takes its own row
           instead of the words sliding under it. */}
-      <div className="min-w-0 flex-[100_1_8.75rem]">{summary}</div>
+      <div className="min-w-0 flex-[100_1_8.75rem] max-sm:sideways:basis-[7.5rem]">{summary}</div>
       {/* Under 360px the button's floor drops to 7rem, which leaves the words room for the total and
-          its caption on two lines: the bar is then the same height before and after a total arrives. */}
-      <div className="min-w-[max(8.25rem,42%)] flex-[1_0_auto] max-[359px]:min-w-[7rem]">{children}</div>
+          its caption on two lines: the bar is then the same height before and after a total arrives.
+          The same on the narrowest sideways screens, where the bar is half the width: the button
+          stays beside the total there instead of dropping under it and off the screen. */}
+      <div className="min-w-[max(8.25rem,42%)] flex-[1_0_auto] max-[359px]:min-w-[7rem] max-sm:sideways:min-w-[7rem]">{children}</div>
     </div>
   );
 }

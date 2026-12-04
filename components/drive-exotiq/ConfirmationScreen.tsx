@@ -24,6 +24,15 @@ function initialsOf(name: string): string {
   return words.slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '•';
 }
 
+// Held sideways (`sideways:` in tailwind.config.ts) the confirmation scrolls with the window, as
+// the storefront and the car page do there: the lockup's row scrolls away with the page and the
+// browser can tuck its own bars away, which it never does while the page scrolls inside a box.
+// The frame holds the side gutters then (PhoneViewport), so the page's own are dropped.
+const confirmationSidewaysFrameClassName = [
+  'sideways:h-auto sideways:min-h-dvh sideways:overflow-visible',
+  'sideways:[&>div:last-child>section]:overflow-visible sideways:[&>div:last-child>section]:px-0',
+].join(' ');
+
 export async function ConfirmationScreen({
   bookingRef,
   accessToken,
@@ -154,15 +163,20 @@ export async function ConfirmationScreen({
   ];
 
   return (
-    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${cart.operator.slug}`} layout="page">
+    <PhoneViewport className="font-[family-name:var(--font-drive-inter),system-ui,-apple-system,sans-serif]" closeHref={`/${cart.operator.slug}`} layout="page" roomy frameClassName={confirmationSidewaysFrameClassName}>
       {/* A page, not a step: on a laptop it opens into two columns, the car and the trip on the
-          left and where the booking stands on the right. On a phone the same order stacks. */}
+          left and where the booking stands on the right. On a phone the same order stacks. A screen
+          held sideways (`sideways:`) gets the two columns too: there the photo ran edge to edge
+          at 4:3 and was taller than the screen, with the heading under the fold. Sideways the
+          heading also comes before the photo (in the markup it stays after it): a phone held
+          that way shows about 275px of page under its browser's bars, and with the photo first
+          "Request sent" was below that (Safari, iPhone 16e, 2026-12-03). */}
       <section className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-0 [scrollbar-width:none] overscroll-y-contain lg:overflow-visible lg:px-8 lg:pb-20 lg:pt-10">
-        <div className="mx-auto w-full max-w-[1120px] lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-start lg:gap-14">
-        <div className="min-w-0">
+        <div className="mx-auto w-full max-w-[1120px] sideways:grid sideways:grid-cols-2 sideways:items-start sideways:gap-x-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:items-start lg:gap-14">
+        <div className="min-w-0 sideways:flex sideways:flex-col">
         {demoInfo && (
           // Demo only: lets reviewers see every stage of the same booking. Never rendered with live data.
-          <nav aria-label="Demo booking stages" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] lg:mx-0 lg:px-0 lg:pt-0">
+          <nav aria-label="Demo booking stages" className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-3 [scrollbar-width:none] sideways:-order-2 lg:mx-0 lg:px-0 lg:pt-0">
             <span className="shrink-0 text-body-sm text-faint">Demo view</span>
             {([['requested', 'Request sent'], ['approved', 'Approved'], ['paid', 'Paid'], ['cancelled', 'Cancelled']] as const).map(([state, label]) => (
               <a key={state} href={demoHref(state)} aria-current={demoInfo.state === state ? 'page' : undefined} className={`shrink-0 rounded-full border px-3 py-1.5 text-body-sm transition ${demoInfo.state === state ? 'border-gold/60 bg-gold/10 text-ink' : 'border-line2 text-muted hover:border-faint hover:text-ink'}`}>
@@ -171,14 +185,14 @@ export async function ConfirmationScreen({
             ))}
           </nav>
         )}
-        {returnNotice && <div className="pt-3 lg:pt-0"><ReturnNotice {...returnNotice} /></div>}
+        {returnNotice && <div className="pt-3 sideways:-order-2 lg:pt-0"><ReturnNotice {...returnNotice} /></div>}
         {/* The car, edge to edge. Nothing sits on the photo but a pill with its own backdrop; the
             gradient settles into the page colour so the heading below reads on solid ground. */}
-        <div className="relative -mx-4 aspect-[4/3] overflow-hidden bg-surface lg:mx-0 lg:aspect-[16/10] lg:rounded-3xl">
+        <div className="relative -mx-4 aspect-[4/3] overflow-hidden bg-surface sideways:mx-0 sideways:mt-4 sideways:aspect-[16/9] sideways:rounded-2xl lg:mx-0 lg:aspect-[16/10] lg:rounded-3xl">
           {cart.vehicle.heroImage
             ? <div className={`absolute inset-0 animate-hero-settle ${terminal ? 'grayscale-[.85]' : ''}`}><FadeImage src={cart.vehicle.heroImage} alt={cart.vehicle.name} fill priority sizes="(min-width: 1024px) 640px, 100vw" className="object-cover object-[50%_55%]" /></div>
             : <div className="absolute inset-0 bg-gradient-to-br from-surface2 to-panel" />}
-          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-panel lg:via-transparent lg:to-black/30" />
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-panel sideways:to-black/30 lg:via-transparent lg:to-black/30" />
           {/* One-time celebration: a single champagne-gold sheen across the car. */}
           <div aria-hidden className="animate-gold-sheen pointer-events-none absolute inset-y-0 w-1/3" />
           <div className={`animate-reserve-pop absolute left-4 top-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-body-sm backdrop-blur ${terminal ? 'border-line2 bg-panel/80 text-muted' : 'border-gold/40 bg-panel/75 text-ink'}`}>
@@ -187,7 +201,7 @@ export async function ConfirmationScreen({
           </div>
         </div>
 
-        <div className="relative -mt-6 animate-rise-in [animation-delay:180ms] lg:mt-8">
+        <div className="relative -mt-6 animate-rise-in [animation-delay:180ms] sideways:-order-1 sideways:mt-1 lg:mt-8">
           <h1 className="text-display leading-[1.1] text-ink" style={displaySerifStyle}>{terminal ? terminal.title : state.title}</h1>
           {!terminal && <p className="mt-2 text-body-lg leading-7 text-muted">{state.sub}</p>}
           {terminal && <p className="mt-2 text-body leading-6 text-muted">{terminal.note}</p>}
@@ -252,7 +266,7 @@ export async function ConfirmationScreen({
         )}
 
         </div>
-        <div className="min-w-0 lg:sticky lg:top-24">
+        <div className="min-w-0 sideways:[&>*:first-child]:mt-0 lg:sticky lg:top-24">
         {terminal && (
           // A closed booking ends on a way forward, not a dead end.
           <div className="mt-8 rounded-3xl border border-line bg-surface p-5 lg:mt-0">

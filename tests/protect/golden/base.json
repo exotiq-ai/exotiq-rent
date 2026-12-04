@@ -2,18 +2,18 @@
  "recordedOn": "3676b261e6e919db4228a139594773d65d5c2ade",
  "recordedAt": "2026-10-06T21:17:10.913Z",
  "files": {
-  "review-FX-T1S1P1.html": "745990120369f7e6e980da42817f883d6fd6ca1970651bc74152e72325309cc3",
-  "review-FX-T1S1P0.html": "7f8c559d3c59d1d2ff0423ee3e3b1691cc41f53bf95ae91dbec7331cb31f420e",
-  "review-FX-T1S1P1-requesting.html": "154399642b3a74bd7bb2999d0bb9f1e0cc582ca124756e7f48d0d569989e94a5",
-  "review-mock-no-quote.html": "a3ebf1db6df9355effab4db40d3ac76824faf6c0facdc9d653f75d8805419025",
+  "review-FX-T1S1P1.html": "70ec8d7e0fbb0badf4511669a28744ccea15db4fb96bac41ab3e192dc4256207",
+  "review-FX-T1S1P0.html": "73ba478df5b0b0a9e15617e00bdae770a07c3af05de48cfd9ff0be0970e1a692",
+  "review-FX-T1S1P1-requesting.html": "add9ffa22ef71c40d0e1aa494738d2d1d11cd8ae99fcd01d5b90b2bbd3bc9b09",
+  "review-mock-no-quote.html": "f7179bc2ef9528cffb1fce11c4e8f29a7183ecf24278e70ed3e56781ef1a6ad9",
   "payment-FX-T1S1P1.html": "8ad90dc323b75361f5d5ccca7489027cdca73830fd0c9dc0072f1b85721cecaf",
   "payment-FX-T1S1P0.html": "82ba128e93bda8837373afcbe737c1fcd658022dcb466828ca87812072eb5fc5",
-  "paid-FX-T1S1P1.html": "781623a2e6add79e3e8617fd7dfbd3d490468daabd62bb08218bdda963a5c693",
-  "requested-FX-T1S1P1.html": "7e6cd45550492ea13f7ba8966c91e7ae79d56f8d4de354c0a411ad1283a4c9f9",
-  "mock-confirmation.html": "86a8189a393ce419ce8809c2b1bc91b138c70bdf8169ac05bc3c1cec5661f082",
-  "storefront-about.html": "ed070d1d78ef2dc7007d4bb746196a3c0d9add7c5268dcefcbd813502373ed1b",
-  "storefront-no-about.html": "ed070d1d78ef2dc7007d4bb746196a3c0d9add7c5268dcefcbd813502373ed1b",
-  "bookingflow-first-render.html": "0f32c8d25705ee8c092312b1618e9c2785b13ed6f2928a82895c2b555ff2e94f",
+  "paid-FX-T1S1P1.html": "1231b8d7d3c153dc1b92659cd5d32d239d8a1b57bd7c7d2ad1f5907e8dcb1009",
+  "requested-FX-T1S1P1.html": "d7f5c268c7be711369af969920dbb315da4ad538eafa05a79dc11dfa4fc0c1cf",
+  "mock-confirmation.html": "afa3eb0aa74e2a76668edfe3105574c3e3947e07dba5d8451b25b894fbdf221c",
+  "storefront-about.html": "07a339a42089480a493c5ff7c6bec2babf65f4f31aa33a607d9ee5342ba94be5",
+  "storefront-no-about.html": "07a339a42089480a493c5ff7c6bec2babf65f4f31aa33a607d9ee5342ba94be5",
+  "bookingflow-first-render.html": "e69355cf2747b35b13a69de27dc355771c22a6cf357d01f9e6f07b2ffd97a343",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
  },
@@ -166,6 +166,42 @@
   {
    "why": "Sideways storefront: two cars across, three from 768px for a full fleet; the two pills keep their own width. Class strings only, no words changed.",
    "on": "2026-12-03",
+   "files": [
+    "storefront-about.html",
+    "storefront-no-about.html"
+   ]
+  },
+  {
+   "why": "2026-12-03 phone and tablet sizes: sideways layouts for the booking steps, storefront, date picker and confirmation; tablet column for the steps; page scroll from 1024px; header columns in rem. Class names and three wrapper elements only: no word, figure or consent sentence changes.",
+   "on": "2026-12-03",
+   "files": [
+    "review-FX-T1S1P1.html",
+    "review-FX-T1S1P0.html",
+    "review-FX-T1S1P1-requesting.html",
+    "review-mock-no-quote.html",
+    "paid-FX-T1S1P1.html",
+    "requested-FX-T1S1P1.html",
+    "mock-confirmation.html",
+    "storefront-about.html",
+    "storefront-no-about.html",
+    "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "Safari on real phones and tablets (iOS Simulator, 2026-12-03): the storefront lockup's layer and heading row sideways, the confirmation's order and frame sideways, the pickup-time chips on upright tablets",
+   "on": "2026-12-04",
+   "files": [
+    "paid-FX-T1S1P1.html",
+    "requested-FX-T1S1P1.html",
+    "mock-confirmation.html",
+    "storefront-about.html",
+    "storefront-no-about.html",
+    "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "Safari on real phones (iOS Simulator, 2026-12-03): the storefront heading row's pieces are placed on the lockup's line",
+   "on": "2026-12-04",
    "files": [
     "storefront-about.html",
     "storefront-no-about.html"

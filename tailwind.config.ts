@@ -74,13 +74,25 @@ const config: Config = {
     },
   },
   plugins: [
-    // `sideways:` is a phone held on its side: wide, short, and below the laptop layout. Owner
-    // decision 2026-12-02 (he held his own phone sideways and the pages stayed a narrow column in the
-    // middle of the screen): these sizes get a layout of their own, in two columns.
+    // `sideways:` is a screen that is wide, short, and below the laptop layout: a phone held on its
+    // side, and a small tablet or a folding phone held that way. Owner decision 2026-12-02 (he held
+    // his own phone sideways and the pages stayed a narrow column in the middle of the screen):
+    // these sizes get a layout of their own, in two columns.
     // The lower width bound matters: on an upright phone the on-screen keyboard can leave a window
-    // that is wider than it is tall, and that must not count. A named variant, not a raw screen:
-    // a raw screen would switch off `max-lg:` and the other max- variants the pages rely on.
-    plugin(({ addVariant }) => addVariant("sideways", "@media (min-width: 568px) and (max-width: 1023.98px) and (max-height: 31.25em)")),
+    // that is wider than it is tall, and that must not count. The height bound is 45em (720px at
+    // the usual text size), 2026-12-03: it was 31.25em, and a window 500 to 720px tall and under
+    // 1024px wide got neither this layout nor room for the upright one (a car page there was a
+    // photo and a bar). From 45em up the upright tablet column takes over (`roomy` in PhoneViewport
+    // names the same number). A named variant, not a raw screen: a raw screen would switch off
+    // `max-lg:` and the other max- variants the pages rely on.
+    plugin(({ addVariant }) => addVariant("sideways", "@media (min-width: 568px) and (max-width: 1023.98px) and (max-height: 45em)")),
+    // `roomy:` is the other side of that height: a screen at least 568px wide and taller than 45em.
+    // That is a tablet held upright (the 720px column) and everything larger. It is for the few
+    // places where a phone gets a compact control only because it is short of room and a tablet
+    // is not: the pickup times on the Dates step are one line over the phone's own picker on a
+    // phone, and the row of times everywhere `roomy:` or `lg:` holds (owner, 2026-12-03, with an
+    // iPad in each hand: the control changed when he turned the tablet).
+    plugin(({ addVariant }) => addVariant("roomy", "@media (min-width: 568px) and (min-height: 45.01em)")),
   ],
 };
 export default config;

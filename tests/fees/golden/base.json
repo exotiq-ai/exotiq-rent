@@ -3,10 +3,10 @@
  "recordedAt": "67c8744024391cc22421b2827864e7ef4e42ac36",
  "recordedOn": "2026-10-06T03:22:10.630Z",
  "files": {
-  "dates-step.html": "97a59acf432f111fe175a57c11cd87239f67f05dcda8c53d4f8385bb301d1b33",
-  "driver-step.html": "3a95480e001eab03f3f6368056c8ab642a90ed88aff65bdaac7217b701105c9c",
+  "dates-step.html": "52a2a382af511bf350d16992b8a8244ef481d947ecd56f1c8de98a0739400fdd",
+  "driver-step.html": "2b7e7793959b783cd89c9241d1e0ac776042fc6646f291826debe805f6efe1fd",
   "sticky-footer.html": "ccd5786e4460ffc00122bb00c82cd65efc4496471d6e7c2e1b550bba1578ff81",
-  "panel-header-row.html": "b733c4f7e96ff9c8d265925cd828692f8af7526fb420eacebdda72cd45a2d6a9",
+  "panel-header-row.html": "e6eac6dd72391b4b399d25956ef77da349ac46d7580f02d82d68b3efb7141455",
   "protect-switch-on.html": "97b55e73f02c19d14ff37290acbbb2fb10b8cb3a76411101ffc696fbb956c4f2",
   "protect-switch-off.html": "85f9ecbbf8e01b35c04b26c8b7bf4f32c3b8597ede56beb97ac499e1c49b17f4"
  },
@@ -100,6 +100,22 @@
    "files": [
     "dates-step.html",
     "driver-step.html"
+   ]
+  },
+  {
+   "why": "2026-12-03 phone and tablet sizes: sideways layouts for the booking steps, storefront, date picker and confirmation; tablet column for the steps; page scroll from 1024px; header columns in rem. Class names and three wrapper elements only: no word, figure or consent sentence changes.",
+   "on": "2026-12-03",
+   "files": [
+    "dates-step.html",
+    "driver-step.html",
+    "panel-header-row.html"
+   ]
+  },
+  {
+   "why": "Safari on real phones and tablets (iOS Simulator, 2026-12-03): the storefront lockup's layer and heading row sideways, the confirmation's order and frame sideways, the pickup-time chips on upright tablets",
+   "on": "2026-12-04",
+   "files": [
+    "dates-step.html"
    ]
   }
  ]
