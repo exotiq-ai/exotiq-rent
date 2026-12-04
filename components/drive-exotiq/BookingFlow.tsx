@@ -90,6 +90,18 @@ export function BookingFlow({ operator, vehicle, initialDates }: { operator: Ope
   useEffect(() => {
     setAnnouncement('');
   }, [step]);
+  // A step opens at its top. Where the step is its own scroller (a phone or tablet held upright)
+  // it does anyway: the scroller is new with each step. Where the page itself scrolls (a phone
+  // held sideways, a laptop, large text) the page kept the last step's place, so Review opened
+  // part-way down with its heading, Back and the progress line above the screen (seen in Safari
+  // on an iPhone 16e and measured at 1280x720, 2026-12-03). This moves the page once, when the
+  // step changes, as a new page would; nothing here follows the renter's taps inside a step.
+  const stepShown = useRef(step);
+  useEffect(() => {
+    if (stepShown.current === step) return;
+    stepShown.current = step;
+    if (window.scrollY > 0) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [step]);
   const [reserveError, setReserveError] = useState<string | undefined>();
   const next = () => setStep((value) => Math.min(value + 1, FLOW_STEPS.length));
   // Back freezes with the step while a request is in flight (AC21 driver ruling).

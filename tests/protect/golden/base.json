@@ -8,12 +8,12 @@
   "review-mock-no-quote.html": "f7179bc2ef9528cffb1fce11c4e8f29a7183ecf24278e70ed3e56781ef1a6ad9",
   "payment-FX-T1S1P1.html": "8ad90dc323b75361f5d5ccca7489027cdca73830fd0c9dc0072f1b85721cecaf",
   "payment-FX-T1S1P0.html": "82ba128e93bda8837373afcbe737c1fcd658022dcb466828ca87812072eb5fc5",
-  "paid-FX-T1S1P1.html": "760d04bb0975c21e28d6b4fae9126372208d79e3d4ae8502d3db7c24df9e2ab0",
-  "requested-FX-T1S1P1.html": "3df305a0f891b3c93749bb98090de85537654d5dd5f4cb5aeb19ee6991300182",
-  "mock-confirmation.html": "3e88f7ad30f56da232ee0c89dc49d9b88210e3faa8471bf7d5a0a04ef6bba9cc",
-  "storefront-about.html": "7dc3960160508614c029cd9ea2d4221be09cc7226d4fecb34484a14582b00b34",
-  "storefront-no-about.html": "7dc3960160508614c029cd9ea2d4221be09cc7226d4fecb34484a14582b00b34",
-  "bookingflow-first-render.html": "1aa039393d60ece0f3e7a35c3c898e27267afe651c084f20a7779e92a513132d",
+  "paid-FX-T1S1P1.html": "1231b8d7d3c153dc1b92659cd5d32d239d8a1b57bd7c7d2ad1f5907e8dcb1009",
+  "requested-FX-T1S1P1.html": "d7f5c268c7be711369af969920dbb315da4ad538eafa05a79dc11dfa4fc0c1cf",
+  "mock-confirmation.html": "afa3eb0aa74e2a76668edfe3105574c3e3947e07dba5d8451b25b894fbdf221c",
+  "storefront-about.html": "3d28feed9b022a2582d8d7beecacb46c7ee8b876a775f8fa4adbb6c801dc7712",
+  "storefront-no-about.html": "3d28feed9b022a2582d8d7beecacb46c7ee8b876a775f8fa4adbb6c801dc7712",
+  "bookingflow-first-render.html": "e69355cf2747b35b13a69de27dc355771c22a6cf357d01f9e6f07b2ffd97a343",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
  },
@@ -179,6 +179,18 @@
     "review-FX-T1S1P0.html",
     "review-FX-T1S1P1-requesting.html",
     "review-mock-no-quote.html",
+    "paid-FX-T1S1P1.html",
+    "requested-FX-T1S1P1.html",
+    "mock-confirmation.html",
+    "storefront-about.html",
+    "storefront-no-about.html",
+    "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "Safari on real phones and tablets (iOS Simulator, 2026-12-03): the storefront lockup's layer and heading row sideways, the confirmation's order and frame sideways, the pickup-time chips on upright tablets",
+   "on": "2026-12-04",
+   "files": [
     "paid-FX-T1S1P1.html",
     "requested-FX-T1S1P1.html",
     "mock-confirmation.html",

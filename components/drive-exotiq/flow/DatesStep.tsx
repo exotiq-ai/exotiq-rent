@@ -539,13 +539,17 @@ export function DatesStep({
             Owner decision 2026-12-02: below the laptop layout the eleven chips, which ran off the
             side of a phone and half under its bar, give way to one line that says the chosen time.
             Pressing it opens the same eleven times in the phone's own picker, so nothing has to open
-            under the bar. From 1024px the chips stay, wrapped onto rows. */}
-        <div className="mt-3 sideways:mt-2 lg:mt-5">
+            under the bar. From 1024px the chips stay, wrapped onto rows. A tablet held upright
+            (`roomy:`, see tailwind.config.ts) has the room too and gets the chips, so the control
+            is the same whichever way the tablet is held (owner, 2026-12-03). The one line is for
+            phones, upright and sideways. */}
+        <div className="mt-3 sideways:mt-2 roomy:mt-5 lg:mt-5">
           {/* One row while it fits; with large text on a narrow phone the time moves under its label
-              instead of pushing the page wider than the screen. */}
-          <div className="relative flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg focus-within:ring-2 focus-within:ring-gold/60 lg:block lg:min-h-0">
+              instead of pushing the page wider than the screen. The line is 8px wider than its
+              words on each side, so the ring it shows while the picker is open does not touch them. */}
+          <div className="relative -mx-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3 rounded-lg px-2 focus-within:ring-2 focus-within:ring-gold/60 roomy:mx-0 roomy:block roomy:min-h-0 roomy:px-0 lg:mx-0 lg:block lg:min-h-0 lg:px-0">
             <div id="pickup-time-label" className="text-body-sm text-faint">Pickup time</div>
-            <div aria-hidden className="flex flex-wrap items-baseline gap-x-2 text-body lg:hidden">
+            <div aria-hidden className="flex flex-wrap items-baseline gap-x-2 text-body roomy:hidden lg:hidden">
               <span className="font-medium tabular-nums text-ink">{PICKUP_TIMES.some((t) => t.value === cart.pickupTime && t.label !== t.value) ? `${cart.pickupTime}+` : cart.pickupTime}</span>
               <span className="text-body-sm text-muted underline decoration-line underline-offset-4">Change</span>
             </div>
@@ -554,7 +558,7 @@ export function DatesStep({
               aria-labelledby="pickup-time-label"
               value={cart.pickupTime}
               onChange={(e) => setCart(recomputeBookingCart({ ...cart, pickupTime: e.target.value }))}
-              className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-body-lg opacity-0 lg:hidden"
+              className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-body-lg opacity-0 roomy:hidden lg:hidden"
             >
               {PICKUP_TIMES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
@@ -562,7 +566,7 @@ export function DatesStep({
           <div
             role="radiogroup"
             aria-labelledby="pickup-time-label"
-            className="mt-2 hidden flex-wrap gap-2 lg:flex"
+            className="mt-2 hidden flex-wrap gap-2 roomy:flex lg:flex"
             onKeyDown={(e) => {
               // One Tab stop; the arrows move and choose, as in any radio group.
               const delta = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;

@@ -86,6 +86,13 @@ const config: Config = {
     // names the same number). A named variant, not a raw screen: a raw screen would switch off
     // `max-lg:` and the other max- variants the pages rely on.
     plugin(({ addVariant }) => addVariant("sideways", "@media (min-width: 568px) and (max-width: 1023.98px) and (max-height: 45em)")),
+    // `roomy:` is the other side of that height: a screen at least 568px wide and taller than 45em.
+    // That is a tablet held upright (the 720px column) and everything larger. It is for the few
+    // places where a phone gets a compact control only because it is short of room and a tablet
+    // is not: the pickup times on the Dates step are one line over the phone's own picker on a
+    // phone, and the row of times everywhere `roomy:` or `lg:` holds (owner, 2026-12-03, with an
+    // iPad in each hand: the control changed when he turned the tablet).
+    plugin(({ addVariant }) => addVariant("roomy", "@media (min-width: 568px) and (min-height: 45.01em)")),
   ],
 };
 export default config;

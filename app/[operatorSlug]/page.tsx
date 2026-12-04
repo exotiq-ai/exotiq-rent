@@ -157,8 +157,17 @@ export default async function TeamStorefrontRoute({ params, searchParams }: Prop
               after them. The jump link to the rental policies is not drawn in that row (the
               policies themselves are where they always are, after the cars). The pills keep their own width (`basis-auto`): where the row is too short
               they move to the next row together instead of stacking beside the name. The row does
-              not stay at the top while the page scrolls (there the screen cannot spare it). */}
-          <div className="mx-auto w-full max-w-[1136px] sideways:flex sideways:flex-wrap sideways:items-center sideways:gap-x-4 sideways:[&>*]:order-2 sideways:[&>*]:basis-full sideways:[&>h1]:order-none sideways:[&>h1]:basis-auto sideways:[&>h1]:pl-[8.5rem] sideways:[&>[data-count-row]]:order-none sideways:[&>[data-count-row]]:mt-0 sideways:[&>[data-count-row]]:basis-auto sideways:[&>[data-count-row]>a]:hidden sideways:[&>div:nth-child(2)]:static sideways:[&>div:nth-child(2)]:order-1 sideways:[&>div:nth-child(2)]:mx-0 sideways:[&>div:nth-child(2)]:mt-0 sideways:[&>div:nth-child(2)]:min-w-0 sideways:[&>div:nth-child(2)]:flex-1 sideways:[&>div:nth-child(2)]:basis-auto sideways:[&>div:nth-child(2)]:px-0 sideways:[&>div:nth-child(2)]:py-1 sideways:[&>div:nth-child(2)]:after:hidden sideways:[&>div:nth-child(2):has([data-filters-open])]:basis-full">
+              not stay at the top while the page scrolls (there the screen cannot spare it): it is
+              `relative`, not sticky, and keeps its layer (20), so the date picker it opens is drawn
+              over the lockup (layer 10, see storefrontFrame.ts). The operator's line is as tall as
+              the lockup's bar and every block in the row is centred on the lockup, so when the pills
+              do take a row of their own (a small phone with dates chosen, or the filter panel open)
+              that row starts below the lockup instead of under it. The operator's line asks for
+              22rem and takes what the row has left, up to its own width: on a small phone the
+              city goes under the name and the pills stay in the row, where a line that insisted
+              on its full width sent the pills to a second row and the cars' names off the first
+              screen (Safari, iPhone 16e, 2026-12-03). */}
+          <div className="mx-auto w-full max-w-[1136px] sideways:flex sideways:flex-wrap sideways:items-center sideways:gap-x-4 sideways:[&>*]:order-2 sideways:[&>*]:basis-full sideways:[&>h1]:order-none sideways:[&>h1]:max-w-max sideways:[&>h1]:grow-[999] sideways:[&>h1]:basis-[22rem] sideways:[&>h1]:pl-[8.5rem] sideways:[&>h1]:min-h-[3.25rem] sideways:[&>h1]:content-center sideways:[&>h1]:pt-2 sideways:[&>[data-count-row]]:order-none sideways:[&>[data-count-row]]:mt-0 sideways:[&>[data-count-row]]:pt-2 sideways:[&>[data-count-row]]:basis-auto sideways:[&>[data-count-row]>a]:hidden sideways:[&>div:nth-child(2)]:relative sideways:[&>div:nth-child(2)]:order-1 sideways:[&>div:nth-child(2)]:mx-0 sideways:[&>div:nth-child(2)]:mt-0 sideways:[&>div:nth-child(2)]:min-w-0 sideways:[&>div:nth-child(2)]:flex-1 sideways:[&>div:nth-child(2)]:basis-auto sideways:[&>div:nth-child(2)]:px-0 sideways:[&>div:nth-child(2)]:pb-0 sideways:[&>div:nth-child(2)]:pt-2 sideways:[&>div:nth-child(2)]:after:hidden sideways:[&>div:nth-child(2):has([data-filters-open])]:basis-full">
             <h1 className="flex animate-rise-in flex-wrap items-baseline gap-x-2 gap-y-0.5 leading-6">
               <span className="text-body-lg text-ink lg:text-title-sm" style={serifStyle}>{team.name}</span>
               <span className="text-body text-muted">{team.city}, {team.state}</span>

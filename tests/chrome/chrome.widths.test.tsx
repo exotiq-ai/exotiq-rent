@@ -8,6 +8,8 @@
 // with the project's own Tailwind config, and the rules that match the element at a given viewport
 // are applied in stylesheet order (each is a single class, so the last one wins). No browser and
 // no DOM library, the house rule since MP-16.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createElement, type ComponentType, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -321,5 +323,107 @@ describe('the frame is as wide as each screen size means it to be (compiled styl
     // The old lower bound of 600px would have beaten the sideways rule in a window 600 to 720px tall.
     const overlapping = ['max-w-[480px]', 'sm:max-lg:[@media(min-height:600px)]:max-w-[720px]', 'sideways:max-w-none'];
     expect(await resolved(overlapping, 'max-width', { w: 960, h: 600 })).toBe('720px');
+  });
+});
+
+// What real Safari showed and the resized windows had not (iOS Simulator, iPhone 16e and 17 Pro Max,
+// iPad A16 and Pro 13, 2026-12-03). A phone held sideways gives a page its width less a gutter at
+// each end for the notch, and about 275px of height under the browser's own bars. Each test here
+// pins one fault that was found there, in the terms it was found in.
+describe('real Safari on a phone held sideways, and a tablet turned in the hand', () => {
+  const source = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
+  /** The class list of the one element in a source file whose className starts with these words. */
+  const classesOf = (src: string, startsWith: string): string[] => {
+    const at = src.indexOf(`className="${startsWith}`);
+    if (at < 0 || src.indexOf(`className="${startsWith}`, at + 1) >= 0) throw new Error(`expected exactly one element starting "${startsWith}"`);
+    return src.slice(at + 'className="'.length, src.indexOf('"', at + 'className="'.length)).split(/\s+/);
+  };
+  const IPHONES_SIDEWAYS: Viewport[] = [{ w: 844, h: 275 }, { w: 844, h: 390 }, { w: 874, h: 285 }, { w: 932, h: 315 }, { w: 956, h: 325 }, { w: 956, h: 440 }];
+  const storefront = source('app/[operatorSlug]/page.tsx');
+
+  it('storefront: the lockup is drawn beneath the row that opens the date picker, so the picker and its Close button are over it', async () => {
+    const frame = frameClasses(renderToStaticMarkup(createElement(Frame, { layout: 'page', closeHref: '/exotiq', roomy: true, frameClassName: storefrontSidewaysFrameClassName }, child)));
+    const header = classesOf(storefront, 'mx-auto w-full max-w-[1136px] sideways:flex');
+    const pills = classesOf(storefront, 'relative z-20 ');
+    for (const v of IPHONES_SIDEWAYS) {
+      const lockupLayer = Number(await resolvedInside(frame, '>[data-chrome=mobile-bar]', 'z-index', v));
+      // The row keeps a position sideways (it was made `static` there, which threw its layer away).
+      expect(await resolvedInside(header, '>div:nth-child(2)', 'position', v), `${v.w}x${v.h}`).toBe('relative');
+      const pillsLayer = Number(await resolved(pills, 'z-index', v));
+      expect(lockupLayer, `${v.w}x${v.h}`).toBeGreaterThan(0);
+      expect(pillsLayer, `${v.w}x${v.h}`).toBeGreaterThan(lockupLayer);
+    }
+    // Upright the row still stays at the top of the list as it scrolls.
+    expect(await resolved(pills, 'position', PHONE)).toBe('sticky');
+    expect(await resolvedInside(header, '>div:nth-child(2)', 'position', PHONE)).toBeUndefined();
+  });
+
+  it("storefront: the operator's line is as tall as the lockup's bar, so pills that wrap start below the lockup", async () => {
+    const frame = frameClasses(renderToStaticMarkup(createElement(Frame, { layout: 'page', closeHref: '/exotiq', roomy: true, frameClassName: storefrontSidewaysFrameClassName }, child)));
+    const header = classesOf(storefront, 'mx-auto w-full max-w-[1136px] sideways:flex');
+    for (const v of IPHONES_SIDEWAYS) {
+      // The page is pulled up by the bar's height; the line beside the lockup is that tall too.
+      expect(await resolvedInside(frame, '>div:last-child', 'margin-top', v), `${v.w}x${v.h}`).toBe('-3.25rem');
+      expect(await resolvedInside(header, '>h1', 'min-height', v), `${v.w}x${v.h}`).toBe('3.25rem');
+      // It asks for 22rem and takes what is left, up to its own width: the city wraps under the name
+      // on a small phone and the pills stay in the row.
+      expect(await resolvedInside(header, '>h1', 'flex-basis', v), `${v.w}x${v.h}`).toBe('22rem');
+      expect(await resolvedInside(header, '>h1', 'max-width', v), `${v.w}x${v.h}`).toBe('max-content');
+      // Everything in the row is centred on the lockup, which sits 8px down in its bar.
+      for (const block of ['>h1', '>div:nth-child(2)', '>[data-count-row]']) expect(await resolvedInside(header, block, 'padding-top', v), `${block} ${v.w}x${v.h}`).toBe('0.5rem');
+    }
+    for (const v of [PHONE, TABLET, ...LAPTOPS]) expect(await resolvedInside(header, '>h1', 'min-height', v), `${v.w}x${v.h}`).toBeUndefined();
+  });
+
+  it('booking steps: a new step moves the page to its top, once, and nothing scrolls the Dates step by script', () => {
+    const flow = source('components/drive-exotiq/BookingFlow.tsx');
+    const effect = /const stepShown = useRef\(step\);\s*useEffect\(\(\) => \{([^]*?)\}, \[step\]\);/.exec(flow);
+    expect(effect, 'the effect that runs when the step changes').not.toBeNull();
+    expect(effect![1]).toMatch(/if \(stepShown\.current === step\) return;/);
+    expect(effect![1]).toMatch(/window\.scrollTo\(\{ top: 0, left: 0, behavior: 'instant' \}\)/);
+    // One call in the whole flow, and none inside a step (MP-25: the Dates step is never scrolled by script).
+    expect(flow.match(/scrollTo|scrollIntoView/g)).toHaveLength(1);
+    for (const step of ['DatesStep', 'DriverStep', 'ReviewStep']) expect(source(`components/drive-exotiq/flow/${step}.tsx`), step).not.toMatch(/scrollTo|scrollIntoView|scrollTop\s*=/);
+  });
+
+  it('Dates step: the row of pickup times wherever there is room, one line over the phone\'s own picker on phones', async () => {
+    const dates = source('components/drive-exotiq/flow/DatesStep.tsx');
+    const chips = classesOf(dates, 'mt-2 hidden flex-wrap gap-2');
+    const picker = classesOf(dates, 'absolute inset-0 h-full w-full cursor-pointer appearance-none');
+    const line = classesOf(dates, 'flex flex-wrap items-baseline gap-x-2 text-body');
+    const ROOM: Viewport[] = [TABLET, { w: 744, h: 1133 }, { w: 820, h: 1180 }, { w: 834, h: 1194 }, { w: 1180, h: 820 }, { w: 1032, h: 1376 }, { w: 1376, h: 1032 }, { w: 1024, h: 600 }, ...LAPTOPS];
+    const NO_ROOM: Viewport[] = [PHONE, SMALL_PHONE, { w: 430, h: 932 }, LANDSCAPE, ...IPHONES_SIDEWAYS, { w: 960, h: 600 }];
+    for (const v of ROOM) {
+      expect(await resolved(chips, 'display', v), `chips ${v.w}x${v.h}`).toBe('flex');
+      expect(await resolved(picker, 'display', v), `picker ${v.w}x${v.h}`).toBe('none');
+      expect(await resolved(line, 'display', v), `line ${v.w}x${v.h}`).toBe('none');
+    }
+    for (const v of NO_ROOM) {
+      expect(await resolved(chips, 'display', v), `chips ${v.w}x${v.h}`).toBe('none');
+      expect(await resolved(picker, 'display', v), `picker ${v.w}x${v.h}`).toBeUndefined();
+      expect(await resolved(line, 'display', v), `line ${v.w}x${v.h}`).toBe('flex');
+    }
+    // The two ways a tablet is held: the same control. An iPad upright (820x1180) and on its side (1180x820).
+    expect(await resolved(chips, 'display', { w: 820, h: 1180 })).toBe(await resolved(chips, 'display', { w: 1180, h: 820 }));
+  });
+
+  it('confirmation: sideways the heading comes before the photo and the page scrolls with the window', async () => {
+    const page = source('components/drive-exotiq/ConfirmationScreen.tsx');
+    const heading = classesOf(page, 'relative -mt-6 animate-rise-in');
+    const photo = classesOf(page, 'relative -mx-4 aspect-[4/3]');
+    const column = classesOf(page, 'min-w-0 sideways:flex');
+    const frameWords = /const confirmationSidewaysFrameClassName = \[\s*'([^']+)',\s*'([^']+)',\s*\]\.join\(' '\);/.exec(page);
+    expect(frameWords, 'the frame class').not.toBeNull();
+    const frame = frameClasses(renderToStaticMarkup(createElement(Frame, { layout: 'page', closeHref: '/exotiq', roomy: true, frameClassName: `${frameWords![1]} ${frameWords![2]}` }, child)));
+    for (const v of IPHONES_SIDEWAYS) {
+      expect(await resolved(column, 'display', v), `${v.w}x${v.h}`).toBe('flex');
+      expect(await resolved(heading, 'order', v), `${v.w}x${v.h}`).toBe('-1');
+      expect(await resolved(photo, 'order', v), `${v.w}x${v.h}`).toBeUndefined();
+      expect(await resolved(frame, 'height', v), `${v.w}x${v.h}`).toBe('auto');
+      expect(await resolved(frame, 'overflow', v), `${v.w}x${v.h}`).toBe('visible');
+    }
+    // Everywhere else the order is the markup's: photo, then heading.
+    for (const v of [PHONE, TABLET, ...LAPTOPS]) expect(await resolved(heading, 'order', v), `${v.w}x${v.h}`).toBeUndefined();
+    for (const v of [PHONE, TABLET]) expect(await resolved(frame, 'height', v), `${v.w}x${v.h}`).toBe('100dvh');
   });
 });
