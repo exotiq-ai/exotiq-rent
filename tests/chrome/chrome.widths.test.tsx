@@ -369,8 +369,16 @@ describe('real Safari on a phone held sideways, and a tablet turned in the hand'
       // on a small phone and the pills stay in the row.
       expect(await resolvedInside(header, '>h1', 'flex-basis', v), `${v.w}x${v.h}`).toBe('22rem');
       expect(await resolvedInside(header, '>h1', 'max-width', v), `${v.w}x${v.h}`).toBe('max-content');
-      // Everything in the row is centred on the lockup, which sits 8px down in its bar.
-      for (const block of ['>h1', '>div:nth-child(2)', '>[data-count-row]']) expect(await resolvedInside(header, block, 'padding-top', v), `${block} ${v.w}x${v.h}`).toBe('0.5rem');
+      // Each block is placed from the top of the row so its middle is the lockup's, 30px down (the
+      // lockup is 22px tall, 8px down in a 44px link): the line is 52px with 8px above its words,
+      // the count is one 24px line under 18px, and the 44px pills start 8px down (their form
+      // already starts them 10px down, so the row is lifted 2px and has no padding of its own).
+      expect(await resolved(header, 'align-items', v), `${v.w}x${v.h}`).toBe('flex-start');
+      expect(await resolvedInside(header, '>h1', 'padding-top', v), `${v.w}x${v.h}`).toBe('0.5rem');
+      expect(await resolvedInside(header, '>[data-count-row]', 'padding-top', v), `${v.w}x${v.h}`).toBe('1.125rem');
+      expect(await resolvedInside(header, '>div:nth-child(2)', 'margin-top', v), `${v.w}x${v.h}`).toBe('-0.125rem');
+      expect(await resolvedInside(header, '>div:nth-child(2)', 'padding-top', v), `${v.w}x${v.h}`).toBe('0px');
+      expect(await resolvedInside(header, '>div:nth-child(2)', 'padding-bottom', v), `${v.w}x${v.h}`).toBe('0px');
     }
     for (const v of [PHONE, TABLET, ...LAPTOPS]) expect(await resolvedInside(header, '>h1', 'min-height', v), `${v.w}x${v.h}`).toBeUndefined();
   });

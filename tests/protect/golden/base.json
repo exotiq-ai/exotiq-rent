@@ -11,8 +11,8 @@
   "paid-FX-T1S1P1.html": "1231b8d7d3c153dc1b92659cd5d32d239d8a1b57bd7c7d2ad1f5907e8dcb1009",
   "requested-FX-T1S1P1.html": "d7f5c268c7be711369af969920dbb315da4ad538eafa05a79dc11dfa4fc0c1cf",
   "mock-confirmation.html": "afa3eb0aa74e2a76668edfe3105574c3e3947e07dba5d8451b25b894fbdf221c",
-  "storefront-about.html": "3d28feed9b022a2582d8d7beecacb46c7ee8b876a775f8fa4adbb6c801dc7712",
-  "storefront-no-about.html": "3d28feed9b022a2582d8d7beecacb46c7ee8b876a775f8fa4adbb6c801dc7712",
+  "storefront-about.html": "07a339a42089480a493c5ff7c6bec2babf65f4f31aa33a607d9ee5342ba94be5",
+  "storefront-no-about.html": "07a339a42089480a493c5ff7c6bec2babf65f4f31aa33a607d9ee5342ba94be5",
   "bookingflow-first-render.html": "e69355cf2747b35b13a69de27dc355771c22a6cf357d01f9e6f07b2ffd97a343",
   "cancel-sentences.json": "c15279e4c50083d36019e9920129f60f247ccca12ccbf358ac99b9d111a53ee8",
   "cancel-paid-forfeit.txt": "7e233a9125725b49e810e637232bee1d2203b49634bdd5f26a5958df02d91503"
@@ -197,6 +197,14 @@
     "storefront-about.html",
     "storefront-no-about.html",
     "bookingflow-first-render.html"
+   ]
+  },
+  {
+   "why": "Safari on real phones (iOS Simulator, 2026-12-03): the storefront heading row's pieces are placed on the lockup's line",
+   "on": "2026-12-04",
+   "files": [
+    "storefront-about.html",
+    "storefront-no-about.html"
    ]
   }
  ]
